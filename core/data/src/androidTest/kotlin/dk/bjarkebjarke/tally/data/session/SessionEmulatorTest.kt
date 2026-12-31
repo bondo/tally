@@ -65,6 +65,7 @@ import java.util.UUID
 // trace: M2-132
 // trace: M2-374.1 AUTH-02.2 AUTH-02.3
 // trace: M2-374.3
+// trace: M2-411 SYNC-01.4
 
 /**
  * M1-67 against the Auth and Firestore emulators (`ui` job): Google sign-in with a Google-style credential, the session
@@ -175,6 +176,27 @@ class SessionEmulatorTest {
             signIn(googleIdToken("next-${UUID.randomUUID()}@example.com"))
             assertTrue(states.receive())
             collecting.cancel()
+        }
+
+    // M2-411: the waits on the real write queue say when a change has grown old, and when it is sent; a second
+    // collector gets the age the first one saw, not a count of its own.
+    @Test
+    fun aChangeKeptFromTheServerTurnsOverdueAndIsNoLongerOnceItIsSent() =
+        emulatorTest {
+            signIn(googleIdToken("overdue-${UUID.randomUUID()}@example.com"))
+            val firestore = userData.firestore()
+            firestore.disableNetwork().await()
+            val write = firestore.document("overdue/${UUID.randomUUID()}").set(mapOf("sent" to false))
+            userData.unsent.report("test", true)
+
+            assertTrue(userData.overdue.first { it })
+            assertTrue(userData.overdue.first())
+
+            firestore.enableNetwork().await()
+            write.await()
+            // The flag is still up: it is the wait for the write that has answered, not the flag, that ends it.
+            assertFalse(userData.overdue.first { !it })
+            userData.unsent.report("test", false)
         }
 
     @Test

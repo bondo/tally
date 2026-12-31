@@ -12,9 +12,10 @@ Re-render it (lossless, truecolour, no palette quantisation; the file must stay 
    `screenshot({ path: 'docs/product/wireframes/tokens-sheet.png', fullPage: true })`).
 3. Optional: lossless recompression only (maximum zlib level); never reduce colours.
 
-The per-screen PNGs (`01-...` to `114-...`) come from the same page with `?screen=05&theme=dark` and similar, 816 CSS px
+The per-screen PNGs (`01-...` to `127-...`) come from the same page with `?screen=05&theme=dark` and similar, 816 CSS px
 wide at device scale factor 2. 46 to 52 are for M3 (owner-approved 2026-12-24, 8029096135).
 54 to 56 are the partial-read notice (M2-269); 56 is drawn at 200 % font scale.
 57 to 71 (the log of changes, for M3) are a draft until M3-O9; 58, 59, 62, 69 and 70 are drawn taller than a phone (`tall`), 70 at 200 % font scale.
 72 to 86 (My order, M2-270.1) are owner-approved (M2-O5, 8062555976); 82 to 84 (Undo of a move) are for M3, and 85 and 86 are drawn at 200 % font scale.
 87 to 114 (packing lists and trips, M4-03) are for M4 (owner-approved 2026-12-25, M4-O2, 8073670572); 110 to 112 are drawn at 200 % font scale, 111 and 112 taller than a phone (`tall`).
+115 to 127 (the icon for changes waiting to be sent, and the Offline bar that moves no row, M2-412, issue #1942) are a draft until M2-O11; 122 to 124 are drawn at 200 % font scale.

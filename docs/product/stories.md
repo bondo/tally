@@ -657,6 +657,11 @@ bad connection never stops me.
   lagerplads. Ændringen blev ikke gemt." <!-- ac: SYNC-01.6 M2 -->
 * Given the same, when I pin or archive a list, share it or stop sharing it, or save my name at the name step, then the app stays open
   too, nothing changes, and I see that message. <!-- ac: SYNC-01.7 M2 -->
+* Given I am online and a change of mine has waited to be sent past the limit, then the open list, Lists and Archived
+  lists show a small cloud icon in the top bar and no bar, and a tap on it, or TalkBack, gives "Changes are waiting to be
+  sent" / "Ændringer venter på at blive sendt" (proposed, M2-412; not owner-approved: M2-O11). <!-- ac: SYNC-01.8 M2 -->
+* Given that icon or the offline bar comes or goes, then the rows of the list on the screen do not move, also at
+  its end, and a centred message stands still (proposed, M2-412; not owner-approved: M2-O11). <!-- ac: SYNC-01.9 M2 -->
 
 **SYNC-02 See changes from others.** As a member of a shared list, I want changes from others to appear by themselves,
 so that we never work on an old copy.
@@ -804,7 +809,7 @@ Answered by the owner on 2026-11-15 to 2026-11-19 (state issue #15); the stories
 | OQ-11 | **Decided (2026-11-18, issue #15 comment 6991876940):** two items in one list may have the same name; the app shows a quiet hint ("Already in this list") while typing but does not block; in collection lists the years tell them apart. | ITEM-01 |
 | OQ-12 | **Decided (2026-11-16):** only Android's per-app language setting in v1, no switch inside the app. | LANG-02 |
 | OQ-13 | **Decided (2026-11-17, see M1-14 in [M1](../milestones/M1.md)):** signing out removes the local copy of the user's data from the phone. | AUTH-03 |
-| OQ-14 | **Decided (2026-11-16):** a small banner shows the offline state and that changes wait to be sent. | SYNC-01 |
+| OQ-14 | **Decided (2026-11-16):** a small banner shows the offline state and that changes wait to be sent. **Proposed change (M2-412, issue #1942; not owner-approved: M2-O11):** online, a small icon in the top bar in place of the banner; the offline banner stays, where it moves no row. | SYNC-01 |
 | OQ-16 | **Confirmed (2026-11-18, issue #15 comment 6991888410):** a member who joins later sees all lists already shared with the household (sharing is per household, not per person). | VIS-02 |
 | OQ-17 | **Decided (2026-11-16):** when a household is deleted, its shared lists go back to being private to their creators; nothing is lost, creators are notified and may share again later. This is the one exception to the OQ-5 rule: a member who leaves, is removed or deletes their account still takes the lists they created with them. | AUTH-04, HH-05, HH-06 |
 | OQ-18 | **Decided (2026-11-18, issue #15 comment 6992089109):** an item belongs to the list it is in. (a) Items a person added to other people's lists stay there (shown as added by a former member); (b) items others added to that person's shared lists go with those lists. On account deletion the person's name on remaining items is removed (anonymised). **Added (2026-11-19, #15 comment 7000527780):** when another member removes an item and taps Undo, the item keeps its original adder, not the member who pressed Undo. **Decided (M2 planning, #640 comment 7459231100):** Q1 A, lazy anonymise of former members' uids when a member opens the list, and the soft delete nulls households.createdBy; Q2 A, v1 shows no adder. | AUTH-04, HH-05, HH-06 |
