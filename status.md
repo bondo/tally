@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 649/681 (95%) | 32 |
+| M2 | Inventory lists | 650/682 (95%) | 32 |
 | M3 | Undo, redo and a log of changes | 92/119 (77%) | 27 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 649/681 done (95%), 32 open.
+**Progress:** 650/682 done (95%), 32 open.
 
 ### Tasks
 
@@ -964,6 +964,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-393.1 | Tooling&#58; the startup measurement does not depend on the phone emulator's Wi-Fi | done | M2-393 | implementer |  |
 | M2-393.2 | Tooling&#58; an emulator phone without a route to the host gets one again, instead of a red ui-part | done | M2-393.1 | implementer |  |
 | M2-393.3 | Tooling&#58; a phone emulator that has no network after its Wi-Fi went off gets one again, or the j… | done | M2-393.2 | implementer |  |
+| M2-413 | Flaky test&#58; a startup job (MG8)&#58; the email field holds only a part of the typed text | done | none | implementer |  |
 | M2-394 | UI&#58; the Archived row and screen follow the type filter | done | M2-199.3.3.1 | implementer |  |
 | M2-384 | An open list shows its name at once, also while its items are on their way | done | M3-05.2 | implementer |  |
 | M2-384.1 | A long list on its way says that its items are being fetched (en, da) | done | M2-384, M2-O8 | implementer |  |
@@ -1839,7 +1840,7 @@ flowchart LR
 |---|---|---|
 | Class A | 180 | 40 |
 | Class B | 153 | 17 |
-| Class C | 115 | 154 |
+| Class C | 116 | 154 |
 
 Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 
@@ -1873,7 +1874,6 @@ Apart, in no slice: 474 done rows without a class, 23 docs-only rows.
 - **owner to-do** [#1907](https://github.com/bondo/tally/issues/1907): &#91;owner&#93; M2-O9&#58; Put JDK 25 on PATH in the setup script of the agent environments
 - **PR to merge** [#1943](https://github.com/bondo/tally/issues/1943): M2-412&#58; Design&#58; a small sign that changes wait to be sent, and an Offline bar that does not mov…
 - **PR to merge** [#1950](https://github.com/bondo/tally/issues/1950): M3-15.3.1&#58; a write-shape fixture says the fields inside a map (data)
-- **PR to merge** [#1953](https://github.com/bondo/tally/issues/1953): Tooling&#58; startup_measure.py types only into a ready field (M2-413, #1944)
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
