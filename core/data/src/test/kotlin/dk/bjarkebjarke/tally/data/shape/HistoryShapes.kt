@@ -30,12 +30,20 @@ internal object HistoryShapes {
             WriteShape("history.start", Method.Update, LIST, "member", null, ListPayloads.historyStarted()),
             WriteShape("history.log", Method.Set, LOG, "member", null, HistoryPayloads.log("u")),
         ) +
-            change("history.add", Method.Set, item("u", now), count(1, 0)) +
+            change("history.add", Method.Set, item("u", now, have = false), count(1, 0)) +
             // The first change of all: the phone has seen nothing from the server, so there is no base.
-            entry("history.add", HistoryChange.Add(kept.copy(createdAt = null)), base = null) +
-            // An Undo of a removal: the item with its own createdAt again, and no adder, unless it was me (H8).
+            entry("history.add", HistoryChange.Add(kept.copy(have = false, createdAt = null)), base = null) +
+            // An Undo of a removal: the item with its own createdAt again, and no adder, unless it was me (H8). Mine as
+            // in the removal below: the phone never knew when the server made it.
             change("history.restore", Method.Set, item(null, at), count(1, 1)) +
+            itemWrite("history.restore", Method.Set, item("u", now), also = ".mine") +
             entry("history.restore", HistoryChange.Add(kept), step(redo = false)) +
+            entry(
+                "history.restore",
+                HistoryChange.Add(kept.copy(createdAt = null)),
+                step(redo = false),
+                also = ".mine",
+            ) +
             change("history.edit", Method.Update, edited(new, ItemField.entries)) +
             entry("history.edit", HistoryChange.Edit(old, new)) +
             change(
@@ -53,7 +61,7 @@ internal object HistoryShapes {
             undoOrRedo("history.undo", redo = false) +
             undoOrRedo("history.redo", redo = true)
 
-    /** Of a rename: any change goes back as itself, so the entry's `undoes`, `redoes` and `step` are what is new. */
+    /** Of a rename, for each change that goes back as an update(): `undoes`, `redoes` and `step` are what is new. */
     private fun undoOrRedo(
         batch: String,
         redo: Boolean,
@@ -73,9 +81,16 @@ internal object HistoryShapes {
         fields: Map<String, Any?>,
         counts: Map<String, Any?>? = null,
     ) = listOfNotNull(
-        WriteShape("$batch.item", method, "$LIST/items/{itemId}", "member", batch, fields),
+        itemWrite(batch, method, fields),
         counts?.let { WriteShape("$batch.list", Method.Update, LIST, "member", batch, it) },
     )
+
+    private fun itemWrite(
+        batch: String,
+        method: Method,
+        fields: Map<String, Any?>,
+        also: String = "",
+    ) = WriteShape("$batch.item$also", method, "$LIST/items/{itemId}", "member", batch, fields)
 
     private fun entry(
         batch: String,
@@ -95,7 +110,8 @@ internal object HistoryShapes {
     private fun item(
         adder: String?,
         createdAt: Any,
-    ) = ItemPayloads.item(NewItem("n", true, adder, createdAt, old.releaseYear, old.reReleaseYear)) +
+        have: Boolean = true,
+    ) = ItemPayloads.item(NewItem("n", have, adder, createdAt, old.releaseYear, old.reReleaseYear)) +
         ItemPayloads.stamp("u")
 
     private fun edited(
@@ -103,6 +119,7 @@ internal object HistoryShapes {
         changed: List<ItemField>,
     ) = ItemPayloads.edit(changed, fields) + ItemPayloads.stamp("u")
 
+    /** Which counts a batch changes; the change it is made of does not show in them. */
     private fun count(
         items: Int,
         haves: Int,

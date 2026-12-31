@@ -250,6 +250,11 @@ const NO_ITEM_LOGGED = {
     [P.list]: listPatch({ historyFrom: T0, itemCount: 0, haveCount: 0 }),
 };
 const UNDONE = { ...NAMED_ENTRY, undoes: "0".repeat(20) };
+const REISSUED = { [P.item]: { ...BASE[P.item], reReleaseYear: 2001 } };
+const REMOVAL = {
+    ...{ ...NAMED_ENTRY, after: null },
+    before: { name: "Milk", have: true, createdAt: T0, releaseYear: 2000, reReleaseYear: 2001 },
+};
 
 // A patch is a document to add or replace (null removes it); its key is the group: the batch, or the write id.
 export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
@@ -321,14 +326,14 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
     "history.start": {},
     "history.log": STARTED,
     "history.add": NO_ITEM_LOGGED,
-    "history.restore": { ...NO_ITEM_LOGGED, [P.entry]: NAMED_ENTRY },
-    "history.edit": { ...LOGGED, [P.item]: { ...BASE[P.item], reReleaseYear: 2001 } },
+    "history.restore": { ...NO_ITEM_LOGGED, [P.entry]: REMOVAL },
+    "history.edit": { ...LOGGED, ...REISSUED },
     "history.clearYear": LOGGED,
     "history.tick": {
         ...{ ...LOGGED, [P.item]: { ...BASE[P.item], have: false } },
         [P.list]: listPatch({ historyFrom: T0, haveCount: 0 }),
     },
-    "history.remove": LOGGED,
+    "history.remove": { ...LOGGED, ...REISSUED },
     "history.undo": { ...LOGGED, [P.entry]: NAMED_ENTRY },
     "history.redo": { ...LOGGED, [P.entry]: UNDONE },
 };
@@ -973,12 +978,15 @@ export const OVERRIDES: Record<string, Fields> = {
     "item.tick": { have: true },
     "item.delete.list": { itemCount: FV.increment(-1), haveCount: FV.increment(-1) },
     "history.restore.item": { have: true },
+    "history.restore.item.mine": { have: true },
     "history.edit.item": { releaseYear: 1999, reReleaseYear: 2002 },
     "history.tick.item": { have: true },
     "history.tick.entry": { name: "Milk" },
     "history.remove.list": { itemCount: FV.increment(-1), haveCount: FV.increment(-1) },
     "history.remove.entry": { "before/have": true },
     "history.remove.entry.mine": { "before/have": true, mine: true },
+    "history.undo.item": { name: "Oat" },
+    "history.redo.item": { name: "Oat" },
 };
 const YEARS: Fields = { releaseYear: 2000, reReleaseYear: 2001 };
 

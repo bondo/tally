@@ -794,6 +794,23 @@
       }
     },
     {
+      "id": "history.restore.item.mine",
+      "method": "set",
+      "path": "lists/{listId}/items/{itemId}",
+      "actor": "member",
+      "batch": "history.restore",
+      "fields": {
+        "createdAt": "serverTimestamp",
+        "createdBy": "string",
+        "have": "bool",
+        "name": "string",
+        "reReleaseYear": "int",
+        "releaseYear": "int",
+        "updatedAt": "serverTimestamp",
+        "updatedBy": "string"
+      }
+    },
+    {
       "id": "history.restore.entry",
       "method": "set",
       "path": "lists/{listId}/history/{logId}/changes/{entryId}",
@@ -801,6 +818,25 @@
       "batch": "history.restore",
       "fields": {
         "after/createdAt": "timestamp",
+        "after/have": "bool",
+        "after/name": "string",
+        "after/reReleaseYear": "int",
+        "after/releaseYear": "int",
+        "at": "serverTimestamp",
+        "base": "timestamp",
+        "before": "null",
+        "item": "string",
+        "undoes": "string"
+      }
+    },
+    {
+      "id": "history.restore.entry.mine",
+      "method": "set",
+      "path": "lists/{listId}/history/{logId}/changes/{entryId}",
+      "actor": "member",
+      "batch": "history.restore",
+      "fields": {
+        "after/createdAt": "serverTimestamp",
         "after/have": "bool",
         "after/name": "string",
         "after/reReleaseYear": "int",
