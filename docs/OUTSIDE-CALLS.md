@@ -79,7 +79,7 @@ All in suite I, against the Firestore emulator.
 |---|---|
 | ZXing QR encoding | U `QrMatrixTest#theUriOfTheWireframeRoundTrips` |
 | DataStore: minimum version, last opened and filter | U `PreferencesMinVersionStoreTest#aSavedMinimumIsReadBackByANewStore`, `DataStoreLastOpenedStoreTest#aSavedTimeKeepsTheLatestPerList`, `DataStoreLastOpenedStoreTest#everyFilterSurvivesARestartPerList` |
-| DataStore: list sort, queued changes, session note | U `DataStoreListSortStoreTest#theChoiceSurvivesARestart`, `DataStoreQueuedChangeStoreTest#everyKindOfChangeSurvivesARestart`, `DataStoreSessionNoteStoreTest#everyNoteSurvivesARestartAndIsWhatTheNextChangeStartsFrom` |
+| DataStore: list sort, queued changes, deleted entries, session note | U `DataStoreListSortStoreTest#theChoiceSurvivesARestart`, `DataStoreQueuedChangeStoreTest#everyKindOfChangeSurvivesARestart`, `DataStoreDeletedEntriesTest#theLastSavedDayAndCountSurviveARestart`, `DataStoreSessionNoteStoreTest#everyNoteSurvivesARestartAndIsWhatTheNextChangeStartsFrom` |
 
 Not listed: the Android platform itself (intents, `SharedPreferences`, `ConnectivityManager` and the like), and the
 libraries the app is built on (Compose, Hilt, Navigation, lifecycle, activity, core, splash screen, coroutines).

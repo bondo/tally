@@ -114,7 +114,7 @@ EXPECTED_PART = {
                 '"cd .. && curl -sS -D $RUNNER_TEMP/auth-headers -o /dev/null http://127.0.0.1:9099/ && cat $RUNNER_TEMP/auth-headers '
                 "&& grep -qi '^keep-alive:.timeout=600[^0-9]' $RUNNER_TEMP/auth-headers "
                 # M2-393: the phone's Wi-Fi holds every new connection to the host for half a second.
-                "&& python3 -I scripts/emulator_wifi_off.py "
+                "&& python3 -I scripts/emulator_wifi_off.py --or-wifi "
                 "&& ./gradlew --console=plain ${{ matrix.tasks }} "
                 '|| (python3 -I scripts/failing_tests.py --summary $GITHUB_STEP_SUMMARY ${{ matrix.outputs }} ; false)"',
             },

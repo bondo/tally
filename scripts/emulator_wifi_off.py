@@ -9,13 +9,17 @@ After the switch the phone has no default network for a moment, and tests that s
 routes to the host through the default network eth0 (`dev eth0 table ...`), STEADY times in a row. It reads the route only: whether the
 emulators answer is for the tests to find out.
 
-A phone without that route NUDGE_S seconds after its Wi-Fi went off gets its mobile data turned off for DOWN_S seconds and on again,
-once (M2-393.2, #1843: two jobs whose phones had no network at all 60 s after the switch). In 120 other ui and repeat jobs of 27 and
-28 December 2026 the route was there 2 to 14 s after the start of this script. Why those phones had none is not known, so then, and on a
-failure, this prints what the phone says about its networks, from before the switch too.
+With --or-wifi, a phone without that route BACK_S seconds after its Wi-Fi went off gets the Wi-Fi turned on again, and the tests run over
+it, slower (M2-393.3, #1843). Only a route over wlan0 counts from then on: a mobile network that came up late would be left for the Wi-Fi
+in the middle of the tests. In the one job that told its networks (30 December 2026) eth0 was down and without data before the switch
+already, so the script took the only network away, and turning the mobile data off and on (M2-393.2) did not bring eth0 up. In 120 other
+ui and repeat jobs of 27 and 28 December 2026 the route was there 2 to 14 s after the start of this script. startup.yml runs it without
+--or-wifi: its figures say that the Wi-Fi was off. When there is no route, and on a failure, this prints what the phone says about its
+networks, from before the switch too.
 
-Usage, inside the emulator runner: python3 -I scripts/emulator_wifi_off.py
-Exits 0 once the route is steady, 1 when that takes over WAIT_S seconds, 2 for a usage error. Standard library only (ci_scope.EMULATOR_READS)."""
+Usage, inside the emulator runner: python3 -I scripts/emulator_wifi_off.py [--or-wifi]
+Exits 0 once the route is steady (with a ::warning:: when that is over the Wi-Fi), 1 when that takes over WAIT_S seconds,
+2 for a usage error. Standard library only (ci_scope.EMULATOR_READS)."""
 
 import re
 import subprocess
@@ -26,8 +30,8 @@ from collections.abc import Callable, Sequence
 OFF = "svc wifi disable"
 ROUTE = "ip route get 10.0.2.2"
 OTHER_NETWORK = re.compile(r"^10\.0\.2\.2 .*\bdev eth0 table \d+.*", re.MULTILINE)
-DATA_OFF = "svc data disable"
-DATA_ON = "svc data enable"
+ON = "svc wifi enable"
+WIFI_NETWORK = re.compile(r"^10\.0\.2\.2 .*\bdev wlan0 table \d+.*", re.MULTILINE)
 NETWORKS = (  # the quick ones first: what was printed before a command that hangs is kept
     "ip addr; ip rule; ip route show table all; echo mobile_data=$(settings get global mobile_data); dumpsys connectivity; dumpsys telephony.registry"
 )
@@ -38,8 +42,7 @@ TELLS = re.compile(
 )
 LINES, WIDTH = 120, 300
 STEADY = 3
-NUDGE_S = 20
-DOWN_S = 3  # between off and on, so that the phone acts on the first before the second
+BACK_S = 20
 WAIT_S = 60
 ADB_S = 10  # per call: one that hangs is asked again
 
@@ -68,55 +71,59 @@ def show(when: str, lines: list[str]) -> None:
     print(f"emulator_wifi_off: the phone's networks {when}:", *lines, sep="\n  ")
 
 
-def switch(adb: Callable[[str], tuple[int, str]], command: str) -> bool:
-    """Runs `command` on the phone, prints how it answered and says whether it took."""
-    code, said = adb(command)
-    print(f"emulator_wifi_off: {command}: exit {code} {said.strip()[:WIDTH]!r}")
-    return code == 0
-
-
 def main(
+    or_wifi: bool = False,
     adb: Callable[[str], tuple[int, str]] = shell,
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
 ) -> int:
     before = kept(adb(NETWORKS)[1])
     end = clock() + WAIT_S
-    nudge_at = on_at = 0.0
+    back_at = 0.0
     off, said, steady = False, "", 0
-    nudged, data_off = False, False
+    back, on = False, False  # `back`: the Wi-Fi is wanted on again; `on`: the phone took that
     while True:
         if not off:
             code, said = adb(OFF)
             off = code == 0
-            nudge_at = clock() + NUDGE_S
+            back_at = clock() + BACK_S
+        if back and not on:
+            code, said_on = adb(ON)
+            on = code == 0
+            print(f"emulator_wifi_off: {ON}: exit {code} {said_on.strip()[:WIDTH]!r}")
         answer = adb(ROUTE)[1].strip()
-        route = OTHER_NETWORK.search(answer)
-        steady = steady + 1 if off and route and not data_off else 0  # a route may outlive the data for a moment
+        route = (WIFI_NETWORK if back else OTHER_NETWORK).search(answer)
+        steady = steady + 1 if off and route and (on or not back) else 0
         if route and steady == STEADY:
-            print(f"emulator_wifi_off: the phone reaches the host without Wi-Fi: {route[0].strip()}")
+            if back:
+                print(
+                    f"::warning::emulator_wifi_off: no route over eth0 {BACK_S} s after the Wi-Fi went off, so it is on again "
+                    f"and the tests run over it, slower (#1843): {route[0].strip()}"
+                )
+            else:
+                print(f"emulator_wifi_off: the phone reaches the host without Wi-Fi: {route[0].strip()}")
             return 0
         if clock() >= end:
             break
-        if off and not route and not nudged and clock() >= nudge_at:
-            print(f"emulator_wifi_off: no route {NUDGE_S} s after the Wi-Fi went off ({answer!r}); turning the phone's mobile data off and on")
+        if or_wifi and off and not back and not route and clock() >= back_at:
+            print(f"emulator_wifi_off: no route {BACK_S} s after the Wi-Fi went off ({answer!r}); turning the Wi-Fi on again")
             show("before the Wi-Fi was turned off", before)
-            show("before its mobile data was turned off", kept(adb(NETWORKS)[1]))
-            switch(adb, DATA_OFF)
-            nudged, data_off, on_at = True, True, clock() + DOWN_S
-        if data_off and clock() >= on_at:
-            data_off = not switch(adb, DATA_ON)
+            show("before its Wi-Fi was turned on again", kept(adb(NETWORKS)[1]))
+            back, steady = True, 0
         sleep(1)
     state = "was turned off" if off else f"was not turned off ({said.strip()!r})"
-    print(f"emulator_wifi_off: after {WAIT_S} s the phone has no steady route to the host over eth0; its Wi-Fi {state}, the route: {answer!r}")
-    if not nudged:
+    if back:
+        state += " and on again" if on else " and was not turned on again"
+    over = "wlan0" if back else "eth0"
+    print(f"emulator_wifi_off: after {WAIT_S} s the phone has no steady route to the host over {over}; its Wi-Fi {state}, the route: {answer!r}")
+    if not back:
         show("before the Wi-Fi was turned off", before)
     show("at the end", kept(adb(NETWORKS)[1]))
     return 1
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 1:
-        print("usage: emulator_wifi_off.py", file=sys.stderr)
+    if sys.argv[1:] not in ([], ["--or-wifi"]):
+        print("usage: emulator_wifi_off.py [--or-wifi]", file=sys.stderr)
         sys.exit(2)
-    sys.exit(main())
+    sys.exit(main(or_wifi=bool(sys.argv[1:])))
