@@ -151,11 +151,62 @@ class WriteShapesTest {
             )
     }
 
+    // trace: M3-15.3
+    // trace: M3-15
+    @Test
+    fun `compat-9 adds a history's start, a log and each entry with its change to compat-8 and changes nothing else`() {
+        fun writes(set: String) = ShapeFixture.parse(File(fixtures, "$set.json").readText()).writes
+        val eight = writes("compat-8")
+        val nine = writes("compat-9")
+        nine.filterKeys { it in eight } shouldBe eight
+        val new = nine - eight.keys
+        val name = mapOf("name" to "string")
+        val years = mapOf("releaseYear" to "int", "reReleaseYear" to "int")
+        val have = mapOf("have" to "bool")
+        val made = name + years + have + ("createdAt" to NOW)
+        val stored = made + ("createdAt" to "timestamp")
+        val mine = mapOf("mine" to "bool")
+        val undoes = mapOf("undoes" to "string")
+        val redoes = mapOf("redoes" to "string")
+        val step = mapOf("step" to "string")
+        new shouldBe
+            mapOf(
+                "history.start" to
+                    Recorded("update", LIST, "member", null, mapOf("historyFrom" to NOW, "updatedAt" to NOW)),
+                "history.log" to Recorded("set", LOG, "member", null, mapOf("uid" to "string", "since" to NOW)),
+                item("add.item", "set", made + ("createdBy" to "string")),
+                counts("add", "itemCount"),
+                entry("add.entry", null, made),
+                item("restore.item", "set", stored + ("createdBy" to "null")),
+                item("restore.item.mine", "set", stored + ("createdBy" to "string")),
+                counts("restore", "itemCount", "haveCount"),
+                entry("restore.entry", null, stored, undoes),
+                entry("restore.entry.mine", null, stored, undoes),
+                item("edit.item", "update", name + years),
+                entry("edit.entry", name + years, name + years),
+                item("clearYear.item", "update", name + years.mapValues { "delete" }),
+                entry("clearYear.entry", name + years, name),
+                item("tick.item", "update", have),
+                counts("tick", "haveCount"),
+                entry("tick.entry", have, have, name),
+                item("remove.item", "delete", null),
+                counts("remove", "itemCount", "haveCount"),
+                entry("remove.entry", stored, null),
+                entry("remove.entry.mine", made, null, mine, base = "null"),
+                item("undo.item", "update", name),
+                entry("undo.entry", name, name, undoes),
+                entry("undo.entry.step", name, name, undoes + step),
+                item("redo.item", "update", name),
+                entry("redo.entry", name, name, redoes),
+                entry("redo.entry.step", name, name, redoes + step),
+            )
+    }
+
     @Test
     fun `a rendered fixture reads back as the same shapes, and TALLY_WRITE_FIXTURE=compat-N writes the next one`() {
         ShapeFixture
             .parse(
-                ShapeFixture.render("compat-9", WriteShapes.all),
+                ShapeFixture.render("compat-10", WriteShapes.all),
             ).differences(WriteShapes.all)
             .shouldBeEmpty()
         System.getenv("TALLY_WRITE_FIXTURE")?.let {
@@ -213,32 +264,78 @@ class WriteShapesTest {
     @Test
     fun `a write added or removed fails`() {
         val extra = WriteShapes.all + WriteShape("x.new", Method.Delete, "x/{id}", "self", null)
-        ShapeFixture.newest(fixtures).differences(extra) shouldBe listOf("write x.new: sent now, not in compat-8")
+        ShapeFixture.newest(fixtures).differences(extra) shouldBe listOf("write x.new: sent now, not in compat-9")
         ShapeFixture.newest(fixtures).differences(WriteShapes.all.drop(1)) shouldBe
-            listOf("write ${WriteShapes.all.first().id}: in compat-8, not sent any more")
+            listOf("write ${WriteShapes.all.first().id}: in compat-9, not sent any more")
     }
 
     @Test
     fun `a new fixture makes the change pass and leaves the old one as it was`(
         @TempDir dir: File,
     ) {
-        val one = File(fixtures, "compat-8.json").readText()
-        File(dir, "compat-8.json").writeText(one)
+        val one = File(fixtures, "compat-9.json").readText()
+        File(dir, "compat-9.json").writeText(one)
         val after = changed("household.create") { it.copy(fields = it.fields + ("color" to "red")) }
         ShapeFixture.newest(dir).differences(after) shouldNotBe emptyList<String>()
-        File(dir, "compat-9.json").writeText(ShapeFixture.render("compat-9", after))
-        ShapeFixture.newest(dir).name shouldBe "compat-9"
+        File(dir, "compat-10.json").writeText(ShapeFixture.render("compat-10", after))
+        ShapeFixture.newest(dir).name shouldBe "compat-10"
         ShapeFixture.newest(dir).differences(after).shouldBeEmpty()
-        File(dir, "compat-8.json").readText() shouldBe one
+        File(dir, "compat-9.json").readText() shouldBe one
     }
 
     @Test
     fun `a fixture holds placeholders, no uid and no email`() {
-        val text = File(fixtures, "compat-8.json").readText()
+        val text = File(fixtures, "compat-9.json").readText()
         text.contains("@") shouldBe false
         Regex("[A-Za-z0-9]{20,}").containsMatchIn(text.replace(Regex("\"[a-zA-Z.]+\""), "")) shouldBe false
         ShapeFixture.parse(text).writes.values.forEach { w ->
             w.path.split("/").forEach { part -> (part.startsWith("{") || part.matches(Regex("[a-z]+"))) shouldBe true }
         }
+    }
+
+    /** A write of an item, with who and when it was last changed, in the batch that its id names. */
+    private fun item(
+        id: String,
+        method: String,
+        fields: Map<String, String>?,
+    ) = inBatch(id, method, "$LIST/items/{itemId}", fields?.plus(mapOf("updatedAt" to NOW, "updatedBy" to "string")))
+
+    private fun counts(
+        batch: String,
+        vararg counts: String,
+    ) = inBatch(
+        "$batch.list",
+        "update",
+        LIST,
+        counts.associateWith { "increment" } + mapOf("countedItem" to "string", "updatedAt" to NOW),
+    )
+
+    /** An entry: its two maps, null as in an add or a removal, and its [own] fields beside those of every entry. */
+    private fun entry(
+        id: String,
+        before: Map<String, String>?,
+        after: Map<String, String>?,
+        own: Map<String, String> = emptyMap(),
+        base: String = "timestamp",
+    ): Pair<String, Recorded> {
+        fun map(
+            key: String,
+            held: Map<String, String>?,
+        ) = held?.mapKeys { "$key/${it.key}" } ?: mapOf(key to "null")
+        val all = mapOf("item" to "string", "at" to NOW, "base" to base)
+        return inBatch(id, "set", "$LOG/changes/{entryId}", map("before", before) + map("after", after) + own + all)
+    }
+
+    private fun inBatch(
+        id: String,
+        method: String,
+        path: String,
+        fields: Map<String, String>?,
+    ) = "history.$id" to Recorded(method, path, "member", "history.${id.substringBefore(".")}", fields.orEmpty())
+
+    private companion object {
+        const val LIST = "lists/{listId}"
+        const val LOG = "$LIST/history/{logId}"
+        const val NOW = "serverTimestamp"
     }
 }

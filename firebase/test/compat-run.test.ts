@@ -470,9 +470,49 @@ test(
     h.SETUP_TIMEOUT,
 );
 
+// trace: M3-15.3
+// trace: M3-15
+test(
+    "compat-9 starts a history, makes a log and writes each entry with its change, and a rule without one kind fails it",
+    async () => {
+        const ninth = ALL.filter((s) => s.shapeSet === "compat-9");
+        const only = ["history.start", "history.log", ...ENTRIES];
+        expect(await c.runCompat(h.RULES, ninth, { only })).toEqual([]);
+        const sent = ninth.flatMap((s) => c.sentWrites(s)).filter((w) => w.includes(".entry"));
+        const both = "entry.before == null || entry.after == null ||";
+        const adder = "getAfter(itemDoc(lid, entry.item)).data.createdBy";
+        const restored = `entry.before != null || !('undoes' in entry) || ${adder}`;
+        const kinds: Record<string, string> = {
+            "history.add.entry": "entry.before != null || 'undoes' in entry",
+            "history.restore.entry": `${restored} != null`,
+            "history.restore.entry.mine": `${restored} == null`,
+            "history.edit.entry": `${both} !('reReleaseYear' in entry.after)`,
+            "history.clearYear.entry": `${both} entry.after.keys().hasAll(entry.before.keys())`,
+            "history.tick.entry": `${both} !('have' in entry.after)`,
+            "history.remove.entry": "entry.after != null || 'mine' in entry",
+            "history.remove.entry.mine": "!('mine' in entry)",
+            "history.undo.entry": `${both} !('undoes' in entry) || 'step' in entry`,
+            "history.undo.entry.step": "!('undoes' in entry && 'step' in entry)",
+            "history.redo.entry": "!('redoes' in entry) || 'step' in entry",
+            "history.redo.entry.step": "!('redoes' in entry && 'step' in entry)",
+        };
+        expect(sent.filter((w) => w.startsWith("history.")).sort()).toEqual(
+            Object.keys(kinds).sort(),
+        );
+        expect(h.RULES.split(ENTERS)).toHaveLength(2);
+        for (const [entry, without] of Object.entries(kinds)) {
+            const rules = h.RULES.replace(ENTERS, `${ENTERS} && (${without})`);
+            const failures = await c.runCompat(rules, ninth, { only: ENTRIES });
+            const first = failures.filter((f) => f.includes(" as its actor: expected allowed"));
+            expect(first.map((f) => f.split(" as its")[0]?.split(" ").at(-1))).toEqual([entry]);
+        }
+    },
+    5 * h.SETUP_TIMEOUT,
+);
+
 // trace: M3-15.3.1
-// An edit of compat-1 with an entry, which holds two maps. No fixture has an entry yet, so a rule that asks for its maps
-// alone stands in for the entry's: a name and a year in `before`, and in `after` all that the edit changed.
+// The runner's own test of the maps in an entry: an edit of compat-1 with one, and a rule that asks for its maps alone in
+// place of the entry's: a name and a year in `before`, and in `after` all that the edit changed.
 describe("a field inside a map", () => {
     const create = "allow create: if signedIn() && createsEntry(lid, log, cid);";
     const item = "(itemDoc(lid, 'item0000000000000001')).data";
@@ -560,6 +600,10 @@ const NULLED = ["item.anonymise.account", "item.anonymise.former"];
 const YEARS = "['releaseYear', 'reReleaseYear']";
 const MOVES = ["order.move", "order.move.several", "order.move.takeOut", "order.move.back"];
 const ORDERS = ["order.start", "list.sort", ...MOVES];
+const ENTRIES = [
+    ...["history.add", "history.restore", "history.edit", "history.clearYear"],
+    ...["history.tick", "history.remove", "history.undo", "history.redo"],
+];
 const HISTORY_SHARE = "&& after.historyFrom == request.time && after.historyPrivate == true";
 const SHARED_HOME = "get(householdDoc(after.sharedWith)).data";
 const HISTORY_CLEARED = "&& after.historyCleared == true";
@@ -567,6 +611,9 @@ const HISTORY_DELETE = "(resource == null || resource.data[time] >= historyStart
 const ENTRY_DELETE = "allow delete: if signedIn() && deletesHistory(get(listDoc(lid)).data, 'at');";
 const LIST_CLEARED = "|| resource.data.get('historyCleared', false) == true)";
 const BEFORE_SHARE = "by the creator, from before the share";
+const START = "&& after.historyFrom == request.time && followsList(before)";
+const LOG = "&& !deleting(list) && 'historyFrom' in list && followsList(list);";
+const ENTERS = "return takesEntries(get(logDoc(lid, log)).data, list)";
 const NARROWED: [string, string, string, string, string[]][] = [
     [
         "a PLAIN list, the default kind",
@@ -1276,6 +1323,30 @@ const NARROWED: [string, string, string, string, string[]][] = [
         LIST_CLEARED,
         LIST_CLEARED.replace("true)", "true && resource.data.createdBy == request.auth.uid)"),
         ["list.delete"],
+    ],
+    // trace: M3-15.3
+    // trace: M3-15
+    // The start of a history, a log and the entries (compat-9), as the list is before the batch.
+    [
+        ORDERED,
+        "to lists without sort, on the start of a history",
+        START,
+        `${START} && !('sort' in before)`,
+        ["history.start"],
+    ],
+    [
+        ORDERED,
+        "to lists without sort, on a log",
+        LOG,
+        LOG.replace(";", " && !('sort' in list);"),
+        ["history.log"],
+    ],
+    [
+        ORDERED,
+        "to lists without sort, on an entry",
+        ENTERS,
+        `${ENTERS} && !('sort' in list)`,
+        ENTRIES,
     ],
     // trace: M2-270.6
     // The order's own writes (compat-4), in the forms of any write of a list and in those only they have.

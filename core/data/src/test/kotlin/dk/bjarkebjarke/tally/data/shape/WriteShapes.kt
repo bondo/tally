@@ -285,7 +285,7 @@ internal object WriteShapes {
                 "item.anonymise.former",
                 ItemPayloads.anonymised(createdBy = true, updatedBy = true),
             ),
-        )
+        ) + HistoryShapes.all
 
     /** An update() of `order/hand`; the item ids stay placeholders, as they are part of the field names. */
     private fun move(
