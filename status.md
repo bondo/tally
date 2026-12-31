@@ -931,7 +931,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-382.9 | Build&#58; Kover's Configuration.setVisible deprecation (Gradle 11) | blocked | M2-382.8 | implementer |  |
 | M2-412 | Design&#58; a small sign that changes wait to be sent, and an Offline bar that does not move the ro… | done | none | implementer | [#1943](https://github.com/bondo/tally/issues/1943) |
 | M2-412.1 | UI&#58; the Offline bar lies over the bottom of the open list, and no row moves | done | M2-412, M2-O11 | implementer |  |
-| M2-412.2 | UI&#58; the Offline bar lies over the bottom of Lists, Archived lists and the log of changes | ready | M2-412.1, M2-412.5 | implementer |  |
+| M2-412.2 | UI&#58; the Offline bar lies over the bottom of Lists, Archived lists and the log of changes | in progress | M2-412.1, M2-412.5 | implementer | [#1963](https://github.com/bondo/tally/issues/1963) |
 | M2-412.3 | UI&#58; the waiting icon in the top bar, in place of the bar while online | blocked | M2-412.2, M2-411 | implementer |  |
 | M2-412.4 | The waiting icon and the Offline bar are approved and built&#58; their proposed marks go (docs) | blocked | M2-412.3, M2-412.5 | implementer |  |
 | M2-412.5 | UI&#58; on the open list, a row that is focused or dragged is not left under the Offline bar | done | M2-412.1 | implementer |  |
@@ -1219,7 +1219,7 @@ flowchart LR
     n16["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
     n17["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n18["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n19["M2-412.2 UI: the Offline bar lies over the botto… (ready)"]:::ready
+    n19["M2-412.2 UI: the Offline bar lies over the botto… (in progress)"]:::progress
     n20["M2-412.3 UI: the waiting icon in the top bar, i… (blocked)"]:::blocked
     n21["M2-412.4 The waiting icon and the Offline bar a… (blocked)"]:::blocked
     n22["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
@@ -1351,7 +1351,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-12.1.3 | Data&#58; deleting a list clears its logs | done | M3-12.1.1 | implementer |  |
 | M3-12.1.3.1 | Data&#58; a list that goes just before its history is said to be gone, and two passes on one log | done | M3-12.1.3 | implementer |  |
 | M3-12.1.2 | Data&#58; deleting the logs of a list keeps to a daily budget and goes on the next day | done | M3-12.1.2.1 | implementer |  |
-| M3-12.1.2.2 | Data and app&#58; a list delete that waits for the next day's budget starts again on that day, not bef… | ready | M3-12.1.2 | implementer |  |
+| M3-12.1.2.2 | Data and app&#58; a list delete that waits for the next day's budget starts again on that day, not bef… | in progress | M3-12.1.2 | implementer | [#1961](https://github.com/bondo/tally/issues/1961) |
 | M3-12.1.2.1 | Data&#58; the count of the history entries that one phone deletes a day | done | M3-12.1.3.1 | implementer |  |
 | M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | ready | M3-12.1.2, M3-O4, M2-377, M2-385 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
@@ -1360,7 +1360,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-15.2 | Domain&#58; which entry an Undo or Redo names | done | M3-15 | implementer |  |
 | M3-15.3 | Data&#58; the write shapes of the history entries, with their compat fixture | done | M3-15.3.1 | implementer |  |
 | M3-15.3.1 | Data&#58; a write-shape fixture says the fields inside a map | done | M3-15 | implementer |  |
-| M3-15.3.2 | Data&#58; the other forms of the history's writes, and a list from before it | ready | M3-15.3 | implementer |  |
+| M3-15.3.2 | Data&#58; the other forms of the history's writes, and a list from before it | in progress | M3-15.3 | implementer | [#1962](https://github.com/bondo/tally/issues/1962) |
 | M3-15.1 | Data&#58; every item change writes its entry | blocked | M3-04.2, M3-13, M3-14, M3-14.1, M3-15.2, M3-15.3, M3-15.3.2, M3-O6 | implementer |  |
 | M3-16 | Data&#58; the open list reads my log, older entries in pages, and the other side | blocked | M3-11.2, M3-15.1, M3-27, M3-30 | implementer |  |
 | M3-17 | Data&#58; Undo and Redo act on my log | blocked | M3-05.2, M3-16, M3-28.1 | implementer |  |
@@ -1430,9 +1430,9 @@ flowchart LR
     n3["M3-11.1.3.1.2 Domain: the edits of two phones: equa… (ready)"]:::ready
     n4["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
     n5["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
-    n6["M3-12.1.2.2 Data and app: a list delete that waits… (ready)"]:::ready
+    n6["M3-12.1.2.2 Data and app: a list delete that waits… (in progress)"]:::progress
     n7["M3-13 Data: a person who leaves, is removed… (ready)"]:::ready
-    n8["M3-15.3.2 Data: the other forms of the history's… (ready)"]:::ready
+    n8["M3-15.3.2 Data: the other forms of the history's… (in progress)"]:::progress
     n9["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
     n10["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
     n11["M3-17 Data: Undo and Redo act on my log (blocked)"]:::blocked
