@@ -57,6 +57,23 @@ internal suspend fun FirestoreSession.plannedOn(
     return (copy ?: keptItem(listId, itemId))?.let { PlannedOn(it, doc.takeIf { copy != null }, before ?: it) }
 }
 
+/**
+ * What [read] answers of the phone's copy, for the Undo of a removal: read again as long as a removal was queued during
+ * it, by their count [removals]. The check of the refused one may have sent it again, so what was read before that has
+ * the item that it takes (M2-407): an Undo planned on that would find the item on the server and write nothing, and the
+ * removal lands after it. The caller notes the Undo without suspending in between.
+ */
+internal suspend fun <T> sinceLastRemoval(
+    removals: () -> Int,
+    read: suspend () -> T,
+): T {
+    while (true) {
+        val before = removals()
+        val answer = read()
+        if (removals() == before) return answer
+    }
+}
+
 /** [deleted] as its Undo brings it back when the phone's copy of [list] has it ([KeptLists.latest]), or null. */
 internal suspend fun FirestoreSession.broughtBack(
     list: TallyList?,

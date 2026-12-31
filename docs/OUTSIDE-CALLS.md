@@ -41,6 +41,7 @@ All in suite I, against the Firestore emulator.
 | Calls (adapter) | Real-library success test |
 |---|---|
 | Clear the cache and wait for pending writes at sign-out (`FirestoreSession`) | `SessionEmulatorTest#signOutWithEverythingSentAsksNothingAndKeepsTheServerCopy` |
+| `waitForPendingWrites` after a change is queued while something is unsent, to date it for the bar (`FirestoreSession.overdue`) | `SessionEmulatorTest#aChangeKeptFromTheServerTurnsOverdueAndIsNoLongerOnceItIsSent` |
 | Minimum version read | `MinVersionEmulatorTest#theMinimumIsReadSignedOutUnderTheProjectRules` |
 | Probe listener on the own users doc before a cut read is sent again (`ReadAgain`) | `ListReadBackEmulatorTest#aRenameWhoseReadBackFailsWithoutADenialIsReadBackAgainAndLands` (the first read's failure is injected; the probe is real) |
 | Save the name, name listener, rename transaction (profile adapters) | `ProfileEmulatorTest#aNewAccountWithNoUsersDocGetsOneWithTheNameAndNoHousehold`, `ProfileEmulatorTest#theNameStateFollowsTheSignedInUsersDoc`, `RenameEmulatorTest#aMembersRenameSetsTheUsersDocAndTheOwnMemberDocTogether` |
@@ -78,7 +79,7 @@ All in suite I, against the Firestore emulator.
 |---|---|
 | ZXing QR encoding | U `QrMatrixTest#theUriOfTheWireframeRoundTrips` |
 | DataStore: minimum version, last opened and filter | U `PreferencesMinVersionStoreTest#aSavedMinimumIsReadBackByANewStore`, `DataStoreLastOpenedStoreTest#aSavedTimeKeepsTheLatestPerList`, `DataStoreLastOpenedStoreTest#everyFilterSurvivesARestartPerList` |
-| DataStore: list sort, queued changes, session note | U `DataStoreListSortStoreTest#theChoiceSurvivesARestart`, `DataStoreQueuedChangeStoreTest#everyKindOfChangeSurvivesARestart`, `DataStoreSessionNoteStoreTest#everyNoteSurvivesARestartAndIsWhatTheNextChangeStartsFrom` |
+| DataStore: list sort, queued changes, deleted entries, session note | U `DataStoreListSortStoreTest#theChoiceSurvivesARestart`, `DataStoreQueuedChangeStoreTest#everyKindOfChangeSurvivesARestart`, `DataStoreDeletedEntriesTest#theLastSavedDayAndCountSurviveARestart`, `DataStoreSessionNoteStoreTest#everyNoteSurvivesARestartAndIsWhatTheNextChangeStartsFrom` |
 
 Not listed: the Android platform itself (intents, `SharedPreferences`, `ConnectivityManager` and the like), and the
 libraries the app is built on (Compose, Hilt, Navigation, lifecycle, activity, core, splash screen, coroutines).
