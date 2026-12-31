@@ -4,7 +4,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-// trace: M2-407 ITEM-03.1
+// trace: M2-407
 
 /** The reads of the copy that an Undo is planned on, as the removal it takes back may be sent again meanwhile. */
 class SinceLastRemovalTest {
