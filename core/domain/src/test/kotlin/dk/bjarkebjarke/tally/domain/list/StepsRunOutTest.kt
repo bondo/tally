@@ -76,6 +76,16 @@ class StepsRunOutTest :
             shown.joinToString() shouldBe "Rye, Milk, Tea, Milk, Tea, Milk, Milk"
         }
 
+        test("H5: nor is one that writes only the name where someone else wrote only the year") {
+            val world = World()
+            world.play("1 Milk>Rye/1970; Anna Rye/1970>Rye/1991; 2 Rye/1970>Tea/1970; 1 Rye/1970>Milk U2")
+            world.play("2 Tea/1970>Rye/1970 U4; 6 Rye>Cola; 1 Milk>Mine; 6 Cola>Rye U7; 9 Rye>Milk")
+            world.play("Anna Rye>Rye/1991; 9 Rye>Oat/1980; 9 Milk>Rye U10; 1 Milk>Soy/1970; 1 Soy/1970>Milk U14")
+            val all = { undo: Boolean -> untilOff { world.tap(undo)?.let { world.text() } } }
+            all(true).joinToString() shouldBe "Milk/1980, Rye/1991, Rye, Milk, Rye, Milk"
+            all(false).last() shouldBe "Soy/1970"
+        }
+
         test("H5: what I did to other items before gives no step a second turn: each tap there is one tap more") {
             for (history in stepsRunOutHistories) {
                 val all = { world: World, undo: Boolean -> untilOff { world.tap(undo)?.let { world.text() } } }
