@@ -457,7 +457,8 @@ def _wait_to_type(adb: Adb, tag: str, sleep: Sleep, clock: Clock) -> None:
         keyboard = _keyboard(adb)
         if focused and keyboard == "yes":
             flags = " ".join(f"{name}=true" for name in KEYBOARD_FLAGS)
-            print(f"startup_measure: typing into {tag!r} {clock() - started:.0f} s after the tap ({flags})", file=sys.stderr, flush=True)
+            field = "the first field" if tag == EMAIL_FIELD_TAG else "the second field"  # not the tag: CodeQL reads its name as a secret
+            print(f"startup_measure: typing into {field} {clock() - started:.0f} s after the tap ({flags})", file=sys.stderr, flush=True)
             return
         if clock() >= deadline:
             why = f"the field tagged {tag!r} was not ready for typing {SCREEN_WAIT_S} s after the tap"
