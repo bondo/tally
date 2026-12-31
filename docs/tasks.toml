@@ -7014,15 +7014,47 @@ notes = "Issue #1942, part 2. Docs only: wireframes 115 to 127 (drafts), flow.md
 
 [[task]]
 id = "M2-412.1"
-title = "UI: the waiting icon in the top bar, and the Offline bar where it moves no row"
-issue = 1942
+title = "UI: the Offline bar lies over the bottom of the open list, and no row moves"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-412", "M2-O11"]
-notes = "As M2-O11 approves it, flow.md section 6 and wireframes 115 to 127 (the sign needs its own vector drawable: it fits in 24 dp, with a clock no smaller than 12 dp, the cloud giving way, and is looked at in light and dark at real size; the room under the last row is today's room plus the bar's height); take the proposed marks off flow.md, stories.md and the wireframes, or change them, in a docs PR of its own. The titles of Lists and Archived get one line (they set none today). Tests: the icon on the open list (also while not read yet, NotShownYet), Lists and Archived, the bar at the bottom of those and of the log of changes, the icon's TalkBack name and one announcement, the text on a tap; that the first row stays where it is when the icon or the bar comes and goes; that the last row of a list scrolled to its end stays where it is when the bar comes and goes; that the centred message of an empty list and of a list not on the phone stays where it is; that a row moved into view or focused is not under the bar; offline, a message with Undo open, scrolled to the end: as much of the last row shows as today; goldens light and dark, en and da, and 200 % font, committed last. Tag SYNC-01.4, .8, .9"
+notes = "#1942 part 2: choice A of M2-O11 on the open list, also while it is empty or not read yet (NotShownYet). flow.md section 6, wireframes 119, 123, 125 and 126. The room under the last row is today's plus the bar's height at the current text size, with and without the bar; Add item and the messages stand above it. Until M2-412.3 the bar for waiting changes stands there too. Tests: the first row, the last row of a list scrolled to its end and the centred message (an empty list, a list not on the phone) stay where they are when the bar comes and goes; a row moved into view or focused is not under the bar; a row dragged down scrolls the list before it is under the bar (M2-270.10.2 starts 16 dp from the edge of the list); offline, a message with Undo open, scrolled to the end: as much of the last row shows as today. Goldens light and dark, en and da, and 200 % font, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag SYNC-01.4, .9. About 450 lines. Split point, above 500 lines: first the bar and the room, then the moved, focused and dragged row"
+
+[[task]]
+id = "M2-412.2"
+title = "UI: the Offline bar lies over the bottom of Lists, Archived lists and the log of changes"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-412.1"]
+notes = "#1942 part 2: the bar of M2-412.1 on the other three screens, on the log with its own words (66). flow.md section 6, wireframe 121. The room under the last row is each screen's own of today plus the bar's height; Create list and the messages stand above it. Tests: on each screen the first row and the last row of a list scrolled to its end, and the centred messages of Lists and of the log, stay where they are when the bar comes and goes; a row or a line that gets the focus is not under the bar. Goldens light and dark, en and da, and 200 % font, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag SYNC-01.4, .9. About 350 lines"
+
+[[task]]
+id = "M2-412.3"
+title = "UI: the waiting icon in the top bar, in place of the bar while online"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-412.2", "M2-411"]
+notes = "#1942 part 2, after M2-411 (#1946), whose limit it uses: the cloud with a clock (M2-O11) on the open list (NotShownYet too), on Lists and on Archived lists. flow.md section 6, wireframes 115 to 118, 122, 124 and 127. The sign needs its own vector drawable: it fits in 24 dp, with a clock no smaller than 12 dp, the cloud giving way, and is looked at in light and dark at real size. The titles of Lists and Archived get one line (they set none today). Tests: on each screen the icon and no bar while online; its TalkBack name, and that it is said once per wait, not again on the next screen; the text on a tap, and what closes it; that the first row stays where it is when the icon comes and goes. Goldens light and dark, en and da, and 200 % font, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag SYNC-01.8, .9. About 450 lines. Split point, above 500 lines: first the icon with its name and its text, then the one announcement per wait"
+
+[[task]]
+id = "M2-412.4"
+title = "The waiting icon and the Offline bar are approved and built: their proposed marks go (docs)"
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-412.3"]
+notes = "#1942 part 2. The owner's approval: comment 8247124975 on #1841. Takes the proposed marks off flow.md (sections 5.2, 6 and 8), SYNC-01.8, SYNC-01.9 and OQ-14 in stories.md, the wireframes README and wireframes.html, and renders 115 to 127 again, as the pictures say draft. 120 (choice B) and the arrow of 127 were not chosen: they say so or go, as a picture that is no draft says owner-approved. About 60 lines"
 
 # slot 3
 
