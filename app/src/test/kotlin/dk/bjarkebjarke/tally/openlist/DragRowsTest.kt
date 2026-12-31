@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTestConfig
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -38,6 +40,8 @@ import androidx.compose.ui.unit.height
 import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.connectivity.OFFLINE_BANNER_TAG
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import dk.bjarkebjarke.tally.domain.list.HandOrder
 import dk.bjarkebjarke.tally.domain.list.ItemOrder
@@ -51,6 +55,7 @@ import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeItemOrders
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.comparables.shouldBeGreaterThan
@@ -79,6 +84,8 @@ private fun item(
 
 private val ITEMS = listOf("Apple", "Bread", "Cheese", "Dates").mapIndexed { at, name -> item(name, at + 1L) }
 
+// trace: M2-412.5 SYNC-01.4 SYNC-01.9
+
 /** M2-270.10.1: dragging a row of the open list by its handle. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -99,6 +106,8 @@ class DragRowsTest {
 
     /** Whether the route is in the composition. */
     private var composed by mutableStateOf(true)
+
+    private var banner by mutableStateOf(BannerState.None)
 
     private val items = FakeItems("sam")
     private val orders = FakeItemOrders()
@@ -128,12 +137,15 @@ class DragRowsTest {
 
     private var primary = 0
 
+    private var slop = 0f
+
     private fun show(rows: List<ListItem> = ITEMS) {
         seed(rows)
         orders.seed("l1", OpenOrder.ByHand(HandOrder(rows.map { it.id }, emptyMap())))
         compose.setContent {
             TallyTheme(false) {
                 primary = MaterialTheme.colorScheme.primary.toArgb()
+                slop = LocalViewConfiguration.current.touchSlop
                 if (composed) {
                     OpenListRoute(
                         model,
@@ -143,6 +155,7 @@ class DragRowsTest {
                         {},
                         { _, _ -> },
                         { _, _ -> },
+                        banner,
                         changingConfigurations = { true },
                     )
                 }
@@ -669,7 +682,76 @@ class DragRowsTest {
         }
     }
 
+    // M2-412.5: with the Offline bar over the bottom of the list, a held row scrolls it from above the bar
+    @Test
+    @Config(qualifiers = "en-w360dp-h640dp")
+    fun `offline, a row dragged down scrolls the list before it is under the bar`() {
+        banner = BannerState.Offline
+        show(LONG)
+        holdAbove(barTop(), IN_ZONE)
+        compose.onNodeWithText("Row 30").assertIsDisplayed()
+        (compose.onNodeWithText("Row 1").getBoundsInRoot().bottom < barTop()).shouldBeTrue()
+    }
+
+    @Test
+    @Config(qualifiers = "en-w360dp-h640dp")
+    fun `offline, a held row farther from the bar than the zone leaves the list where it is`() {
+        banner = BannerState.Offline
+        show(LONG)
+        val before = top("Row 2")
+        holdAbove(barTop(), OUT_OF_ZONE)
+        // Row 2 has made room, one row up, and no more
+        top("Row 2") shouldBe before - (top("Row 3") - top("Row 2"))
+        compose.onNodeWithText("Row 30").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en-w360dp-h640dp")
+    fun `without the bar, a held row where the bar would be leaves the list where it is`() {
+        banner = BannerState.Offline
+        show(LONG)
+        val bar = barTop()
+        banner = BannerState.None
+        compose.waitForIdle()
+        holdAbove(bar, IN_ZONE)
+        compose.onNodeWithText("Row 30").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en-w360dp-h640dp")
+    fun `the bar that comes while a row is held above it scrolls the list`() {
+        banner = BannerState.Offline
+        show(LONG)
+        val bar = barTop()
+        banner = BannerState.None
+        compose.waitForIdle()
+        holdAbove(bar, IN_ZONE)
+        banner = BannerState.Offline
+        compose.waitForIdle()
+        compose.onNodeWithText("Row 30").assertIsDisplayed()
+    }
+
+    private fun barTop() = compose.onNodeWithTag(OFFLINE_BANNER_TAG).getBoundsInRoot().top
+
+    /** Drags Row 1 until it ends [gap] above [edge], and holds it there. */
+    private fun holdAbove(
+        edge: Dp,
+        gap: Dp,
+    ) {
+        val row = compose.onNode(hasText("Row 1") and hasClickAction()).getBoundsInRoot()
+        // The drag swallows the touch slop
+        val by = with(compose.density) { (edge - gap - row.bottom).toPx() } + slop
+        handle("Row 1").performTouchInput {
+            down(center)
+            repeat(STEPS) { moveBy(Offset(0f, by / STEPS)) }
+        }
+        compose.waitForIdle()
+    }
+
     private companion object {
+        val LONG = (1..30).map { item("Row $it", it.toLong()) }
+        val IN_ZONE = 8.dp
+        val OUT_OF_ZONE = 24.dp
         const val TALL = "Angel with trumpet and two small stars, gold-plated, a gift from grandmother in 1986"
         const val STEPS = 20
     }
