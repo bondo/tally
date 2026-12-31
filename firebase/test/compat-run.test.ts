@@ -623,6 +623,7 @@ const BACK = "history.restore";
 const GONE_OR_BACK = [BACK, "history.remove"];
 const ITEM_AFTER = "getAfter(itemDoc(lid, entry.item)).data";
 const WHOLE = "(entry.after == null ? entry.before : entry.after)";
+const NAMED_DATA = "get(entryDoc(lid, log, entry.get('undoes', entry.get('redoes', '-')))).data";
 type Narrowed = [string, string, string, string, string[]];
 const onEntry = (form: string, to: string, only: string, groups: string[]): Narrowed => {
     return [form, `${to}, on an entry`, ENTERS, `${ENTERS} && ${only}`, groups];
@@ -1421,8 +1422,16 @@ const NARROWED: Narrowed[] = [
     onEntry(
         "of a change that was redone",
         "to one that was not",
-        "!('redoes' in get(entryDoc(lid, log, entry.get('undoes', entry.get('redoes', '-')))).data)",
+        `(entry.get('step', '-') == 'late' || !('redoes' in ${NAMED_DATA}))`,
         ["history.undo", "history.redo"],
+    ),
+    ...(["Undo", "Redo"] as const).map((late) =>
+        onEntry(
+            `of a late ${late}`,
+            `to other steps than of a late ${late}`,
+            `(entry.get('step', '-') != 'late' || !('${late.toLowerCase()}es' in ${NAMED_DATA}))`,
+            ["history.undo"],
+        ),
     ),
     // As plain as an add's, till M3-17 names what an Undo undoes (M3-15.1).
     onEntry(
@@ -1476,13 +1485,6 @@ const NARROWED: Narrowed[] = [
         "entry.step in ['other', 'before']",
         "entry.step in ['other']",
         ["history.undo", "history.redo"],
-    ],
-    [
-        "of a late Undo or Redo",
-        "to the steps of a conflict",
-        "(entry.step == 'late' && 'undoes' in entry)",
-        "false",
-        ["history.undo"],
     ],
     [LIMIT, "to item names of 199, also in an entry", "{1,200}", "{1,199}", NAMES],
     [
