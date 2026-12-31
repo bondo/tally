@@ -466,7 +466,7 @@ describe("a field inside a map", () => {
         () => `function holds(before, after, was, item) {
             return validFields(before, false) && before.keys().hasAll(['name', 'releaseYear'])
               && validFields(after, false) && item.diff(after).unchangedKeys().hasAll(after.keys())
-              && after.keys().hasAll(item.diff(was).affectedKeys().difference(['updatedAt', 'updatedBy'].toSet()));
+              && after.keys().toSet().hasAll(item.diff(was).affectedKeys().difference(['updatedAt', 'updatedBy'].toSet()));
           }
           allow create: if signedIn() && followsList(get(listDoc(lid)).data)
             && holds(request.resource.data.before, request.resource.data.after, get${item}, getAfter${item});`,
@@ -495,12 +495,12 @@ describe("a field inside a map", () => {
         h.SETUP_TIMEOUT,
     );
 
-    const { "before/releaseYear": _year, ...noYear } = FIELDS;
-    const { "after/name": _name, ...noName } = FIELDS;
+    const without = (field: string): Record<string, string> =>
+        Object.fromEntries(Object.entries(FIELDS).filter(([f]) => f !== field));
     test.each([
         ["of another type", { ...FIELDS, "before/releaseYear": "string" }, []],
-        ["missing in before", noYear, []],
-        ["missing in after", noName, ["of a year alone"]],
+        ["missing in before", without("before/releaseYear"), []],
+        ["missing in after", without("after/name"), ["of a year alone"]],
     ])(
         "%s is denied in each form that changes it",
         async (_what, fields, unchanged: string[]) => {
