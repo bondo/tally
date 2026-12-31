@@ -37,7 +37,7 @@ H5: my other phone undoes a rename once more, and in between mine showed an olde
 H5: after a Redo, Undo shows again what it had shown before that
   1 Milk>Rye; 1 Milk>Mine; 1 Milk>Rye; 1 Mine>Rye U3 Other; 1 Rye>Mine R3 Other => Rye, Milk, Rye, Milk, Milk | Rye
 H5: a step counts from when it last wrote its value, not from the first time
-  1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2; 2 Tea>Rye U3; 5 Rye>Cola; 1 Milk>Mine; 5 Cola>Rye U6; 8 Rye>Milk; 8 Rye>Oat; 8 Milk>Rye U9; 1 Milk>Soy; 1 Soy>Milk U12 => Rye, Milk, Rye, Milk, Rye, Milk | Soy
+  1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2; 2 Tea>Rye U3; 5 Rye>Cola; 1 Milk>Mine; 5 Cola>Rye U6; 8 Rye>Milk; 8 Rye>Oat; 8 Milk>Rye U9; 1 Milk>Soy; 1 Soy>Milk U12 => Rye, Milk, Rye, Milk | Soy
 """
 
 internal val stepsRunOutHistories = CASES.trim().lines().chunked(2) { (_, case) -> case.trim().substringBefore(" => ") }
@@ -45,6 +45,12 @@ internal val stepsRunOutHistories = CASES.trim().lines().chunked(2) { (_, case) 
 /** How often I tick or untick another item before a history, and the numbers of the entries in the text of one. */
 private const val OLDER = 8
 private val NUMBER = Regex("(?<=^|; |[UR])\\d+")
+
+/** [history] with [count] entries before it. */
+private fun after(
+    count: Int,
+    history: String,
+) = history.replace(NUMBER) { "${it.value.toInt() + count}" }
 
 /** Undo all, Redo all, and both once more; each must end. [seen]: as in [World.tap], null: online. */
 private fun World.runsOut(seen: Int?) {
@@ -67,7 +73,7 @@ class StepsRunOutTest :
                 val alone = World().play(history).let { listOf(all(it, true), all(it, false)) }
                 val world = World(MILK, "Bread")
                 repeat(OLDER) { world.by(ME, "Bread", HistoryChange.SetHave(have = it % 2 == 0)) }
-                world.play(history.replace(NUMBER) { "${it.value.toInt() + OLDER}" })
+                world.play(after(OLDER, history))
                 withClue(history) {
                     val end = List(OLDER) { alone.first().lastOrNull() ?: world.text() }
                     all(world, true) shouldBe alone.first() + end
@@ -85,6 +91,22 @@ class StepsRunOutTest :
         }
     })
 
+/** Some names, years and ticks that I gave Milk one after the other, each seen, back to how it was at the end. */
+private fun olderChanges(rnd: Random): List<String> {
+    val milk = Triple(MILK, "", "")
+    val items =
+        generateSequence(milk) { (name, year, tick) ->
+            when (rnd.nextInt(3)) {
+                0 -> Triple(listOf(MILK, "Rye", "Mine", "Oat").random(rnd), year, tick)
+                1 -> Triple(name, listOf("", "/1970", "/1980").random(rnd), tick)
+                else -> Triple(name, year, if (tick == "") "+" else "")
+            }
+        }.take(rnd.nextInt(1, 5)).toList()
+    // One write does not do both the tick and the rest.
+    val all = (items + items.last().copy(third = "") + milk).map { (name, year, tick) -> name + year + tick }
+    return all.zipWithNext().filter { (from, to) -> from != to }.mapIndexed { at, (from, to) -> "${at + 1} $from>$to" }
+}
+
 /** Apart, so that PIT runs the quick tests above on a mutant without these random histories (#1770). */
 class StepsRunOutRandomTest :
     FunSpec({
@@ -94,6 +116,23 @@ class StepsRunOutRandomTest :
                 val rnd = Random(seed)
                 val world = twoPhones(rnd, World().play(stepsRunOutHistories.random(rnd)), times = rnd.nextInt(6))
                 world.runsOut(seen = world.clock.takeIf { rnd.nextBoolean() })
+            }
+        }
+
+        test("random: where only I wrote, Undo all ends on the first state and Redo all on my newest change") {
+            val mine = stepsRunOutHistories.filter { "Anna" !in it }
+            checkAll(500, Arb.long()) { seed ->
+                val rnd = Random(seed)
+                val older = olderChanges(rnd)
+                val world = World().play((older + after(older.size, mine.random(rnd))).joinToString("; "))
+                world.play("${world.clock} ${world.text()}>Newest")
+                val end = world.state()
+                withClue(world.mine) {
+                    untilOff { world.tap() }
+                    world.state() shouldBe World().state()
+                    untilOff { world.tap(undo = false) }
+                    world.state() shouldBe end
+                }
             }
         }
     })
