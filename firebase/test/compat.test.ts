@@ -231,6 +231,8 @@ describe("a field inside a map", () => {
     type Fields = Record<string, string>;
     const EDIT = { name: "string", releaseYear: "delete" };
     const ENTRY = { "before/name": "string", "before/releaseYear": "int", "after/name": "string" };
+    // An edit that clears a year and nothing else: a fixture records its empty after as a field of its own.
+    const CLEARED = { after: "emptyMap", "before/releaseYear": "int", name: "string" };
     const form = (values: c.Form["values"], adds?: c.Form["adds"]): c.Form => ({
         ...{ name: "a form", groups: ["x"], values, adds },
     });
@@ -300,6 +302,13 @@ describe("a field inside a map", () => {
             ENTRY,
             form({}, { "x.item": { have: true } }),
             /x\.item\.have/,
+        ],
+        [
+            "a field added to the item of an entry whose after is empty",
+            { releaseYear: "delete" },
+            CLEARED,
+            form({}, { "x.item": { name: "Oat" } }),
+            /x\.item\.name/,
         ],
         ["a map in a map", EDIT, { "before/a/b": "int" }, undefined, /x\.entry\.before\/a\/b/],
     ])("refuses %s, naming the write and the field", (_what, itemFields, entry, f, message) => {
