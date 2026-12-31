@@ -151,7 +151,8 @@ class WriteShapesTest {
             )
     }
 
-    // trace: M3-15.3 M3-15
+    // trace: M3-15.3
+    // trace: M3-15
     @Test
     fun `compat-9 adds a history's start, a log and each entry with its change to compat-8 and changes nothing else`() {
         fun writes(set: String) = ShapeFixture.parse(File(fixtures, "$set.json").readText()).writes
@@ -159,47 +160,46 @@ class WriteShapesTest {
         val nine = writes("compat-9")
         nine.filterKeys { it in eight } shouldBe eight
         val new = nine - eight.keys
-        val now = "serverTimestamp"
-        new.getValue("history.start") shouldBe
-            Recorded("update", "lists/{listId}", "member", null, mapOf("historyFrom" to now, "updatedAt" to now))
-        val log = "lists/{listId}/history/{logId}"
-        new.getValue("history.log") shouldBe
-            Recorded("set", log, "member", null, mapOf("uid" to "string", "since" to now))
-        val entries = new.filterValues { it.path == "$log/changes/{entryId}" }
-        entries.values.map { it.method to it.actor }.toSet() shouldBe setOf("set" to "member")
-        entries.mapValues { (_, w) -> w.fields.keys - setOf("item", "at", "base") } shouldBe
+        val name = mapOf("name" to "string")
+        val years = mapOf("releaseYear" to "int", "reReleaseYear" to "int")
+        val have = mapOf("have" to "bool")
+        val made = name + years + have + ("createdAt" to NOW)
+        val stored = made + ("createdAt" to "timestamp")
+        val mine = mapOf("mine" to "bool")
+        val undoes = mapOf("undoes" to "string")
+        val redoes = mapOf("redoes" to "string")
+        val step = mapOf("step" to "string")
+        new shouldBe
             mapOf(
-                "history.add.entry" to setOf("before") + after("createdAt", "have", *EDITED),
-                "history.restore.entry" to setOf("before", "undoes") + after("createdAt", "have", *EDITED),
-                "history.edit.entry" to before(*EDITED) + after(*EDITED),
-                "history.clearYear.entry" to before("name", "releaseYear") + after("name"),
-                "history.tick.entry" to before("have") + after("have") + "name",
-                "history.remove.entry" to setOf("after") + before("createdAt", "have", *EDITED),
-                "history.remove.entry.mine" to setOf("after", "mine") + before("createdAt", "have", *EDITED),
-                "history.undo.entry" to before("name") + after("name") + "undoes",
-                "history.undo.entry.step" to before("name") + after("name") + setOf("undoes", "step"),
-                "history.redo.entry" to before("name") + after("name") + "redoes",
-                "history.redo.entry.step" to before("name") + after("name") + setOf("redoes", "step"),
+                "history.start" to
+                    Recorded("update", LIST, "member", null, mapOf("historyFrom" to NOW, "updatedAt" to NOW)),
+                "history.log" to Recorded("set", LOG, "member", null, mapOf("uid" to "string", "since" to NOW)),
+                item("add.item", "set", made + ("createdBy" to "string")),
+                counts("add", "itemCount"),
+                entry("add.entry", null, made, base = "null"),
+                item("restore.item", "set", stored + ("createdBy" to "null")),
+                item("restore.item.mine", "set", made + ("createdBy" to "string")),
+                counts("restore", "itemCount", "haveCount"),
+                entry("restore.entry", null, stored, undoes),
+                entry("restore.entry.mine", null, made, undoes),
+                item("edit.item", "update", name + years),
+                entry("edit.entry", name + years, name + years),
+                item("clearYear.item", "update", name + ("releaseYear" to "delete")),
+                entry("clearYear.entry", name + ("releaseYear" to "int"), name),
+                item("tick.item", "update", have),
+                counts("tick", "haveCount"),
+                entry("tick.entry", have, have, name),
+                item("remove.item", "delete", null),
+                counts("remove", "itemCount", "haveCount"),
+                entry("remove.entry", stored, null),
+                entry("remove.entry.mine", made, null, mine),
+                item("undo.item", "update", name),
+                entry("undo.entry", name, name, undoes),
+                entry("undo.entry.step", name, name, undoes + step),
+                item("redo.item", "update", name),
+                entry("redo.entry", name, name, redoes),
+                entry("redo.entry.step", name, name, redoes + step),
             )
-    }
-
-    // trace: M3-15.3 M3-15
-    // The rules want it of every entry (leftAs), so a builder of either that drifts from the other is refused there.
-    @Test
-    fun `every entry is in a batch with its item, holds after it what the item then holds, and before it what goes`() {
-        val entries = WriteShapes.all.filter { it.path.endsWith("/changes/{entryId}") && it.method == Method.Set }
-        entries.size shouldBe 11
-        for (entry in entries) {
-            val item = WriteShapes.all.single { it.batch == entry.batch && it.path.endsWith("/items/{itemId}") }
-            val types = entry.types()
-
-            fun held(map: String) = types.filterKeys { it.startsWith("$map/") }.mapKeys { it.key.substringAfter("/") }
-            val written = item.types() - setOf("createdBy", "updatedAt", "updatedBy")
-            held("after") shouldBe written.filterValues { it != "delete" }
-            (held("before").keys.containsAll(written.keys) || types["before"] == "null") shouldBe true
-            (types["after"] == "null") shouldBe (item.method == Method.Delete)
-            (types["before"] == "null") shouldBe (item.method == Method.Set)
-        }
     }
 
     @Test
@@ -293,11 +293,49 @@ class WriteShapesTest {
         }
     }
 
-    private fun before(vararg fields: String) = fields.map { "before/$it" }.toSet()
+    /** A write of an item, with who and when it was last changed, in the batch that its id names. */
+    private fun item(
+        id: String,
+        method: String,
+        fields: Map<String, String>?,
+    ) = inBatch(id, method, "$LIST/items/{itemId}", fields?.plus(mapOf("updatedAt" to NOW, "updatedBy" to "string")))
 
-    private fun after(vararg fields: String) = fields.map { "after/$it" }.toSet()
+    private fun counts(
+        batch: String,
+        vararg counts: String,
+    ) = inBatch(
+        "$batch.list",
+        "update",
+        LIST,
+        counts.associateWith { "increment" } + mapOf("countedItem" to "string", "updatedAt" to NOW),
+    )
+
+    /** An entry: its two maps, null as in an add or a removal, and its [own] fields beside those of every entry. */
+    private fun entry(
+        id: String,
+        before: Map<String, String>?,
+        after: Map<String, String>?,
+        own: Map<String, String> = emptyMap(),
+        base: String = "timestamp",
+    ): Pair<String, Recorded> {
+        fun map(
+            key: String,
+            held: Map<String, String>?,
+        ) = held?.mapKeys { "$key/${it.key}" } ?: mapOf(key to "null")
+        val all = mapOf("item" to "string", "at" to NOW, "base" to base)
+        return inBatch(id, "set", "$LOG/changes/{entryId}", map("before", before) + map("after", after) + own + all)
+    }
+
+    private fun inBatch(
+        id: String,
+        method: String,
+        path: String,
+        fields: Map<String, String>?,
+    ) = "history.$id" to Recorded(method, path, "member", "history.${id.substringBefore(".")}", fields.orEmpty())
 
     private companion object {
-        val EDITED = arrayOf("name", "releaseYear", "reReleaseYear")
+        const val LIST = "lists/{listId}"
+        const val LOG = "$LIST/history/{logId}"
+        const val NOW = "serverTimestamp"
     }
 }

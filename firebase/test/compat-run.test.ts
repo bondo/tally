@@ -470,7 +470,8 @@ test(
     h.SETUP_TIMEOUT,
 );
 
-// trace: M3-15.3 M3-15
+// trace: M3-15.3
+// trace: M3-15
 test(
     "compat-9 starts a history, makes a log and writes each entry with its change, and a rule without one kind fails it",
     async () => {
@@ -479,9 +480,11 @@ test(
         expect(await c.runCompat(h.RULES, ninth, { only })).toEqual([]);
         const sent = ninth.flatMap((s) => c.sentWrites(s)).filter((w) => w.includes(".entry"));
         const both = "entry.before == null || entry.after == null ||";
+        const restored = "entry.before != null || !('undoes' in entry)";
         const kinds: Record<string, string> = {
             "history.add.entry": "entry.before != null || 'undoes' in entry",
-            "history.restore.entry": "entry.before != null || !('undoes' in entry)",
+            "history.restore.entry": `${restored} || entry.after.createdAt == request.time`,
+            "history.restore.entry.mine": `${restored} || entry.after.createdAt != request.time`,
             "history.edit.entry": `${both} !('reReleaseYear' in entry.after)`,
             "history.clearYear.entry": `${both} entry.after.keys().hasAll(entry.before.keys())`,
             "history.tick.entry": `${both} !('have' in entry.after)`,
@@ -1320,7 +1323,8 @@ const NARROWED: [string, string, string, string, string[]][] = [
         LIST_CLEARED.replace("true)", "true && resource.data.createdBy == request.auth.uid)"),
         ["list.delete"],
     ],
-    // trace: M3-15.3 M3-15
+    // trace: M3-15.3
+    // trace: M3-15
     // The start of a history, a log and the entries (compat-9), as the list is before the batch.
     [
         ORDERED,
