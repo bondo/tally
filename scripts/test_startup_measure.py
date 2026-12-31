@@ -125,9 +125,12 @@ def node(tag: str, x: int, text: str = "", focused: bool = False) -> str:
     return f'<node text="{text}" resource-id="{tag}" focused="{str(focused).lower()}" bounds="[{x},100][{x + 50},200]" />'
 
 
-def input_method(shown: bool) -> str:
-    """The lines of `dumpsys input_method` that say whether the keyboard is shown."""
-    return f"  mShowRequested={str(shown).lower()} mShowExplicitlyRequested=false\n  mInputShown={str(shown).lower()}\n"
+def input_method(asked: bool, visible: bool | None = None) -> str:
+    """The lines of `dumpsys input_method` that are read: the service's "a show was asked for" and the keyboard's own "my window is
+    visible" (the same as `asked` unless given)."""
+    window = asked if visible is None else visible
+    service = f"  mShowRequested={str(asked).lower()} mShowExplicitlyRequested=false\n  mInputShown={str(asked).lower()}\n"
+    return f"{service}  mWindowCreated=true\n  mDecorViewVisible={str(window).lower()} mWindowVisible={str(window).lower()}\n"
 
 
 class FakeDevice:
@@ -702,8 +705,34 @@ class TypingWaitsForTheFieldAndTheKeyboard(unittest.TestCase):
                 self.assertIn("it has the focus: no", message)
                 self.assertEqual(sum(1 for c in device.calls if c[:3] == ["shell", "input", "text"]), typed)
 
+    def test_a_keyboard_asked_for_but_not_yet_visible_is_not_typed_under(self) -> None:
+        for asked, visible, off in ((True, False, "mWindowVisible"), (False, True, "mInputShown")):
+            with self.subTest(off=off):
+                device = InputMethodAnswers(self.suite, (0, input_method(asked, visible)))
+                self.assertIn(f"the keyboard is shown: no ({off}=false)", self.failure(device))
+                self.assertFalse(device.has("input text"))
+
+    def test_each_field_typed_into_is_logged_with_the_keyboard_flags(self) -> None:
+        errors = io.StringIO()
+        with redirect_stderr(errors):
+            self.sign_in(SlowKeyboard(self.suite, after=4))
+        lines = [line for line in errors.getvalue().splitlines() if "typing into" in line]
+        flags = "(mInputShown=true mWindowVisible=true)"
+        self.assertEqual(
+            lines,
+            [
+                f"startup_measure: typing into 'email_signin_email' 3 s after the tap {flags}",
+                f"startup_measure: typing into 'email_signin_password' 0 s after the tap {flags}",
+            ],
+        )
+
     def test_a_keyboard_state_that_cannot_be_read_is_not_taken_for_shown(self) -> None:
-        for answer, why in (((255, "adb: device offline"), "exit 255: adb: device offline"), ((0, "nothing here"), "no mInputShown line")):
+        half = "  mInputShown=true\n"
+        for answer, why in (
+            ((255, "adb: device offline"), "exit 255: adb: device offline"),
+            ((0, "nothing here"), "no mInputShown line"),
+            ((0, half), "no mWindowVisible line"),
+        ):
             with self.subTest(why=why):
                 device = InputMethodAnswers(self.suite, answer)
                 message = self.failure(device)

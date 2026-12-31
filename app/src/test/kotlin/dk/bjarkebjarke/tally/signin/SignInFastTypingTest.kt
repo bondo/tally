@@ -2,7 +2,10 @@ package dk.bjarkebjarke.tally.signin
 
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.view.InputDevice
 import android.view.KeyCharacterMap
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
@@ -111,6 +114,48 @@ class SignInFastTypingTest {
         compose.runOnUiThread {
             for (event in map.getEvents(text.toCharArray())) composeView().dispatchKeyEvent(event)
         }
+    }
+
+    /** A touch on the field and every key of [text] in one turn of the UI thread: no frame, no idle wait between. */
+    private fun tapAndBurst(
+        tag: String,
+        text: String,
+    ) {
+        val centre =
+            compose
+                .onNodeWithTag(tag)
+                .fetchSemanticsNode()
+                .boundsInRoot.center
+        compose.mainClock.autoAdvance = false
+        val map = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD)
+        compose.runOnUiThread {
+            val now = SystemClock.uptimeMillis()
+            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                val touch = MotionEvent.obtain(now, now, action, centre.x, centre.y, 0)
+                touch.source = InputDevice.SOURCE_TOUCHSCREEN
+                composeView().dispatchTouchEvent(touch)
+                touch.recycle()
+            }
+            for (event in map.getEvents(text.toCharArray())) composeView().dispatchKeyEvent(event)
+        }
+    }
+
+    @Test
+    fun theEmailKeepsEveryKeyTypedRightAfterTheTap() {
+        showScreen()
+        tapAndBurst(EMAIL_FIELD_TAG, email)
+        settle()
+        drawn(EMAIL_FIELD_TAG) shouldBe email
+        model.uiState.value.email shouldBe email
+    }
+
+    @Test
+    fun thePasswordKeepsEveryKeyTypedRightAfterTheTap() {
+        showScreen()
+        tapAndBurst(PASSWORD_FIELD_TAG, password)
+        settle()
+        drawn(PASSWORD_FIELD_TAG) shouldBe shown
+        model.uiState.value.password shouldBe password
     }
 
     @Test
