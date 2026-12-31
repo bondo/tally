@@ -1271,6 +1271,7 @@ class DeviceStateInFailures(unittest.TestCase):
         self.assertEqual(commands, [])
 
 
+# Made up, in the formats of test_release_launch.py's DEATH_LOG and EXIT_INFO: no real death of this kind has been read yet (M2-408).
 DEAD_APP_LOG = (
     "12-29 19:00:01.000   556   900 I ActivityManager: Start proc 4321:{pkg}/u0a190 for top-activity {{{pkg}/{pkg}.MainActivity}}\n"
     "12-29 19:00:01.100   556   900 I ActivityManager: Start proc 999:com.android.other/u0a9 for service {{com.android.other/.S}}\n"
