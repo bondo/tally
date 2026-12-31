@@ -29,8 +29,10 @@ import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -49,17 +51,21 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.CoroutineContext
 
 // trace: M2-379 ITEM-03.1
 // trace: M2-379.1 ITEM-06.3
 // trace: M2-363 ITEM-03.1
+// trace: M2-407 ITEM-03.1
 
 /**
  * The Undo of the snackbar after a removal that landed but was answered as denied, against the Auth and Firestore
  * emulators (`ui` job) with the project's rules (M2-379, comment 8098160752 on #1567): the phone's copy has the item
  * again till its listener hears of the removal, which here it does not till [Phone.isBack]. And the Undo button once
  * that removal was found to have landed (M2-379.1). A removal refused as someone else removed the item first looks the
- * same on the server and here (M2-363).
+ * same on the server and here (M2-363). One refused as someone changed the item is sent again once it was checked, also
+ * just as Undo reads the phone's copy (M2-407).
  */
 @RunWith(AndroidJUnit4::class)
 class UndoLandedRemovalEmulatorTest {
@@ -248,6 +254,49 @@ class UndoLandedRemovalEmulatorTest {
             update("lists/$listId", "itemCount" to int(0), "schemaVersion" to int(ListSchema.KNOWN_VERSION + 1))
         }
 
+    @Test // #1899
+    fun anUndoThatHasReadTheItemAsItsRemovalIsSentAgainBringsItBack() = sentAgain(DeniedWrite.Stale, read = ITEM)
+
+    @Test
+    fun anUndoThatHasReadTheListAsItsRemovalIsSentAgainBringsTheItemBack() = sentAgain(DeniedWrite.Stale, read = LIST)
+
+    @Test // the tick was taken off again, so nothing explains the refusal
+    fun anUndoThatHasReadTheItemAsItsUnexplainedRemovalIsSentAgainBringsItBack() =
+        sentAgain(DeniedWrite.Rejected, read = ITEM) {
+            EmulatorRest.commitAsAdmin(update(path, ticked(false), "updatedBy" to str(bob)), list(items = 1))
+        }
+
+    @Test
+    fun anUndoThatHasReadTheItemAsItsRemovalIsSentAgainKeepsTheTickItRead() =
+        sentAgain(DeniedWrite.Stale, read = ITEM, have = 1) { toldTicked() }
+
+    @Test // the removal makes the room for it
+    fun anUndoThatHasReadAFullListAsItsRemovalIsSentAgainIsNotToldThatItIsFull() =
+        refused({ ticksAsBob(films = CountedWrites.MAX_ITEMS) }) {
+            toldTicked()
+            until { it.list.itemCount == CountedWrites.MAX_ITEMS }
+            assertEquals(ItemUndo.Queued, undoAsRemovalIsSentAgain(LIST))
+            settled()
+            assertTrue(stored().exists())
+        }
+
+    /**
+     * Bob's tick refused the removal, and after [first] its check answers [kind] once the Undo has read [read] of the
+     * phone's copy, but before it is noted: "Dune" is back, created once and after that removal, with [have].
+     */
+    private fun sentAgain(
+        kind: DeniedWrite,
+        read: Int,
+        have: Long = 0,
+        first: suspend Phone.() -> Unit = {},
+    ) = refused({ ticksAsBob() }) {
+        first()
+        assertEquals(ItemUndo.Queued, undoAsRemovalIsSentAgain(read))
+        isBack(have)
+        followed(kind)
+        assertEquals(listOf(ItemChange.Delete(id), ItemChange.Delete(id), ItemChange.Create(id, have == 1L)), sent)
+    }
+
     /**
      * Bob removed "Dune" too, and left the list as [films] says: Ann's Undo during the check sends nothing, is found
      * to be [undo] and is told of so. The [removal] is not told of, unless the list is gone, as any change then.
@@ -291,7 +340,11 @@ class UndoLandedRemovalEmulatorTest {
             return null
         }
 
+        /** How often the server was read after a denial, or for an Undo. */
+        private val checks = AtomicInteger()
+
         private val readBack: ReadBack = { store, list, item ->
+            checks.incrementAndGet()
             checking.complete(Unit)
             check.task.onSuccessTask { _ -> linked.session.serverView(store, list, item) }
         }
@@ -316,6 +369,38 @@ class UndoLandedRemovalEmulatorTest {
 
         suspend fun undo() = items.undo(listId, deleted)
 
+        /**
+         * [undo], held as the phone's copy has answered its first [reads] reads, till the check of the removal has
+         * answered and sent that again, which reaches the server only after any check that the Undo asks for.
+         */
+        suspend fun undoAsRemovalIsSentAgain(reads: Int): ItemUndo =
+            withTimeout(WAIT_MS) {
+                val turns = Channel<Runnable>(Channel.UNLIMITED)
+                val held =
+                    object : CoroutineDispatcher() {
+                        override fun dispatch(
+                            context: CoroutineContext,
+                            block: Runnable,
+                        ) {
+                            turns.trySend(block)
+                        }
+                    }
+                val tapped = async(held) { undo() }
+                repeat(reads) { turns.receive().run() } // its start, and then what follows each read but the last
+                val next = turns.receive()
+                val removal = linked.link.holdToServer("countedItem") // only a write names that field
+                check.setResult(Unit)
+                removal.held.await()
+                classified.first { it.isNotEmpty() }
+                next.run()
+                val rest = launch { for (turn in turns) turn.run() }
+                val answer = tapped.await()
+                rest.cancel()
+                classified.first { it.size == checks.get() }
+                removal.release()
+                answer
+            }
+
         /** A tap on Undo of the steps waits while the server is read, and so does not remove "Dune" again. */
         suspend fun stepWaits() = assertNull(withTimeoutOrNull(STEP_MS) { items.steps.undo(listId) })
 
@@ -338,6 +423,17 @@ class UndoLandedRemovalEmulatorTest {
             assertEquals(ItemStep.Nothing, items.steps.undo(listId))
             isBack(adder = null)
             followed(DeniedWrite.Benign) // the Undo was not refused
+        }
+
+        /** Bob ticks "Dune", on a list that then has so many [films]. */
+        fun ticksAsBob(films: Int = 1) =
+            EmulatorRest.commitAsAdmin(update(path, ticked(true), "updatedBy" to str(bob)), list(films, have = 1))
+
+        /** The listener is told of that tick. */
+        suspend fun toldTicked() {
+            db.disableNetwork().await()
+            db.enableNetwork().await()
+            until { it.items.singleOrNull()?.have == true && it.list.haveCount == 1 }
         }
 
         suspend fun stored(): DocumentSnapshot = on.read(path)
@@ -454,6 +550,8 @@ class UndoLandedRemovalEmulatorTest {
     }
 
     private companion object {
+        const val LIST = 1 // the reads of the copy that an Undo has made then
+        const val ITEM = 2
         const val WAIT_MS = 10_000L
         const val STEP_MS = 1_000L
         const val CHECK_SECONDS = 20L // longer than any test waits
