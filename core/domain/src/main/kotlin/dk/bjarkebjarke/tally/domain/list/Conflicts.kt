@@ -43,6 +43,25 @@ internal object Conflicts {
         write: HistoryEntry,
         log: List<Pair<String?, HistoryEntry>>,
     ): OtherSide? {
+        val (seen, unseen, replay) = found(write, log) ?: return null
+        val add = write.change is HistoryChange.Remove && write.undoes != null
+        return if (add) ofAdd(seen, unseen, replay) else ofChange(write, seen, unseen, replay)
+    }
+
+    /** What someone else is known to have written last of what [write] replaced unseen, by [log]; null is the check. */
+    fun hers(
+        write: HistoryEntry,
+        log: List<Pair<String?, HistoryEntry>>,
+    ): Set<ItemField?> {
+        val (_, writers) = found(write, log)?.third ?: return emptySet()
+        return writers.filterValues { it != null && it != GONE }.keys
+    }
+
+    /** The item as I saw it at [write], what of [log] was unseen then, and the item after that with who wrote what. */
+    private fun found(
+        write: HistoryEntry,
+        log: List<Pair<String?, HistoryEntry>>,
+    ): Triple<ItemValues, List<Pair<String?, HistoryEntry>>, Pair<ItemValues, Map<ItemField?, String?>>>? {
         val change = write.change
         val seen =
             when (change) {
@@ -56,8 +75,7 @@ internal object Conflicts {
         val removal = change is HistoryChange.Remove
         val add = removal && write.undoes != null
         val fields = if (add) change.written() else setOf(null).filter { removal && !late }
-        val replay = now to writers + theirsAgain(fields, now, unseen)
-        return if (add) ofAdd(seen, unseen, replay) else ofChange(write, seen, unseen, replay)
+        return Triple(seen, unseen, now to writers + theirsAgain(fields, now, unseen))
     }
 
     /** The same for a [write] that is not a late Undo of an add: what it replaced of the item after [unseen]. */
@@ -186,25 +204,8 @@ internal object Conflicts {
         return unseen
     }
 
-    /** The item in the removal of mine, or its last Redo, that [undo] took back, by [log]; null: that was none. */
-    private fun removed(
-        undo: HistoryEntry,
-        log: List<Pair<String?, HistoryEntry>>,
-    ): ItemValues? =
-        log
-            .takeWhile { it.second != undo }
-            .filter { (uid, entry) -> uid == null && undo.undoes == (entry.redoes ?: entry.id) }
-            .mapNotNull { (_, entry) -> (entry.change as? HistoryChange.Remove)?.item }
-            .lastOrNull()
-
     /** My phone had seen [entry] on the server when I made this one. */
     fun HistoryEntry.saw(entry: HistoryEntry) = entry.at != null && base != null && entry.at <= base
-
-    /** What the step that shows [side] reverses on the item as I [left] it: its Undo writes the other version. */
-    fun other(
-        left: ItemFields,
-        side: OtherSide,
-    ) = HistoryChange.Edit(left.with(side.changed, side.fields), left)
 
     /**
      * What a part of the step of a removal that shows [side] reverses on the item as I [left] it: while it is [gone],
@@ -220,13 +221,24 @@ internal object Conflicts {
         return when {
             gone != null -> gone.copy(item = shown).takeIf { !check }
             check -> HistoryChange.SetHave(left.have).takeIf { shown.have != left.have }
-            else -> other(left.fields, side)
+            else -> HistoryChange.Edit(shown.fields, left.fields) // its Undo writes the other version
         }
     }
 
     /** Stands for who wrote what only my Undo still shows; no uid is empty. */
     private const val GONE = ""
 }
+
+/** The item in the removal of mine, or its last Redo, that [undo] took back, by [log]; null: that was none. */
+private fun removed(
+    undo: HistoryEntry,
+    log: List<Pair<String?, HistoryEntry>>,
+): ItemValues? =
+    log
+        .takeWhile { it.second != undo }
+        .filter { (uid, entry) -> uid == null && undo.undoes == (entry.redoes ?: entry.id) }
+        .mapNotNull { (_, entry) -> (entry.change as? HistoryChange.Remove)?.item }
+        .lastOrNull()
 
 /** What this log of one item holds from my change [id] on, up to [end]. */
 internal fun List<Pair<String?, HistoryEntry>>.between(

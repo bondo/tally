@@ -86,6 +86,15 @@ class StepsRunOutTest :
             all(false).last() shouldBe "Soy/1970"
         }
 
+        // Not one of the CASES: a second Undo all ends on Rye.
+        test("H5: nor is one that writes a name of mine where someone else had written an older one") {
+            val world = World()
+            world.play("Anna Milk>Oat; 1 Milk>Rye; 1 Milk>Tea; 1 Rye>Tea; 1 Tea>Rye; 1 Tea>Rye U5; 1 Rye>Tea U6")
+            world.play("1 Rye>Milk")
+            val shown = untilOff { world.tap()?.let { world.text() } }
+            shown.joinToString() shouldBe "Rye, Oat, Rye, Oat, Milk, Milk"
+        }
+
         test("H5: what I did to other items before gives no step a second turn: each tap there is one tap more") {
             for (history in stepsRunOutHistories) {
                 val all = { world: World, undo: Boolean -> untilOff { world.tap(undo)?.let { world.text() } } }

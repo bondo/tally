@@ -61,9 +61,10 @@ internal class StackFold(
             val counts = conflict == null || conflict.undos.size < undos
             // An Undo that writes a field of someone else's is new to the steps of newer changes too: that value was
             // not there at their turn. An Undo of mine can count as theirs in a conflict, so someone must be known to
-            // have written. That is meant to leave out one whose log is gone: the newer steps get no second turn then.
+            // have written that very field last. That is meant to leave out one whose log is gone: the newer steps get
+            // no second turn then.
             val theirs =
-                conflict != null && conflict.by.isNotEmpty() && entry.change.written().any { it in conflict.theirs }
+                conflict != null && entry.change.written().any { it in conflict.theirs && it in conflict.hers }
             val both = theirs || (conflict != null && entry.undoes == null)
             shownSteps.add(id, entry, counts, both)
         }
@@ -536,8 +537,8 @@ private class Conflict(
     val theirs get() = side.theirs - side.mine
     val ours get() = side.mine
 
-    /** Who else wrote of it, as far as their logs are there. */
-    val by get() = side.by
+    /** What someone else is known to have written last there; the rest of [theirs] only an Undo of mine showed. */
+    val hers = Conflicts.hers(write, log)
 
     /** What of the other version no Undo of mine has shown yet; null is the check. */
     private var shows: Set<ItemField?> = side.theirs
