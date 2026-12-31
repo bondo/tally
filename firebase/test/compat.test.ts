@@ -297,6 +297,13 @@ describe("a field inside a map", () => {
             /x\.entry\.after/,
         ],
         [
+            "an added map of what was before",
+            EDIT,
+            { name: "string" },
+            form({}, { "x.entry": { before: { have: true } } }),
+            /x\.entry\.before/,
+        ],
+        [
             "a field added to the item, which after would lack",
             EDIT,
             ENTRY,

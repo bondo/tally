@@ -187,6 +187,21 @@ test(
     h.SETUP_TIMEOUT,
 );
 
+// The second write of the batch: sent with the first one's fields it would be denied for them, and the row stay green.
+test(
+    "a rule that opens a list's count to everyone fails the row of that write sent alone, with its own fields",
+    async () => {
+        const rules = h.RULES.replace(
+            "allow update: if signedIn() && updatesList(lid);",
+            "allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['countedItem', 'itemCount', 'updatedAt']);",
+        );
+        expect(rules).not.toBe(h.RULES);
+        const failures = await c.runCompat(rules, FIRST, { only: ["item.create"] });
+        expectDenyRows(failures, "item.create + item.create.list [alone: item.create.list]");
+    },
+    h.SETUP_TIMEOUT,
+);
+
 test("a stranger may join with the code, so its own-uid row is skipped, and the stranger has a users doc", () => {
     expect(c.SELF_SERVICE.has("household.join")).toBe(true);
     expect(c.BASE["users/zed"]).toEqual({ householdId: null });
