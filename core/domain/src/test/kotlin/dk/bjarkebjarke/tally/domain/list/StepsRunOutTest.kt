@@ -1,0 +1,68 @@
+package dk.bjarkebjarke.tally.domain.list
+
+import io.kotest.assertions.withClue
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldHaveAtLeastSize
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.long
+import io.kotest.property.checkAll
+import kotlin.random.Random
+
+// trace: M3-30 SYNC-04.1 SYNC-04.3
+
+/** Each a name, and under it a [TapCase]: its history => what Undo all shows | where Redo all ends. */
+private const val CASES = """
+H5: two late Undos of my phones leave two renames that would show Milk and Rye in turn (#1909)
+  1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2; 2 Tea>Rye U3; 5 Rye>Cola; 1 Milk>Mine; 5 Cola>Rye U6; 8 Rye>Milk; 8 Rye>Oat; 8 Milk>Rye U9 => Milk, Rye, Milk | Rye
+H5: the same with phones that never saw each other
+  1 Milk>Rye; 1 Milk>Tea; 1 Rye>Tea; 1 Tea>Rye; 1 Tea>Rye U4; 1 Rye>Tea U5; 1 Rye>Milk => Rye, Milk, Rye, Milk, Rye | Milk
+H5: only Redo would put on two of my renames in turn
+  1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 1 Mine>Milk; 1 Milk>Mine U5; 1 Mine>Milk U3 => Tea, Mine, Rye, Milk | Mine
+H5: the same over her name
+  Anna Milk>Oat; 1 Milk>Rye; 3 Rye>Tea; 1 Rye>Milk; 1 Milk>Rye U5; 1 Rye>Milk U3 => Tea, Rye, Oat, Milk | Rye
+H5: two Undos of one rename wrote the same: each is put on again
+  Anna Milk>Rice/1970; 1 Milk>Mine/1980; 2 Rice/1970>Rye/1980; 1 Mine/1980>Milk U3; 5 Milk>Rye/1980 R3 => Rice/1980, Rye/1980, Rice/1980, Rice/1970, Milk | Rye/1980
+H5: my other phone shows her name once more, without having seen that I had taken that off: Undo takes it off again
+  Anna Milk>Oat; 1 Milk>Rye; 1 Milk>Mine; 4 Mine>Rye U4 Other; 4 Rye>Oat U3 Other; 6 Oat>Rye R3 Other; 7 Rye>Oat U3 Other; 7 Oat>Milk U3 Before; 6 Rye>Oat U3 Other => Milk | Mine
+H5: after a Redo, Undo shows again what it had shown before that
+  1 Milk>Rye; 1 Milk>Mine; 1 Milk>Rye; 1 Mine>Rye U3 Other; 1 Rye>Mine R3 Other => Rye, Milk, Rye, Milk, Milk | Rye
+"""
+
+private val histories = CASES.trim().lines().chunked(2) { (_, case) -> case.trim().substringBefore(" => ") }
+
+/** Undo all, Redo all, and both once more; each must end. [seen]: as in [World.tap], null: online. */
+private fun World.runsOut(seen: Int?) {
+    withClue("offline since $seen: $mine $annas") {
+        repeat(4) { turn -> untilOff { tap(undo = turn % 2 == 0, seen = seen ?: clock) } }
+    }
+}
+
+/** Undo and Redo end, also in the histories of two phones in which two steps wrote over each other for ever. */
+class StepsRunOutTest :
+    FunSpec({
+        for ((name, case) in CASES.trim().lines().chunked(2)) {
+            val (history, shown, mine) = case.trim().split(" => ", " | ")
+            test(name) { TapCase(name, history, shown, mine).check() }
+        }
+
+        test("H5: Undo and Redo end offline too, where no tap has seen the one before it") {
+            histories shouldHaveAtLeastSize 7
+            for (history in histories) {
+                val world = World().play(history)
+                world.runsOut(seen = world.clock)
+            }
+        }
+    })
+
+/** Apart, so that PIT runs the quick tests above on a mutant without these random histories (#1770). */
+class StepsRunOutRandomTest :
+    FunSpec({
+        // Of plain random histories fewer than one in ten thousand has such steps, so these start with one that has.
+        test("random: Undo all and Redo all end, whatever my phones and Anna do after such a history") {
+            checkAll(1500, Arb.long()) { seed ->
+                val rnd = Random(seed)
+                val world = twoPhones(rnd, World().play(histories.random(rnd)), times = rnd.nextInt(6))
+                world.runsOut(seen = world.clock.takeIf { rnd.nextBoolean() })
+            }
+        }
+    })
