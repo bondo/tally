@@ -600,10 +600,10 @@ const NULLED = ["item.anonymise.account", "item.anonymise.former"];
 const YEARS = "['releaseYear', 'reReleaseYear']";
 const MOVES = ["order.move", "order.move.several", "order.move.takeOut", "order.move.back"];
 const ORDERS = ["order.start", "list.sort", ...MOVES];
-const UNDOABLE = ["history.add", "history.clearYear", "history.tick", "history.remove"];
-const ENTRIES = [
-    ...[...UNDOABLE, "history.restore", "history.edit", "history.undo", "history.redo"],
+const UNDOABLE = [
+    ...["history.add", "history.edit", "history.clearYear", "history.tick", "history.remove"],
 ];
+const ENTRIES = [...UNDOABLE, "history.restore", "history.undo", "history.redo"];
 const CLEAR = "history.clearYear";
 const BASED = ENTRIES.filter((g) => g !== "history.remove");
 const HISTORY_SHARE = "&& after.historyFrom == request.time && after.historyPrivate == true";
@@ -1383,11 +1383,16 @@ const NARROWED: Narrowed[] = [
         ["history.tick"],
     ),
     onEntry("an untick", "to ticks", "entry.after.have", ["history.tick"]),
-    onEntry("of a year alone", "to edits of the name", "'name' in entry.after", EDITS),
+    onEntry(
+        "of a year alone",
+        "to edits of the name or of a first year",
+        "('name' in entry.after || entry.before.keys().size() == 0)",
+        EDITS,
+    ),
     onEntry(
         "of the name alone",
         "to edits that change a year, where there is one",
-        `(list.kind == 'PLAIN' || entry.before.keys().hasAny(${YEARS}))`,
+        `(list.kind == 'PLAIN' || !('name' in entry.after) || entry.before.keys().hasAny(${YEARS}))`,
         ["history.edit"],
     ),
     onEntry(
@@ -1407,13 +1412,17 @@ const NARROWED: Narrowed[] = [
     onEntry("with an item had", "to items not had", "entry.after.have == false", ["history.add"]),
     onEntry("with an item not had", "to items had", `${WHOLE}.have`, GONE_OR_BACK),
     onEntry("as an Undo", "to changes and Redos", "!('undoes' in entry)", UNDOABLE),
-    onEntry("as a Redo", "to changes and Undos", "!('redoes' in entry)", [...UNDOABLE, BACK]),
-    onEntry("with the step to the other version", "to no step", "!('step' in entry)", [BACK]),
+    onEntry("as a Redo", "to changes and Undos", "('step' in entry || !('redoes' in entry))", [
+        ...[...UNDOABLE, BACK],
+    ]),
+    onEntry("with the step to the other version", "to no step", "!('step' in entry)", [
+        ...["history.edit", "history.tick", ...GONE_OR_BACK],
+    ]),
     onEntry(
         "of a change that was redone",
         "to one that was not",
-        "!('redoes' in get(entryDoc(lid, log, entry.undoes)).data)",
-        ["history.undo"],
+        "!('redoes' in get(entryDoc(lid, log, entry.get('undoes', entry.get('redoes', '-')))).data)",
+        ["history.undo", "history.redo"],
     ),
     // As plain as an add's, till M3-17 names what an Undo undoes (M3-15.1).
     onEntry(
@@ -1454,6 +1463,13 @@ const NARROWED: Narrowed[] = [
         `${ITEM_AFTER}.createdBy in [null, request.auth.uid, list.createdBy]`,
         [BACK],
     ),
+    [
+        "by a member, in a log since the share",
+        "to lists that had no history when they were shared, on a log",
+        LOG,
+        LOG.replace(";", " && !('historyPrivate' in list);"),
+        ["history.log"],
+    ],
     [
         "with the step to the value before both",
         "to the step to the other version",
@@ -1637,7 +1653,10 @@ test("every form names groups, writes and fields that exist, and has a narrowed 
         cases.sort(),
     );
     for (const f of c.FORMS) {
-        for (const g of f.groups) expect(writes.map((w) => w.batch ?? w.id)).toContain(g);
+        // A form with values or adds is sent in a group only through a write that it changes.
+        const changed = Object.keys({ ...f.values, ...f.adds });
+        const sent = writes.filter((w) => changed.length === 0 || changed.includes(w.id));
+        for (const g of f.groups) expect(sent.map((w) => w.batch ?? w.id)).toContain(g);
         for (const [id, values] of Object.entries(f.values ?? {})) {
             const w = writes.find((x) => x.id === id);
             expect(f.groups).toContain(w?.batch ?? w?.id);
