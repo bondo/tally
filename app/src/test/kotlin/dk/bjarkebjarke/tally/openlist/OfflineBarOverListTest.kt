@@ -8,8 +8,12 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
@@ -46,6 +50,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 
 // trace: M2-412.1 SYNC-01.4 SYNC-01.9
+// trace: M2-412.5 SYNC-01.4 SYNC-01.9
 
 private val ROWS =
     (1..30).map { ListItem("$it", "Item $it", false, null, null, "u", Instant.EPOCH, Instant.EPOCH, "u") }
@@ -76,12 +81,15 @@ class OfflineBarOverListTest {
     private var moved by mutableStateOf<Moved?>(null)
     private var screen by mutableStateOf<OpenListUiState>(OpenListUiState.Loading)
 
+    private lateinit var input: InputModeManager
+
     private fun show(
         state: OpenListUiState,
         notice: OpenListNotice? = null,
     ) {
         screen = state
         compose.setContent {
+            input = LocalInputModeManager.current
             TallyTheme(false) {
                 OpenListScreenNoOps(screen, banner = banner, notice = notice, moved = moved, fetching = true)
             }
@@ -211,6 +219,45 @@ class OfflineBarOverListTest {
         (text("Undo").bottom < bar().top).shouldBeTrue()
         val shift = text("Undo").top - text("Item 30").bottom
         shift shouldBe online - (bar().bottom - bar().top)
+    }
+
+    // M2-412.5: the row is in the list's own view, so only the bar is a reason to move it
+    @Test
+    fun `offline, a row that gets the focus is not left under the bar`() {
+        banner = BannerState.Offline
+        show(loaded())
+        val under = ROWS.first { row(it.name).bottom > bar().top }
+        focus(under.name)
+        (row(under.name).bottom <= bar().top).shouldBeTrue()
+    }
+
+    @Test
+    fun `without the bar, a focused row where the bar would be stays where it is`() {
+        banner = BannerState.Offline
+        show(loaded())
+        val top = bar().top
+        becomes(BannerState.None)
+        val low = ROWS.first { row(it.name).bottom > top }
+        val before = row(low.name)
+        focus(low.name)
+        row(low.name) shouldBe before
+    }
+
+    private fun focus(name: String) {
+        // a row takes the focus from a keyboard or a switch, not in touch mode
+        compose.runOnIdle { input.requestInputMode(InputMode.Keyboard) }
+        compose.onNode(hasText(name) and hasClickAction()).performSemanticsAction(SemanticsActions.RequestFocus)
+        compose.waitForIdle()
+        compose.onNode(hasText(name) and hasClickAction()).assertIsFocused()
+    }
+
+    // M2-412.5: the line of a filter that hides every item counts as hidden under the bar (issue #1207, A-09)
+    @Test
+    @Config(qualifiers = "en-w360dp-h340dp")
+    fun `offline, the line of a filter that hides every item is brought clear of the bar`() {
+        banner = BannerState.Offline
+        show(loaded(emptyList(), ItemFilter.HAVE).copy(readOnly = true))
+        (text(compose.activity.getString(R.string.open_list_have_none)).bottom <= bar().top).shouldBeTrue()
     }
 
     // Nit R5-01 of PR 1943: the order TalkBack reads in, as Compose hands it to Android

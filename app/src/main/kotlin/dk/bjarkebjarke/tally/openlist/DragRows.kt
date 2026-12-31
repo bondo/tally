@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
@@ -85,6 +87,9 @@ internal class DragPosition(
 
     /** Where the row's top was at the lift: the list scrolls only towards where the finger has gone from there. */
     private var from = 0f
+
+    /** How much of the bottom of the list the Offline bar lies over, in pixels. */
+    var covered by mutableIntStateOf(0)
 
     private fun shown(id: String) = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == id }
 
@@ -176,7 +181,7 @@ internal class DragPosition(
         val height = shown(id)?.size ?: return 0
         val info = list.layoutInfo
         return when {
-            top > from + slack && top + height > info.viewportEndOffset - zone -> 1
+            top > from + slack && top + height > info.viewportEndOffset - covered - zone -> 1
             top < from - slack && top < info.viewportStartOffset + zone -> -1
             else -> 0
         }
@@ -209,7 +214,7 @@ internal class DragPosition(
         speed: Float,
         slack: Float,
     ) {
-        // Not the way alone: the list may only later have room, as when the offline banner makes it lower
+        // Not the way alone: the list may only later have room, as when a taller row comes in
         snapshotFlow { towards(id, zone, slack).takeIf { room(id, it) > 0 } ?: 0 }.collectLatest { way ->
             var before = withFrameNanos { it }
             while (room(id, way) > 0) {
@@ -252,21 +257,27 @@ internal fun rememberDragPosition(
     rows: List<ListItem>,
     held: String?,
     drag: DragCallbacks,
+    covered: Dp?,
 ): DragPosition {
     val position = remember(list) { DragPosition(list) }
     val callbacks by rememberUpdatedState(drag)
     val zone: Float
     val speed: Float
+    val under: Int
     // The drag swallows the touch slop: a finger back where it was leaves the row that much the other way
     val slack = LocalViewConfiguration.current.touchSlop + 1
     with(LocalDensity.current) {
         zone = Spacing.l.toPx()
         speed = Sizes.listRowMin.toPx() * ROWS_A_SECOND
+        under = covered?.roundToPx() ?: 0
     }
     // The finger is gone with the list (a rotation): nothing would ever drop the row
     DisposableEffect(list) { onDispose { callbacks.cancel() } }
     // Before the list is laid out with these rows
-    SideEffect { position.composed(rows, held) }
+    SideEffect {
+        position.covered = under
+        position.composed(rows, held)
+    }
     LaunchedEffect(held) {
         if (held == null) {
             position.release()

@@ -72,6 +72,7 @@ import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.StayAtTop
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.BottomBar
+import dk.bjarkebjarke.tally.connectivity.BringingClearOfBar
 import dk.bjarkebjarke.tally.connectivity.WithOfflineBarRoom
 import dk.bjarkebjarke.tally.connectivity.scrollingClearOfBar
 import dk.bjarkebjarke.tally.connectivity.underBar
@@ -221,29 +222,44 @@ private fun Body(
     } else if (loaded.rows.isEmpty() && top == null) {
         Message(none, modifier, room)
     } else {
+        // At most this much of the list is under the bar now
+        val covered = room.takeIf { banner != BannerState.None }
         val list = rememberLazyListState()
         ShowNewPrompt(list, top != null)
         StayAtTop(list, loaded.rows.firstOrNull()?.id)
-        if (top != null) BringNoneIntoView(list, loaded.rows.isEmpty(), loaded.filter)
+        if (top != null) BringNoneIntoView(list, loaded.rows.isEmpty(), loaded.filter, covered)
         KeepMovedInView(list, loaded.rows, moved, room.takeIf { banner == BannerState.None })
         val pin = remember { MovedPin() }
-        val position = rememberDragPosition(list, loaded.rows, held, drag)
+        val position = rememberDragPosition(list, loaded.rows, held, drag, covered)
         val movable = loaded.hand != null
-        LazyColumn(
-            modifier.fillMaxWidth().testTag(OPEN_LIST_ITEMS_TAG),
-            state = list,
-            contentPadding = PaddingValues(bottom = Sizes.fab * 2 + room),
-            // Else a finger that rests sends moves the handle does not take, and the list scrolls with them
-            userScrollEnabled = held == null,
-        ) {
-            top?.invoke(this)
-            if (loaded.rows.isEmpty()) item(NONE_KEY) { Message(none) }
-            itemsIndexed(loaded.rows, key = { _, row -> row.id }) { at, row ->
-                // The only row has nowhere to move to, so it gets no handle (ITEM-08.5)
-                val moves = Offered(movable && at > 0, movable && at < loaded.rows.lastIndex)
-                val collection = loaded.kind == ListKind.COLLECTION
-                val dragged = Modifier.draggedRow(this, row.id, held, position)
-                ItemRow(row, collection, !loaded.readOnly, moves, actions, pin, position, drag, row.id == held, dragged)
+        BringingClearOfBar(covered) {
+            LazyColumn(
+                modifier.fillMaxWidth().testTag(OPEN_LIST_ITEMS_TAG),
+                state = list,
+                contentPadding = PaddingValues(bottom = Sizes.fab * 2 + room),
+                // Else a finger that rests sends moves the handle does not take, and the list scrolls with them
+                userScrollEnabled = held == null,
+            ) {
+                top?.invoke(this)
+                if (loaded.rows.isEmpty()) item(NONE_KEY) { Message(none) }
+                itemsIndexed(loaded.rows, key = { _, row -> row.id }) { at, row ->
+                    // The only row has nowhere to move to, so it gets no handle (ITEM-08.5)
+                    val moves = Offered(movable && at > 0, movable && at < loaded.rows.lastIndex)
+                    val collection = loaded.kind == ListKind.COLLECTION
+                    val dragged = Modifier.draggedRow(this, row.id, held, position)
+                    ItemRow(
+                        row,
+                        collection,
+                        !loaded.readOnly,
+                        moves,
+                        actions,
+                        pin,
+                        position,
+                        drag,
+                        row.id == held,
+                        dragged,
+                    )
+                }
             }
         }
     }
