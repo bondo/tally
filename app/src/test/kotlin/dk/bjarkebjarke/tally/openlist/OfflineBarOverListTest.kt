@@ -73,13 +73,14 @@ class OfflineBarOverListTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private var banner by mutableStateOf(BannerState.None)
+    private var moved by mutableStateOf<Moved?>(null)
 
     private fun show(
         state: OpenListUiState,
         notice: OpenListNotice? = null,
     ) {
         compose.setContent {
-            TallyTheme(false) { OpenListScreenNoOps(state, banner = banner, notice = notice) }
+            TallyTheme(false) { OpenListScreenNoOps(state, banner = banner, notice = notice, moved = moved) }
         }
         compose.waitForIdle()
     }
@@ -118,17 +119,11 @@ class OfflineBarOverListTest {
     }
 
     @Test
-    fun `the last row of a list scrolled to its end stays where it is`() {
-        show(loaded())
-        toTheEnd()
-        stays { text("Item 30") }
-    }
-
-    @Test
-    fun `the room under the last row is that of today and the bar, with and without the bar`() {
+    fun `the last row of a list scrolled to its end stays, with the room of today and the bar under it`() {
         show(loaded())
         toTheEnd()
         val room = compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).getBoundsInRoot().bottom - row("Item 30").bottom
+        stays { text("Item 30") }
         becomes(BannerState.Offline)
         room shouldBe Sizes.fab * 2 + (bar().bottom - bar().top)
     }
@@ -197,6 +192,17 @@ class OfflineBarOverListTest {
         (addItem().bottom < bar().top).shouldBeTrue()
         (addItem().top < online.top).shouldBeTrue()
         (bar().top > text("Item 1").bottom).shouldBeTrue()
+    }
+
+    @Test
+    fun `offline, a row moved into view stands clear of Add item`() {
+        banner = BannerState.Offline
+        show(loaded())
+        val cut = ROWS.first { row(it.name).bottom > addItem().top }
+        moved = Moved(cut.id, cut.name, ROWS.indexOf(cut) + 1, ROWS.size, 1)
+        compose.mainClock.advanceTimeBy(SHOWN_MS)
+        compose.waitForIdle()
+        (row(cut.name).bottom <= addItem().top).shouldBeTrue()
     }
 
     // as much of the last row shows as today: the row stays, and the message moves up by the bar's height
