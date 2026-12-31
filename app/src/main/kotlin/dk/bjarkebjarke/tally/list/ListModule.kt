@@ -25,6 +25,7 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.list.ArchivedLists
+import dk.bjarkebjarke.tally.domain.list.DeletedEntriesStore
 import dk.bjarkebjarke.tally.domain.list.ItemOrders
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedPrune
@@ -140,6 +141,23 @@ object ListStartModule {
         session: FirestoreSession,
         network: ConnectivityUpdates,
     ) = LostAfterRestart(record, FirestoreServerCopy(session), network)
+}
+
+/** A module of its own: the instrumented tests replace it, as two DataStores on one file fail (M3-12.1.2). */
+@Module
+@InstallIn(SingletonComponent::class)
+object DeletedEntriesModule {
+    @Provides
+    @Singleton
+    fun deletedEntriesStore(
+        @ApplicationContext context: Context,
+        dispatchers: AppDispatchers,
+    ): DeletedEntriesStore =
+        DataStoreDeletedEntries(
+            lastOpenedDataStore(CoroutineScope(dispatchers.io + SupervisorJob())) {
+                context.preferencesDataStoreFile("deleted_entries")
+            },
+        )
 }
 
 /**

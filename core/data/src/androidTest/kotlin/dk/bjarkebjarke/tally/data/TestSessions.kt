@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.data
 import android.util.Log
 import com.google.firebase.FirebaseApp
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.list.HistoryBudget
 import dk.bjarkebjarke.tally.domain.list.QueuedRecord
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -26,11 +27,12 @@ internal class TestSessions {
     fun session(
         app: FirebaseApp,
         queued: QueuedRecord? = null,
+        budget: HistoryBudget = HistoryBudget(),
     ): FirestoreSession {
         val settling = CoroutineScope(SupervisorJob())
         val ended = Ended()
         val session =
-            FirestoreSession(settling, queued, { freeSpace() }) {
+            FirestoreSession(settling, queued, { freeSpace() }, budget) {
                 if (ended.value) {
                     Log.w(TAG, "a retired test session of ${app.name} asked for Firestore", Throwable())
                     FirebaseEmulator.retiredFirestore(app)

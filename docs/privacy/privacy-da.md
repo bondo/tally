@@ -8,6 +8,7 @@
 > kommentar 8114890318 på issue 1704, og ordene i afsnit 2 om en afvist ændring i den fortegnelse, telefonen gemmer
 > (opgave MO-O36), godkendt 2026-12-27, kommentar 8133226336 på issue 1704), og afsnit 10, Tally er for voksne (opgave
 > MO-O15), godkendt 2026-12-27, kommentar 8133330537 på issue 1704.
+> Afsnit 2 om dagens slettede linjer i historikken (opgave M3-12.1.2): godkendt 2026-12-31, kommentar 8250996018, issue 1841.
 > Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
 > Tekst i `[Skal bekræftes ...]` mangler stadig at blive bekræftet.
 > Den engelske tekst er `privacy-en.md`; de har de samme afsnit.
@@ -97,6 +98,11 @@ ind, eller at vedkommende er blevet logget ud uden selv at logge ud eller slette
 af vedkommendes ændringer endnu ikke var bekræftet som gemt og derfor kan være gået tabt. Noten indeholder intet om
 kontoen eller listerne, og appen sender den ikke nogen steder hen. Den slettes, når du logger ud eller sletter din
 konto på denne telefon; bliver du logget ud på en anden måde, bliver den, indtil nogen logger ind på telefonen.
+
+For at en lang historik kan slettes lidt ad gangen, gemmer telefonen også den seneste dag, hvor den slettede linjer i en
+slettet listes historik, og hvor mange den slettede den dag, eller at den ikke skal slette flere den dag. Det siger
+intet om dig, din konto eller listerne, og appen sender det ikke nogen steder hen. Det bliver på telefonen, når du logger
+ud eller sletter din konto; det forsvinder, når appen afinstalleres.
 
 Tally har ingen reklamer og **ingen brugsanalyse**: appen samler ikke statistik om, hvad du laver i den.
 Slår du nedbrudsrapporter til, får Google også at vide, hvornår du bruger appen (afsnit 5).
@@ -226,3 +232,4 @@ Tally er beregnet til personer på **18 år og derover**, som bor i EU eller EØ
 tjekker ikke nogens alder og stoler derfor på, at du følger det.
 
 _Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5 igen 2026-12-23 og i afsnit 2 igen 2026-12-24; ordene om arkiverede lister i afsnit 2 (de gemte id'er og eksporten; opgave MO-O35) godkendt 2026-12-24. Ordene om Min rækkefølge i afsnit 2 (opgave M2-O5) godkendt 2026-12-25. Ordene i afsnit 2 om noten om, at du er blevet logget ud (opgave MO-O37), godkendt 2026-12-27. Ordene om listernes historik i afsnit 2, 3 og 7 (opgave M3-O10) godkendt 2026-12-27. Ændringerne fra opgave M2-O8 i afsnit 2, 3 og 7 godkendt 2026-12-27 (kommentar 8114890318 på #1704). Ordene i afsnit 2 om en afvist ændring i den fortegnelse, telefonen gemmer (opgave MO-O36), godkendt 2026-12-27 (kommentar 8133226336 på #1704). Afsnit 10, Tally er for voksne (opgave MO-O15), godkendt 2026-12-27 (kommentar 8133330537 på #1704)._
+_Ordene i afsnit 2 om dagens slettede linjer i historikken (opgave M3-12.1.2) godkendt 2026-12-31 (kommentar 8250996018 på #1841)._

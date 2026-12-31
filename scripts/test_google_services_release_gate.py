@@ -255,9 +255,10 @@ class BenchmarkBuildType(unittest.TestCase):
         # S2-01 of PR 757: the benchmark graph gives the Firestore session its emulator (and Auth its own); release's, none.
         dagger = "dk/bjarkebjarke/tally/DaggerTallyApplication_HiltComponents_SingletonC.java"
         graph = {v: (ROOT / "app/build/generated/hilt/component_sources" / v / dagger).read_text() for v in outputs}
-        args = (  # the context: where the session reads the free space (M2-372)
+        args = (  # the context: where the session reads the free space (M2-372); then the count of deleted entries (M3-12.1.2)
             "componentImpl.applicationScopeProvider.get(), componentImpl.queuedRecordProvider.get(), "
-            "ApplicationContextModule_ProvideContextFactory.provideContext(componentImpl.applicationContextModule))"
+            "ApplicationContextModule_ProvideContextFactory.provideContext(componentImpl.applicationContextModule), "
+            "componentImpl.deletedEntriesStoreProvider.get())"
         )
         self.assertIn(
             f"firestoreSession(Optional.of(EmulatorSuiteModule_FirestoreEmulatorFactory.firestoreEmulator()), {args}",

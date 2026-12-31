@@ -15,8 +15,10 @@ import dk.bjarkebjarke.tally.data.session.startedWithRoom
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
+import dk.bjarkebjarke.tally.domain.list.HistoryBudget
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.time.withTimeoutOrNull
 
 /**
  * The list calls of AUTH-04 (PLAN 3.1 Account deletion; M2-40) on the session's instance, which DeleteAccount makes
@@ -26,8 +28,10 @@ import kotlinx.coroutines.tasks.await
  * do, goes through every list even after one fails, and throws nothing but `CancellationException`; a write sent as
  * the connection drops stays queued and its wait suspends, as in Delete list. With too little free space on the phone a
  * call ends false as offline: that is looked at before the lists and the items are asked for, as Firestore stores what
- * it reads, and before each flag and page ([startedWithRoom], M2-372.4). [beforePage] and [afterStep]: the tests'
- * hooks.
+ * it reads, and before each flag and page ([startedWithRoom], M2-372.4). The history of the lists is deleted within
+ * [HistoryBudget.WITH_ACCOUNT] entries a day (M3.md H16): a list that is over it is left for a later day, and so is
+ * every list once the day is over ([HistoryBudget.over]), as what holds a page up would hold them up too.
+ * [beforePage] and [afterStep]: the tests' hooks.
  */
 class FirestoreAccountLists internal constructor(
     private val session: FirestoreSession,
@@ -58,8 +62,9 @@ class FirestoreAccountLists internal constructor(
             } ?: return false
         return shared
             .filter { it.getString(CREATED_BY) != uid }
-            .map { list -> if (list.flagged()) finish(uid, list.reference) else anonymiseOn(uid, list.reference) }
-            .all { it }
+            .map { list ->
+                inDay { if (list.flagged()) finish(uid, list.reference) else anonymiseOn(uid, list.reference) }
+            }.all { it }
     }
 
     /**
@@ -71,13 +76,18 @@ class FirestoreAccountLists internal constructor(
     suspend fun deleteOwnLists(uid: String): Boolean {
         val own = listed(uid, CREATED_BY, uid) { null } ?: return false
         return own
-            .map { list -> if (list.flagged()) finish(uid, list.reference) else delete(uid, list.reference) }
+            .map { list -> inDay { if (list.flagged()) finish(uid, list.reference) else delete(uid, list.reference) } }
             .all { it }
     }
+
+    /** What [list] answers; false, and nothing sent, once the day is over. */
+    private suspend fun inDay(list: suspend () -> Boolean): Boolean = !session.historyBudget.over() && list()
 
     /**
      * The lists with [field] == [value] from the server, once the server also holds every write this phone queued (a
      * page or flag of a run that ended); null when not signed in as [uid], and on a failure what [failed] makes of it.
+     * One of those writes can be a page without an answer (H16). So once the day is over ([inDay]) it waits only when
+     * there are no lists, and never longer than a page may take ([HistoryBudget.answerIn]): then null.
      */
     private suspend fun listed(
         uid: String,
@@ -90,8 +100,10 @@ class FirestoreAccountLists internal constructor(
         return try {
             val asked = session.startedWithRoom { db.collection("lists").whereEqualTo(field, value).get(Source.SERVER) }
             val lists = asked.await()
-            started { db.waitForPendingWrites() }.await()
-            lists.documents
+            val waits = lists.isEmpty || !session.historyBudget.over()
+            val limit = session.historyBudget.answerIn
+            val sent = !waits || withTimeoutOrNull(limit) { session.awaitPendingWrites() } == true
+            lists.documents.takeIf { sent }
         } catch (e: FirebaseFirestoreException) {
             failed(e)
         }
@@ -108,7 +120,8 @@ class FirestoreAccountLists internal constructor(
         val passes = session.deletePasses // of the flag's instance, also when a sign-out comes between
         val flag = session.startedWithRoom { list.update(ListPayloads.deleting().toFirestore()) }
         afterStep(PassStep.FLAG)
-        return ListDeletePass(session, list, uid, passes, afterStep).run { flag.await() } == ListDeletion.Deleted
+        val pass = ListDeletePass(session, list, uid, passes, afterStep)
+        return pass.run(HistoryBudget.WITH_ACCOUNT) { flag.await() } == ListDeletion.Deleted
     }
 
     /**
@@ -120,7 +133,8 @@ class FirestoreAccountLists internal constructor(
         list: DocumentReference,
     ): Boolean {
         val pass = ListDeletePass(session, list, uid, session.deletePasses, afterStep)
-        return pass.run { started { list.firestore.waitForPendingWrites() }.await() } == ListDeletion.Deleted
+        val ended = pass.run(HistoryBudget.WITH_ACCOUNT) { started { list.firestore.waitForPendingWrites() }.await() }
+        return ended == ListDeletion.Deleted
     }
 
     /** [anonymiseOwnItems] on [list], which was not flagged when it was listed. */
