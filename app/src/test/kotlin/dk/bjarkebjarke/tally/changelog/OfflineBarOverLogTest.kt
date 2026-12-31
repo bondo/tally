@@ -15,9 +15,11 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.TallyTheme
@@ -31,6 +33,7 @@ import dk.bjarkebjarke.tally.domain.list.LogRow
 import dk.bjarkebjarke.tally.domain.list.LogText
 import dk.bjarkebjarke.tally.domain.list.Who
 import dk.bjarkebjarke.tally.home.Heard
+import dk.bjarkebjarke.tally.openlist.dispatchSideNavigationBar
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import org.junit.Before
@@ -43,7 +46,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 import java.time.ZoneId
 
-// trace: M2-412.2 SYNC-01.4 SYNC-01.9
+// trace: M2-412.2 SYNC-01.9
 
 private fun line(name: String) = LogLine("log", name, null, null, LineWhat.Checked(name, have = true))
 
@@ -52,6 +55,8 @@ private val rows = listOf(LogRow.Day(null)) + (0..29).map { LogRow.Single(Who.Me
 private val long = ChangeLogUiState.Shown(LogText(rows, LogEnd.SinceStart(null)))
 
 private const val FAR = 100_000f
+
+private val SIDE = 48.dp
 
 /** M2-412.2 (wireframe 121): on the log of changes the bar, with its own words (66), lies over the bottom. */
 @RunWith(RobolectricTestRunner::class)
@@ -184,6 +189,19 @@ class OfflineBarOverLogTest {
         val message = text("needs a connection")
         (message.bottom <= bar().top).shouldBeTrue()
         (text("Show older").bottom <= message.top).shouldBeTrue()
+    }
+
+    @Test
+    fun `the bar stands clear of a navigation bar at either side`() {
+        show(long.copy(offline = true))
+        val inset = with(compose.density) { SIDE.roundToPx() }
+        val screen = compose.onRoot().getBoundsInRoot().right
+        compose.dispatchSideNavigationBar(inset, onLeft = true)
+        compose.waitForIdle()
+        bar().left shouldBe SIDE
+        compose.dispatchSideNavigationBar(inset)
+        compose.waitForIdle()
+        bar().right shouldBe screen - SIDE
     }
 
     @Test

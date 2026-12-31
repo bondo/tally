@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
@@ -50,6 +51,8 @@ import java.time.Instant
 
 private val ROWS =
     (1..30).map { ListItem("$it", "Item $it", false, null, null, "u", Instant.EPOCH, Instant.EPOCH, "u") }
+
+private val SIDE = 120.dp
 
 private fun loaded(
     rows: List<ListItem> = ROWS,
@@ -254,6 +257,20 @@ class OfflineBarOverListTest {
         banner = BannerState.Offline
         show(loaded(emptyList(), ItemFilter.HAVE).copy(readOnly = true))
         (text(compose.activity.getString(R.string.open_list_have_none)).bottom <= bar().top).shouldBeTrue()
+    }
+
+    // the bar is narrower then and takes more lines: the room follows it
+    @Test
+    @Config(qualifiers = "da-w360dp-h640dp", fontScale = 2f)
+    fun `with a navigation bar at the side, the bar stands clear of it and has its room under the last row`() {
+        banner = BannerState.Offline
+        show(loaded())
+        compose.dispatchSideNavigationBar(with(compose.density) { SIDE.roundToPx() }, onLeft = true)
+        compose.waitForIdle()
+        bar().left shouldBe SIDE
+        toTheEnd()
+        val under = compose.onNodeWithTag(OPEN_LIST_ITEMS_TAG).getBoundsInRoot().bottom - row("Item 30").bottom
+        under shouldBe Sizes.fab * 2 + (bar().bottom - bar().top)
     }
 
     // Nit R5-01 of PR 1943: the order TalkBack reads in, as Compose hands it to Android
