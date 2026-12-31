@@ -131,6 +131,13 @@ internal fun twoPhones(
     return world
 }
 
+/** The same, or often after a history in which steps wrote over each other for ever, and with some Undos at the end. */
+private fun anyTwoPhones(rnd: Random): World {
+    if (rnd.nextInt(3) > 0) return twoPhones(rnd)
+    val world = twoPhones(rnd, World().play(stepsRunOutHistories.random(rnd)), times = rnd.nextInt(4))
+    return world.also { repeat(rnd.nextInt(8)) { _ -> it.tap() } }
+}
+
 /** Not a tick, and an add only if one of [entries] undid it. */
 private fun HistoryEntry.canConflict(entries: List<HistoryEntry>) =
     change !is SetHave && (change !is Add || entries.any { it.undoes == id })
@@ -324,7 +331,7 @@ class HistoryRandomTest :
         ) {
             var (right, wrong) = 0 to 0
             checkAll(5000, Arb.long()) { seed ->
-                val world = twoPhones(Random(seed))
+                val world = anyTwoPhones(Random(seed))
                 val others = mapOf(ANNA to world.annas)
                 val whole = History.stacks(world.mine, others = others).let { listOf(it.next(false), it.next(true)) }
                 for (count in 1..<world.mine.size) {
