@@ -219,6 +219,71 @@ describe("the scenarios", () => {
     });
 });
 
+// trace: M3-15.3.1
+// The entry of a change holds maps (M3.md H7): a field in one is "after/name" in a fixture.
+describe("a field inside a map", () => {
+    const item = "lists/{listId}/items/{itemId}";
+    const path = "lists/{listId}/history/{logId}/changes/{entryId}";
+    const batch = (itemFields: Fields, entryFields: Fields): c.Write[] => [
+        write("x.item", { path: item, fields: itemFields }),
+        write("x.entry", { method: "set", path, fields: entryFields }),
+    ];
+    type Fields = Record<string, string>;
+    const EDIT = { name: "string", releaseYear: "delete" };
+    const ENTRY = { "before/name": "string", "before/releaseYear": "int", "after/name": "string" };
+    const form = (values: c.Form["values"], adds?: c.Form["adds"]): c.Form => ({
+        ...{ name: "a form", groups: ["x"], values, adds },
+    });
+
+    test("goes in its map, and after holds what the item's write of the batch sends", () => {
+        const [sent, entry] = c.dataOf(batch(EDIT, ENTRY), "bob");
+        expect(Object.keys(entry ?? {})).toEqual(["before", "after"]);
+        expect(entry?.before).toEqual({ name: "Milk", releaseYear: 2000 });
+        expect(entry?.after).toEqual({ name: sent?.name });
+        const longer = form({ "x.item": { name: "Oat milk" } });
+        expect(c.dataOf(batch(EDIT, ENTRY), "bob", longer)[1]?.after).toEqual({ name: "Oat milk" });
+    });
+
+    test("is left out of after with the item's own, and the map stays, empty", () => {
+        const alone = form(
+            {
+                "x.item": { name: undefined },
+                "x.entry": { "before/name": undefined },
+            },
+            { "x.entry": { name: "Milk" } },
+        );
+        expect(c.dataOf(batch(EDIT, ENTRY), "bob", alone)[1]).toEqual({
+            ...{ before: { releaseYear: 2000 }, after: {}, name: "Milk" },
+        });
+    });
+
+    test.each<[string, Fields, Fields, c.Form | undefined, RegExp]>([
+        [
+            "a field the item's write has not",
+            EDIT,
+            { "after/have": "bool" },
+            undefined,
+            /after\/have/,
+        ],
+        [
+            "another type than there",
+            EDIT,
+            { "after/releaseYear": "int" },
+            undefined,
+            /after\/releaseYear/,
+        ],
+        [
+            "a value of its own in after",
+            EDIT,
+            ENTRY,
+            form({ "x.entry": { "after/name": "Oat" } }),
+            /after\/name/,
+        ],
+    ])("refuses %s, naming the write and the field", (_what, itemFields, entry, f, message) => {
+        expect(() => c.dataOf(batch(itemFields, entry), "bob", f)).toThrow(message);
+    });
+});
+
 describe("the floor file", () => {
     test("is valid: a shape set name and a version code that is null or a positive whole number", () => {
         expect(c.parseFloor('{"shapeSet":"compat-1","versionCode":null}')).toEqual(

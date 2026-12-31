@@ -87,7 +87,7 @@ class ShapeFixtureTest {
         runCatching { typeOf(mapOf("a" to "G")) }.isFailure shouldBe true // its keys would go unseen
     }
 
-    // trace: M3-15.3
+    // trace: M3-15.3.1
     // An update()'s path has a dot instead (placed.{itemId}): it changes that place alone, a map here goes whole.
     @Test
     fun `a field inside a map is recorded under the map's name and its own, and every change of it is seen`() {

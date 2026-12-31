@@ -455,6 +455,65 @@ test(
     h.SETUP_TIMEOUT,
 );
 
+// trace: M3-15.3.1
+// An edit of compat-1 with an entry, which holds two maps. No fixture has an entry yet, so a rule that asks for its maps
+// alone stands in for the entry's: a name and a year in `before`, and in `after` all that the edit changed.
+describe("a field inside a map", () => {
+    const create = "allow create: if signedIn() && createsEntry(lid, log, cid);";
+    const item = "(itemDoc(lid, 'item0000000000000001')).data";
+    const rules = h.RULES.replace(
+        create,
+        () => `function holds(before, after, was, item) {
+            return validFields(before, false) && before.keys().hasAll(['name', 'releaseYear'])
+              && validFields(after, false) && item.diff(after).unchangedKeys().hasAll(after.keys())
+              && after.keys().hasAll(item.diff(was).affectedKeys().difference(['updatedAt', 'updatedBy'].toSet()));
+          }
+          allow create: if signedIn() && followsList(get(listDoc(lid)).data)
+            && holds(request.resource.data.before, request.resource.data.after, get${item}, getAfter${item});`,
+    );
+    const FIELDS = {
+        ...{ "before/name": "string", "before/releaseYear": "int" },
+        ...{ "after/name": "string", "after/releaseYear": "int", "after/reReleaseYear": "int" },
+    };
+    const run = (fields: Record<string, string>): Promise<string[]> => {
+        const edits = FIRST.flatMap((s) => s.writes).filter((w) => w.batch === "item.edit");
+        const path = "lists/{listId}/history/{logId}/changes/{entryId}";
+        const entry = edits.map((w) => ({
+            ...{ ...w, id: "item.edit.entry", method: "set" as const, path, fields },
+        }));
+        const set: c.ShapeSet = { shapeSet: "compat-99", writes: [...edits, ...entry] };
+        return c.runCompat(rules, [set], { only: ["item.edit"] });
+    };
+    const forms = c.FORMS.filter((f) => f.groups.includes("item.edit")).map((f) => f.name);
+
+    test(
+        "is sent in its map, in every form of the edit, and after holds what the item then does",
+        async () => {
+            expect(h.RULES.split(create)).toHaveLength(2);
+            expect(await run(FIELDS)).toEqual([]);
+        },
+        h.SETUP_TIMEOUT,
+    );
+
+    const { "before/releaseYear": _year, ...noYear } = FIELDS;
+    const { "after/name": _name, ...noName } = FIELDS;
+    test.each([
+        ["of another type", { ...FIELDS, "before/releaseYear": "string" }, []],
+        ["missing in before", noYear, []],
+        ["missing in after", noName, ["of a year alone"]],
+    ])(
+        "%s is denied in each form that changes it",
+        async (_what, fields, unchanged: string[]) => {
+            const rows = ["as its actor", ...forms.filter((f) => !unchanged.includes(f))];
+            const failures = await run(fields);
+            expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual(
+                rows.map((row) => `compat-99 item.edit + item.edit.entry ${row}`),
+            );
+        },
+        h.SETUP_TIMEOUT,
+    );
+});
+
 // trace: M2-150
 // One rule narrowed for one other form an installed app sends a write in (#1210): the rows of that form fail, each
 // naming the write and the form, and no other row does, so the write's first form alone would not show it.
