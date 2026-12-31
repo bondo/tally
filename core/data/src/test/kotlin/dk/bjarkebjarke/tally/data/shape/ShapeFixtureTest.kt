@@ -107,6 +107,9 @@ class ShapeFixtureTest {
             )
         entry().types() shouldBe mapOf("before" to "null", "after" to "emptyMap")
         runCatching { entry("a" to mapOf("b" to 1)).types() }.isFailure shouldBe true // a map in a map has no form
+        for (method in listOf(Method.SetMerge, Method.Update)) {
+            runCatching { was.copy(method = method).types() }.isFailure shouldBe true // only a set() is one we send
+        }
     }
 
     @Test

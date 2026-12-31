@@ -277,10 +277,42 @@ describe("a field inside a map", () => {
             EDIT,
             ENTRY,
             form({ "x.entry": { "after/name": "Oat" } }),
-            /after\/name/,
+            /x\.entry\.after\/name/,
         ],
+        // What a form adds goes past the check of the types, so it adds nothing to a map, nor to the item of an entry.
+        [
+            "an added field in a map",
+            EDIT,
+            ENTRY,
+            form({}, { "x.entry": { "before/have": true } }),
+            /x\.entry\.before\/have/,
+        ],
+        [
+            "an added map",
+            EDIT,
+            ENTRY,
+            form({}, { "x.entry": { after: { have: true } } }),
+            /x\.entry\.after/,
+        ],
+        [
+            "a field added to the item, which after would lack",
+            EDIT,
+            ENTRY,
+            form({}, { "x.item": { have: true } }),
+            /x\.item\.have/,
+        ],
+        ["a map in a map", EDIT, { "before/a/b": "int" }, undefined, /x\.entry\.before\/a\/b/],
     ])("refuses %s, naming the write and the field", (_what, itemFields, entry, f, message) => {
         expect(() => c.dataOf(batch(itemFields, entry), "bob", f)).toThrow(message);
+    });
+
+    test("refuses an override of a field in after, which the item's value would hide", () => {
+        c.OVERRIDES["x.entry"] = { "after/name": "Oat" };
+        try {
+            expect(() => c.dataOf(batch(EDIT, ENTRY), "bob")).toThrow(/x\.entry\.after\/name/);
+        } finally {
+            delete c.OVERRIDES["x.entry"];
+        }
     });
 });
 
