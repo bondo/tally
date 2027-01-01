@@ -87,9 +87,8 @@ const val HOME_TAG = "home"
  * [onOpenList] with its id. The sort icon (LIST-01.6) offers Last opened and Name through [actions]. The top bar is
  * the M1 home's (Q1 A): the household icon (M1-19.3) opens the household screen through [onHousehold]; the avatar
  * (M1-123) shows [avatarInitial] and opens Account through [onAccount]; without an Account to open there is no avatar
- * button. While [state] has a banner, the bar lies over the
- * bottom of the screen, which has its room under the lists at all times, so that nothing moves when it comes or goes
- * (SYNC-01, M2-412.2); a partial read
+ * button. While [state] has a banner, the bar lies over the bottom of the screen, which has its room under the lists
+ * at all times, so that nothing moves when it comes or goes (SYNC-01, M2-412.2.1); a partial read
  * notice is the first of the rows (LIST-01.9). A [notice] is a snackbar (SYNC-02). With archived lists the last row is
  * "Archived" ([onOpenArchive], LIST-06.2), also when it is the only one.
  */
@@ -401,8 +400,8 @@ internal fun CentredMessage(
 
 /**
  * Inside a vertical scroll, for the empty state (M2-130): centres the content in the viewport, higher up if needed to
- * leave [clearance] below it for the Create list button. It scrolls until [room] is free below it, so that content too
- * tall for that can be scrolled out from under the button.
+ * leave [clearance] below it for the Create list button. It scrolls until [room] is free below it, and [bar] more where
+ * the Offline bar lies over the bottom, so that content too tall for that can be scrolled out from under both.
  */
 private fun Modifier.centredAboveButton(
     clearance: Dp,

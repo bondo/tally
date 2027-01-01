@@ -69,10 +69,13 @@ class OfflineBarOverListsTest {
 
     private lateinit var input: InputModeManager
 
+    private var shown by mutableStateOf(ListsUiState.Loaded(emptyList()))
+
     private fun lists(state: ListsUiState.Loaded) {
+        shown = state
         compose.setContent {
             input = LocalInputModeManager.current
-            TallyTheme(false) { HomeScreenNoOps(state = state.copy(banner = banner), notice = notice) }
+            TallyTheme(false) { HomeScreenNoOps(state = shown.copy(banner = banner), notice = notice) }
         }
         compose.waitForIdle()
     }
@@ -159,49 +162,53 @@ class OfflineBarOverListsTest {
         (text(string(R.string.open_list_gone)).bottom < create().top).shouldBeTrue()
     }
 
-    private fun staysCentred(
+    private val hidden = ListsUiState.Loaded(emptyList(), type = ListTypeFilter.PLAIN, allHidden = true)
+
+    /** Each state of Lists without rows, with its message and what stands lowest in it. */
+    private val messages =
+        listOf(
+            message(ListsUiState.Loaded(emptyList()), R.string.lists_empty_title, R.string.lists_empty_body),
+            message(ListsUiState.Loaded(emptyList(), notOnPhone = true), R.string.lists_not_on_phone),
+            message(ListsUiState.Loaded(emptyList(), failed = true), R.string.export_failed, R.string.household_retry),
+            message(hidden, R.string.lists_none_plain, R.string.lists_show_all),
+            message(hidden.copy(partialNotice = PartialNotice(1)), R.string.lists_none_plain, R.string.lists_show_all),
+            message(hidden.copy(archived = ROWS), R.string.lists_none_plain),
+        )
+
+    private fun message(
         state: ListsUiState.Loaded,
-        message: Int,
-    ) {
-        lists(state)
-        stays { text(string(message)) }
-    }
+        title: Int,
+        lowest: Int = title,
+    ) = Triple(state, title, lowest)
 
     @Test
-    fun `the message of no lists stays where it is`() {
-        staysCentred(ListsUiState.Loaded(emptyList()), R.string.lists_empty_title)
-    }
-
-    @Test
-    fun `the message of lists not on the phone stays where it is`() {
-        staysCentred(ListsUiState.Loaded(emptyList(), notOnPhone = true), R.string.lists_not_on_phone)
-    }
-
-    @Test
-    fun `the message of lists that could not be read stays where it is`() {
-        staysCentred(ListsUiState.Loaded(emptyList(), failed = true), R.string.export_failed)
-    }
-
-    @Test
-    fun `the message of no list of the type stays where it is`() {
-        val state = ListsUiState.Loaded(emptyList(), type = ListTypeFilter.PLAIN, allHidden = true)
-        staysCentred(state, R.string.lists_none_plain)
-    }
-
-    @Test
-    fun `the message above the Archived row stays where it is`() {
-        val state = ListsUiState.Loaded(emptyList(), type = ListTypeFilter.PLAIN, allHidden = true, archived = ROWS)
-        staysCentred(state, R.string.lists_none_plain)
+    fun `the messages of Lists stay where they are when the bar comes and goes`() {
+        lists(shown)
+        messages.forEach { (state, title) ->
+            shown = state
+            becomes(BannerState.None)
+            stays { text(string(title)) }
+        }
     }
 
     @Test
     @Config(qualifiers = "da-w320dp-h400dp", fontScale = 2f)
-    fun `a message of Lists too long to stand clear of the bar can be scrolled clear of it`() {
+    fun `what stands lowest on Lists without rows can be scrolled clear of the bar`() {
         banner = BannerState.Offline
-        lists(ListsUiState.Loaded(emptyList()))
-        compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, FAR) }
-        compose.waitForIdle()
-        (text(string(R.string.lists_empty_body)).bottom <= create().top).shouldBeTrue()
+        lists(shown)
+        messages.forEach { (state, _, lowest) ->
+            shown = state
+            compose.waitForIdle()
+            compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, FAR) }
+            compose.waitForIdle()
+            val last =
+                if (state.archived.isEmpty()) {
+                    hasText(string(lowest))
+                } else {
+                    hasText(compose.activity.getString(R.string.lists_archived_row, state.archived.size))
+                }
+            (compose.onNode(last).getBoundsInRoot().bottom <= create().top).shouldBeTrue()
+        }
     }
 
     private fun focus(name: String) {
@@ -213,8 +220,7 @@ class OfflineBarOverListsTest {
     }
 
     private fun focusedRowUnderTheBarComesClear() {
-        val under =
-            ROWS.first { row(it.name).bottom > bar().top }
+        val under = ROWS.first { row(it.name).bottom > bar().top }
         focus(under.name)
         (row(under.name).bottom <= bar().top).shouldBeTrue()
     }

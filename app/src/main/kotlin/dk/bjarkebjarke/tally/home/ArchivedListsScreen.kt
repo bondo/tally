@@ -47,7 +47,7 @@ const val ARCHIVED_TAG = "archived_lists"
 /**
  * The archived lists (LIST-06.2, wireframe 53): the rows of the Lists screen, in the order given, with [onBack] and no
  * Create list button. [banner], the chip of a [type] filter ([onShowType]) and [notice] show as on the Lists screen.
- * The bar lies over the bottom, and the rows have its room under them at all times (M2-412.2).
+ * The bar lies over the bottom, and the rows have its room under them at all times (M2-412.2.1).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -53,8 +53,7 @@ internal fun Rows(
                 start = Spacing.l,
                 end = Spacing.l,
                 top = Spacing.s,
-                bottom =
-                    Sizes.fab * 2 + room,
+                bottom = Sizes.fab * 2 + room,
             ),
         verticalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
@@ -86,7 +85,7 @@ internal fun HiddenLists(
     var row by remember { mutableIntStateOf(0) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val screen = constraints.maxHeight
-        // room under the Archived row, so that it starts clear of the Create list button and can scroll above it
+        // room under the Archived row, so that, with no bar, it starts clear of Create list and can scroll above it
         val below = with(LocalDensity.current) { (Sizes.fab * 2).roundToPx() }
         // the card's height is remembered after its notice has gone
         val taken = (if (notice == null) 0 else card) + if (archived == 0) 0 else row + below

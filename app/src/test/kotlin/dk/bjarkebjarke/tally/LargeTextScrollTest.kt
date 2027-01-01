@@ -69,7 +69,7 @@ class LargeTextScrollTest {
 
     private fun node(text: String) = compose.onNodeWithText(text, substring = true)
 
-    // from the middle: the offline bar lies over the bottom (M2-412.2)
+    // from the middle: the offline bar lies over the bottom (M2-412.2.1)
     private fun scrollToEnd() =
         repeat(SWIPES) { compose.onRoot().performTouchInput { swipeUp(startY = centerY, endY = top) } }
 
