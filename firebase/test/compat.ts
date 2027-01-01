@@ -329,6 +329,7 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
     "history.start": {},
     "history.log": STARTED,
     "history.close.account": LOGGED,
+    "history.close.former": { ...STARTED, [P.log]: { uid: "gone", since: T0 } },
     "history.add": NO_ITEM_LOGGED,
     "history.restore": { ...NO_ITEM_LOGGED, [P.entry]: REMOVAL },
     "history.edit": { ...LOGGED, ...REISSUED },
@@ -412,6 +413,7 @@ const ORDERS = ["order.start", "list.sort", ...MOVES];
 const HISTORY_GONE = ["list.delete.history", "list.clearHistory"];
 const H_START = ["history.start", "history.log"];
 const CLOSE = "history.close.account";
+const CLOSE_FORMER = "history.close.former";
 const UNDOABLE = [
     ...["history.add", "history.edit", "history.clearYear", "history.tick", "history.remove"],
 ];
@@ -447,7 +449,7 @@ export const FORMS: Form[] = [
         groups: [
             ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
             ...["list.flagDeleting", "item.undo", ...ORDERS, "list.share.history"],
-            ...[...HISTORY_GONE, ...H_START, CLOSE],
+            ...[...HISTORY_GONE, ...H_START, CLOSE, CLOSE_FORMER],
         ],
         world: { [P.list]: { kind: "PLAIN" } },
     },
@@ -475,6 +477,7 @@ export const FORMS: Form[] = [
             ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
             ...["list.flagDeleting", "item.undo", "item.tick", "item.delete", ...ORDERS],
             ...["list.share.history", "list.clearHistory", ...H_START, ...ENTRIES],
+            ...[CLOSE, CLOSE_FORMER],
         ],
         world: { [P.list]: { countedItem: ITEM } },
     },
@@ -660,9 +663,10 @@ export const FORMS: Form[] = [
     },
     // An account deletion closes the person's own logs on other people's lists (M3.md H9), also one from before the share,
     // on a list that is being deleted, where a member leaves that to the creator (H11), and on one whose sharing stops meanwhile.
+    // The open list closes one from before the share too, of a former member.
     {
         name: "in a log from before the share",
-        groups: [CLOSE],
+        groups: [CLOSE, CLOSE_FORMER],
         world: { [P.list]: { historyFrom: new Date(1), historyPrivate: true } },
     },
     {
@@ -675,6 +679,15 @@ export const FORMS: Form[] = [
         groups: [CLOSE],
         world: { [P.list]: { sharedWith: null } },
     },
+    // The open list closes the log of a person who is no member any more, for its creator too, who closes every log but
+    // their own once the list is not shared: also a member's (H9).
+    {
+        name: "by the creator on a private list",
+        groups: [CLOSE_FORMER],
+        as: ALICE,
+        world: { [P.list]: { sharedWith: null }, [P.log]: { uid: BOB } },
+    },
+    { name: "by the list's creator", groups: [CLOSE_FORMER], as: ALICE },
     {
         name: "of an item the list's creator added",
         groups: ["item.undo", "history.restore"],
@@ -812,6 +825,7 @@ export const FORMS: Form[] = [
             ...["list.rename", "list.flagDeleting", "list.delete.items", "list.delete"],
             ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
             ...["item.tick", "item.delete", ...ORDERS, ...HISTORY_GONE, ...H_START, ...ENTRIES],
+            ...["item.anonymise.former", CLOSE_FORMER],
         ],
         as: BOB,
         world: { ...CLEANED, [P.list]: { createdBy: BOB } },
@@ -1106,7 +1120,7 @@ export const FORMS: Form[] = [
             ...["list.flagDeleting", "list.delete.items", "list.delete"],
             ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
             ...["item.tick", "item.delete", ...NULLED, "list.share.history", ...HISTORY_GONE],
-            ...[...H_START, ...ENTRIES, CLOSE],
+            ...[...H_START, ...ENTRIES, CLOSE, CLOSE_FORMER],
         ],
         world: {
             [P.list]: { sort: "HAND" },

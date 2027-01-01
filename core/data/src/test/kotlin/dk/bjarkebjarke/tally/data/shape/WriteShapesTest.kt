@@ -216,11 +216,25 @@ class WriteShapesTest {
             )
     }
 
+    // trace: M3-13.4
+    @Test
+    fun `compat-11 adds the close of another person's log to compat-10 and changes nothing else`() {
+        fun writes(set: String) = ShapeFixture.parse(File(fixtures, "$set.json").readText()).writes
+        val ten = writes("compat-10")
+        val eleven = writes("compat-11")
+        eleven.filterKeys { it in ten } shouldBe ten
+        (eleven - ten.keys) shouldBe
+            mapOf(
+                "history.close.former" to
+                    Recorded("update", LOG, "member", null, mapOf("uid" to "null", "until" to NOW)),
+            )
+    }
+
     @Test
     fun `a rendered fixture reads back as the same shapes, and TALLY_WRITE_FIXTURE=compat-N writes the next one`() {
         ShapeFixture
             .parse(
-                ShapeFixture.render("compat-11", WriteShapes.all),
+                ShapeFixture.render("compat-12", WriteShapes.all),
             ).differences(WriteShapes.all)
             .shouldBeEmpty()
         System.getenv("TALLY_WRITE_FIXTURE")?.let {
@@ -278,28 +292,28 @@ class WriteShapesTest {
     @Test
     fun `a write added or removed fails`() {
         val extra = WriteShapes.all + WriteShape("x.new", Method.Delete, "x/{id}", "self", null)
-        ShapeFixture.newest(fixtures).differences(extra) shouldBe listOf("write x.new: sent now, not in compat-10")
+        ShapeFixture.newest(fixtures).differences(extra) shouldBe listOf("write x.new: sent now, not in compat-11")
         ShapeFixture.newest(fixtures).differences(WriteShapes.all.drop(1)) shouldBe
-            listOf("write ${WriteShapes.all.first().id}: in compat-10, not sent any more")
+            listOf("write ${WriteShapes.all.first().id}: in compat-11, not sent any more")
     }
 
     @Test
     fun `a new fixture makes the change pass and leaves the old one as it was`(
         @TempDir dir: File,
     ) {
-        val one = File(fixtures, "compat-10.json").readText()
-        File(dir, "compat-10.json").writeText(one)
+        val one = File(fixtures, "compat-11.json").readText()
+        File(dir, "compat-11.json").writeText(one)
         val after = changed("household.create") { it.copy(fields = it.fields + ("color" to "red")) }
         ShapeFixture.newest(dir).differences(after) shouldNotBe emptyList<String>()
-        File(dir, "compat-11.json").writeText(ShapeFixture.render("compat-11", after))
-        ShapeFixture.newest(dir).name shouldBe "compat-11"
+        File(dir, "compat-12.json").writeText(ShapeFixture.render("compat-12", after))
+        ShapeFixture.newest(dir).name shouldBe "compat-12"
         ShapeFixture.newest(dir).differences(after).shouldBeEmpty()
-        File(dir, "compat-10.json").readText() shouldBe one
+        File(dir, "compat-11.json").readText() shouldBe one
     }
 
     @Test
     fun `a fixture holds placeholders, no uid and no email`() {
-        val text = File(fixtures, "compat-10.json").readText()
+        val text = File(fixtures, "compat-11.json").readText()
         text.contains("@") shouldBe false
         Regex("[A-Za-z0-9]{20,}").containsMatchIn(text.replace(Regex("\"[a-zA-Z.]+\""), "")) shouldBe false
         ShapeFixture.parse(text).writes.values.forEach { w ->

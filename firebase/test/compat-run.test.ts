@@ -533,6 +533,26 @@ test(
     h.SETUP_TIMEOUT,
 );
 
+// trace: M3-13.4
+test(
+    "compat-11 closes another person's log, and a rule that lets everyone close only their own fails it alone",
+    async () => {
+        const eleventh = ALL.filter((s) => s.shapeSet === "compat-11");
+        const only = ["history.close.account", "history.close.former"];
+        expect(eleventh.flatMap((s) => c.sentWrites(s))).toEqual(expect.arrayContaining(only));
+        expect(await c.runCompat(h.RULES, eleventh, { only })).toEqual([]);
+        expect(h.RULES.split(CLOSES_FORMER)).toHaveLength(2);
+        const own = h.RULES.replace(CLOSES_FORMER, "return false;");
+        const failures = await c.runCompat(own, eleventh, { only });
+        const forms = c.FORMS.filter((f) => f.groups.includes("history.close.former"));
+        expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual([
+            "compat-11 history.close.former as its actor",
+            ...forms.map((f) => `compat-11 history.close.former ${f.name}`),
+        ]);
+    },
+    h.SETUP_TIMEOUT,
+);
+
 // trace: M3-15.3.1
 // The runner's own test of the maps in an entry: an edit of compat-1 with one, and a rule that asks for its maps alone in
 // place of the entry's: a name and a year in `before`, and in `after` all that the edit changed.
@@ -640,6 +660,7 @@ const START = "&& after.historyFrom == request.time && followsList(before)";
 const LOG = "&& !deleting(list) && 'historyFrom' in list && followsList(list);";
 const CLOSES = `&& closesLog(resource.data, request.resource.data)
           && (resource.data.uid == request.auth.uid`;
+const CLOSES_FORMER = "return formerUid(uid, list) && followsList(list);";
 const ENTERS = "return takesEntries(get(logDoc(lid, log)).data, list)";
 const NAMES = ["history.add", "history.edit", "history.tick", "history.remove"];
 const DATED = ["history.add", "history.edit", "history.remove"];
@@ -1171,7 +1192,7 @@ const NARROWED: Narrowed[] = [
         [
             ...["list.flagDeleting", "list.delete.items", "list.delete"],
             ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
-            ...["item.tick", "item.delete"],
+            ...["item.tick", "item.delete", "item.anonymise.former"],
         ],
     ],
     // trace: M2-182
@@ -1382,6 +1403,11 @@ const NARROWED: Narrowed[] = [
         [
             [PLAIN, "to COLLECTION lists", "LIST.kind == 'COLLECTION'"],
             [
+                "on a list with a countedItem",
+                "to lists that never counted an item",
+                "!('countedItem' in LIST)",
+            ],
+            [
                 "in a log from before the share",
                 "to logs since the share",
                 "resource.data.since >= LIST.historyFrom",
@@ -1403,6 +1429,42 @@ const NARROWED: Narrowed[] = [
             "get(listDoc(lid)).data",
         ),
         ["history.close.account"],
+    ]),
+    // trace: M3-13.4
+    // The close of another person's log (compat-11), by who follows the list once its writer does not.
+    ...(
+        [
+            [PLAIN, "to COLLECTION lists", "list.kind == 'COLLECTION'"],
+            [
+                "on a list with a countedItem",
+                "to lists that never counted an item",
+                "!('countedItem' in list)",
+            ],
+            [PRIVATE, "to shared lists", "list.sharedWith is string"],
+            [
+                "by the list's creator",
+                "to members, where the list is shared with a live household",
+                `(list.sharedWith == null || list.createdBy != request.auth.uid
+                  || get(householdDoc(list.sharedWith)).data.deleted)`,
+            ],
+            [
+                ORPHANED,
+                "to lists of a live household",
+                "(list.sharedWith == null || get(householdDoc(list.sharedWith)).data.deleted == false)",
+            ],
+            [
+                "in a log from before the share",
+                "to logs since the share",
+                "resource.data.since >= list.historyFrom",
+            ],
+            [ORDERED, "to lists without sort", "!('sort' in list)"],
+        ] as const
+    ).map(([form, to, only]): Narrowed => [
+        form,
+        `${to}, on the close of another's log`,
+        CLOSES_FORMER,
+        CLOSES_FORMER.replace(";", ` && ${only};`),
+        ["history.close.former"],
     ]),
     // trace: M3-15.3.2
     // trace: M3-15
