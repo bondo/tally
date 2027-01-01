@@ -825,6 +825,7 @@ export const FORMS: Form[] = [
             ...["list.rename", "list.flagDeleting", "list.delete.items", "list.delete"],
             ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
             ...["item.tick", "item.delete", ...ORDERS, ...HISTORY_GONE, ...H_START, ...ENTRIES],
+            ...["item.anonymise.former", CLOSE_FORMER],
         ],
         as: BOB,
         world: { ...CLEANED, [P.list]: { createdBy: BOB } },
