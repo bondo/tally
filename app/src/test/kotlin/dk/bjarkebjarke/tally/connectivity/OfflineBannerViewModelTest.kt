@@ -18,7 +18,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
-// trace: M2-35.1 SYNC-01.4 SYNC-01.8
+// trace: M2-35.1 SYNC-01.4
 
 /** M2-35, M2-35.1 (SYNC-01, OQ-14): the bar is on while offline or a change is long unsent, and follows each. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -88,6 +88,7 @@ class OfflineBannerViewModelTest {
         }
 
     // M2-412.3.1: a wait lasts while a change is long unsent, whether the phone is online or not.
+    // trace: M2-412.3.1 SYNC-01.8
     @Test
     fun theIconIsDueAgainOnlyAfterTheWaitHasEndedNotAfterOffline() =
         runTest {

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -358,6 +359,45 @@ class OpenListOfflineBannerWiringTest {
         compose
             .onNodeWithContentDescription(WAITING)
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+    }
+
+    private fun awaitWaitingIcon(shown: Boolean = true) =
+        compose.waitUntil(TIMEOUT_MS) {
+            compose.onAllNodesWithContentDescription(WAITING).fetchSemanticsNodes().isNotEmpty() == shown
+        }
+
+    // trace: M2-412.3.1 SYNC-01.8
+    @Test
+    fun aRecreatedActivityDoesNotSayTheSameWaitAgain() {
+        fakeConnectivity.online = true
+        longUnsent.value = true
+        awaitWaitingIcon()
+        compose.activityRule.scenario.recreate()
+        awaitWaitingIcon()
+        compose
+            .onNodeWithContentDescription(WAITING)
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+    }
+
+    // trace: M2-412.3.1 SYNC-01.8
+    @Test
+    fun aWaitThatEndedInTheBackgroundLeavesTheNextOneToBeSaidAfterTheActivityIsRecreated() {
+        fakeConnectivity.online = true
+        longUnsent.value = true
+        awaitWaitingIcon()
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        compose.waitForIdle()
+        // the Lists flow stops, and keeps that changes wait
+        ShadowLooper.idleMainLooper(PAST_GRACE_MS, TimeUnit.MILLISECONDS)
+        longUnsent.value = false
+        compose.activityRule.scenario.recreate()
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        awaitWaitingIcon(shown = false)
+        longUnsent.value = true
+        awaitWaitingIcon()
+        compose
+            .onNodeWithContentDescription(WAITING)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
     }
 
     // trace: M2-384 ITEM-05.10
