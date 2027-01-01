@@ -102,7 +102,7 @@ private enum class Slot { Bars, Content }
 @Composable
 internal fun WithOfflineBarRoom(
     modifier: Modifier = Modifier,
-    texts: List<String> = listOf(BannerState.Offline, BannerState.Waiting).map { stringResource(it.text()) },
+    texts: List<String> = listOf(stringResource(R.string.offline_banner)),
     content: @Composable (Dp) -> Unit,
 ) {
     SubcomposeLayout(modifier) { constraints ->
@@ -135,10 +135,13 @@ private fun Modifier.centredClearOfBar(
         layout(placeable.width, max(height, reach)) { placeable.place(0, top) }
     }
 
-/** The offline or waiting bar (SYNC-01) inside the system's bars; TalkBack reads it last, as it is lowest. */
+/**
+ * The offline bar (SYNC-01) inside the system's bars; TalkBack reads it last, as it is lowest. Changes that wait while
+ * online have no bar but [WaitingSign] (M2-412.3).
+ */
 @Composable
 internal fun BottomBar(banner: BannerState) {
-    BottomBar(if (banner == BannerState.None) null else stringResource(banner.text()))
+    BottomBar(if (banner == BannerState.Offline) stringResource(R.string.offline_banner) else null)
 }
 
 /** The same bar with a screen's own words; none without a [text]. */

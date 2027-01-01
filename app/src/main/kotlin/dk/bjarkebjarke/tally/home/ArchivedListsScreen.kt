@@ -12,7 +12,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -20,17 +19,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.ScreenTitle
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.StayAtTop
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.BottomBar
 import dk.bjarkebjarke.tally.connectivity.BringingClearOfBar
+import dk.bjarkebjarke.tally.connectivity.WaitingSign
 import dk.bjarkebjarke.tally.connectivity.WithOfflineBarRoom
 import dk.bjarkebjarke.tally.connectivity.underBar
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
@@ -47,7 +46,8 @@ const val ARCHIVED_TAG = "archived_lists"
 /**
  * The archived lists (LIST-06.2, wireframe 53): the rows of the Lists screen, in the order given, with [onBack] and no
  * Create list button. [banner], the chip of a [type] filter ([onShowType]) and [notice] show as on the Lists screen.
- * The bar lies over the bottom, and the rows have its room under them at all times (M2-412.2.1).
+ * Offline the bar lies over the bottom, and the rows have its room under them at all times (M2-412.2.1); changes that
+ * wait online show as [WaitingSign] (M2-412.3).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,7 +69,8 @@ fun ArchivedListsScreen(
         bottomBar = { BottomBar(banner) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.lists_archived_title), Modifier.semantics { heading() }) },
+                title = { ScreenTitle(stringResource(R.string.lists_archived_title)) },
+                actions = { WaitingSign(banner) },
                 navigationIcon = {
                     IconButton(onBack) {
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.open_list_back))
@@ -79,7 +80,7 @@ fun ArchivedListsScreen(
         },
     ) { padding ->
         WithOfflineBarRoom(Modifier.fillMaxSize().underBar(padding)) { room ->
-            BringingClearOfBar(room.takeIf { banner != BannerState.None }) {
+            BringingClearOfBar(room.takeIf { banner == BannerState.Offline }) {
                 Column(Modifier.fillMaxSize()) {
                     if (type != ListTypeFilter.ALL) TypeChip(type, onShowType)
                     val scroll = rememberLazyListState()

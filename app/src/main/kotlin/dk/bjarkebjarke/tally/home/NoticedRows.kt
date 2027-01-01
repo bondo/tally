@@ -103,7 +103,7 @@ internal fun HiddenLists(
                     )
                 }
             }
-            // centred in what is left, so that its button starts clear of the Create list button
+            // centred in what is left, so that with no bar its button starts clear of the Create list button
             item {
                 if (state.failed) {
                     UnreadLists(actions.onRetry, screen - taken, followed = archived > 0)
