@@ -10,25 +10,26 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import dk.bjarkebjarke.tally.R
-import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
-import kotlin.math.roundToInt
+import kotlin.math.max
 
 /**
  * SYNC-01.8 (M2-412.3; wireframes 115 to 118): while online with a change that has waited long, a button for a top bar
@@ -39,22 +40,28 @@ import kotlin.math.roundToInt
 internal fun WaitingSign(banner: BannerState) {
     if (banner != BannerState.Waiting) return
     val text = stringResource(R.string.offline_banner_waiting)
-    var shown by rememberSaveable { mutableStateOf(false) }
+    // Not saveable: a text saved as open would open by itself with a later wait
+    var shown by remember { mutableStateOf(false) }
     Box {
         IconButton({ shown = true }) {
             Icon(painterResource(R.drawable.ic_cloud_clock), text)
         }
         if (shown) {
-            val below = with(LocalDensity.current) { (Sizes.icon * 2).toPx().roundToInt() }
-            Popup(
-                Alignment.TopEnd,
-                IntOffset(0, below),
-                onDismissRequest = { shown = false },
-                properties = PopupProperties(focusable = true),
-            ) {
-                WaitingText(text)
-            }
+            Popup(UnderEndInWindow, { shown = false }, PopupProperties(focusable = true)) { WaitingText(text) }
         }
+    }
+}
+
+/** Under the anchor and ending where it ends, but never past a side of the window (a long text at 200 %). */
+private object UnderEndInWindow : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val end = max(0, windowSize.width - popupContentSize.width)
+        return IntOffset((anchorBounds.right - popupContentSize.width).coerceIn(0, end), anchorBounds.bottom)
     }
 }
 
