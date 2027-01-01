@@ -428,7 +428,7 @@ nothing is lost.
   screen. <!-- ac: LIST-07.5 M2 -->
 * Given the Lists screen, when I open the sort menu, then "Packing lists" and "Trips" are among the types to choose. <!-- ac: LIST-07.6 M4 -->
 
-**LIST-08 See what changed in a list** *(draft for M3, not owner-approved: M3-O9; docs/milestones/M3.md H17 to H22)*. As a user, I want to see who changed what in a list,
+**LIST-08 See what changed in a list** *(M3, owner-approved 2026-12-25: M3-O9; docs/milestones/M3.md H17 to H22)*. As a user, I want to see who changed what in a list,
 so that I know why something is there, gone or checked (owner, 8038637539).
 * Given a list I can see, when I open its log of changes, then I see its changes, newest first, each with who made it, what it was and when: an item added,
   renamed (with the old and the new name), changed in a year, checked, unchecked or removed, and the list renamed. An item moved in "My order" is not in the log. <!-- ac: LIST-08.1 M3 -->

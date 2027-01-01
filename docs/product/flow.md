@@ -8,7 +8,7 @@ OQ-23 to OQ-33, the two list types; state issue #15). This document adds no prod
 open is marked **OQ-n** as in [stories section 11](stories.md#11-open-questions). New questions this flow raised are in
 [section 10](#10-new-open-questions).
 Parts marked **M3** (undo and redo, section 5.1; an account deletion that takes days) come after v1; **owner-approved 2026-12-24** (M3-O4, comment 8029096135 on #1430), and the words for changes that one tap skips 2026-12-26 (M3-O13, comment 8103884923 on #1704).
-The log of changes, also M3 (section 5.2), is a draft until M3-O9.
+The log of changes, also M3 (section 5.2), is owner-approved 2026-12-25 (M3-O9).
 Parts marked **M4** (packing lists and trips, sections 4.1 and 5.4) are **owner-approved 2026-12-26** (M4-O2, comments 8073670572 and 8104247596 on issue 1704).
 The six texts of [section 8.1](#81-texts-of-code-review-4) are **owner-approved 2026-12-26** (M2-O6, comment 8103976316 on issue 1704).
 The texts and privacy words of [section 8.2](#82-texts-of-code-review-5) are **owner-approved 2026-12-27** (M2-O8, comments 8114871132 and 8114890318 on issue 1704).
@@ -423,7 +423,7 @@ The messages for a number, per night, per person and packed (M4) are in section 
 
 ### 5.2 The log of changes
 
-For M3, **a draft until the owner approves it** (M3-O9). Wireframes 57 to 71; the rules behind it are H17 to H22 in [M3](../milestones/M3.md). The log only shows
+For M3, owner-approved 2026-12-25 (M3-O9). Wireframes 57 to 71; the rules behind it are H17 to H22 in [M3](../milestones/M3.md). The log only shows
 changes: nothing on it changes the list, and Undo and Redo stay on the open list (section 5.1).
 
 ```mermaid
