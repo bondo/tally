@@ -9,7 +9,6 @@ import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
-import dk.bjarkebjarke.tally.domain.account.OwnLists
 import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemFields
@@ -200,7 +199,7 @@ class ListOrderDeleteEmulatorTest {
             db.document("lists/$flagged").update(ListPayloads.deleting().toFirestore()).await()
             val account = FirestoreAccountLists(on.session, on.auth, { _, _ -> }, after)
 
-            assertEquals(OwnLists.Gone, account.deleteOwnLists(ann))
+            assertTrue(account.deleteOwnLists(ann))
 
             assertGone(own)
             assertGone(flagged)

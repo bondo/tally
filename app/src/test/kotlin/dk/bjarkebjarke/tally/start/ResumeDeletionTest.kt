@@ -9,7 +9,6 @@ import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
 import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
 import dk.bjarkebjarke.tally.domain.account.DeletionPhone
-import dk.bjarkebjarke.tally.domain.account.OwnLists
 import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
@@ -49,7 +48,6 @@ private class Server :
     var facts: HouseholdFacts? = HouseholdFacts.NoHousehold
     var othersStay: Boolean? = false
     var authAnswer = DeletionAnswer.Done
-    var ownLists = OwnLists.Gone
 
     /** What happens while the Auth user is deleted (Firebase signs out then). */
     var duringAuthDelete = {}
@@ -105,7 +103,7 @@ private class Server :
         householdId: String,
     ) = true
 
-    override suspend fun deleteOwnLists(uid: String) = ownLists
+    override suspend fun deleteOwnLists(uid: String) = true
 
     override suspend fun deleteUserDoc(uid: String): Boolean {
         steps += "deleteUserDoc"
@@ -200,25 +198,6 @@ class ResumeDeletionTest {
         server.authAnswer = needsSignIn
         resume().state() shouldBe blocked(DeleteAccountUiState(step = DeleteAccountStep.Password, required = true))
         marker.saved shouldBe ME
-    }
-
-    // trace: M3-13 AUTH-04.5
-    @Test
-    fun aHistoryTooLongForOneDaySaysSoAtEachStartTillTheListsAreGone() {
-        server.ownLists = OwnLists.Waiting
-        repeat(2) {
-            val resume = resume()
-            val nextDay = blocked(DeleteAccountUiState(step = DeleteAccountStep.NextDay, required = true))
-            resume.state() shouldBe nextDay
-            resume.dismissed()
-            resume.confirm()
-            resume.state() shouldBe nextDay
-        }
-        server.steps shouldBe emptyList()
-        marker.saved shouldBe ME
-        server.ownLists = OwnLists.Gone
-        resume().state() shouldBe ResumeState.Done()
-        server.steps shouldBe listOf("deleteUserDoc", "deleteAuthUser")
     }
 
     @Test

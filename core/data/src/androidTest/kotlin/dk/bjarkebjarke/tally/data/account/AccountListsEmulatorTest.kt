@@ -9,7 +9,6 @@ import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.data.list.FirestoreItems
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.data.list.PassStep
-import dk.bjarkebjarke.tally.domain.account.OwnLists
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemFields
@@ -261,7 +260,7 @@ class AccountListsEmulatorTest {
             val bob = uid.getValue("Bob")
             db.disableNetwork().await()
             assertFalse(account.anonymiseOwnItems(bob, home)) // the server query fails at once: nothing queued
-            assertEquals(OwnLists.Left, account.deleteOwnLists(bob))
+            assertFalse(account.deleteOwnLists(bob))
             db.enableNetwork().await()
             assertFalse(account.anonymiseOwnItems(uid.getValue("Ann"), home)) // not the signed-in user
             on.signIn("Ann")
@@ -272,7 +271,7 @@ class AccountListsEmulatorTest {
             assertTrue(pages.isEmpty())
             on.auth.signOut()
             assertFalse(account.anonymiseOwnItems(bob, home))
-            assertEquals(OwnLists.Left, account.deleteOwnLists(bob))
+            assertFalse(account.deleteOwnLists(bob))
         }
 
     @Test
@@ -291,18 +290,18 @@ class AccountListsEmulatorTest {
             val (b1) = add("Bob", bobs, 1)
             add("Ann", bobs, 1)
             on.signIn("Ann")
-            assertEquals(OwnLists.Gone, withTimeout(WAIT_MS) { account.deleteOwnLists(uid.getValue("Ann")) })
+            assertTrue(withTimeout(WAIT_MS) { account.deleteOwnLists(uid.getValue("Ann")) })
             for (id in listOf(private, shared, flagged)) assertGone(id)
             assertTrue(exists(bobs)) // another member's list stays, with Ann's item (her anonymise is M2-24's step)
             assertEquals(both("Bob"), stored(bobs).getValue(b1))
             assertEquals(2, steps.count { it == PassStep.FLAG }) // the flagged one is not flagged again
             assertEquals(3, steps.count { it == PassStep.READ })
             steps.clear()
-            assertEquals(OwnLists.Gone, account.deleteOwnLists(uid.getValue("Ann"))) // a run again finds nothing
+            assertTrue(account.deleteOwnLists(uid.getValue("Ann"))) // a run again finds nothing
             assertTrue(steps.isEmpty())
             val (denied, deleted) = List(2) { newList("Ann", null) }.sorted() // the one that fails first (id order)
             seed("lists/$denied", mapOf("itemCount" to "x")) // the rules deny its flag (listInts): it ends Failed
-            assertEquals(OwnLists.Left, account.deleteOwnLists(uid.getValue("Ann")))
+            assertFalse(account.deleteOwnLists(uid.getValue("Ann")))
             assertEquals(listOf(true, false), listOf(exists(denied), exists(deleted)))
         }
 
@@ -320,7 +319,7 @@ class AccountListsEmulatorTest {
                 atStep = {}
                 assertEquals(listOf(true, true), listOf(exists(first), exists(second))) // both still there
             }
-            assertEquals(OwnLists.Gone, withTimeout(WAIT_MS) { account.deleteOwnLists(uid.getValue("Ann")) })
+            assertTrue(withTimeout(WAIT_MS) { account.deleteOwnLists(uid.getValue("Ann")) })
             assertGone(first)
             assertGone(second)
             assertEquals(2, steps.count { it == PassStep.FLAG }) // each list flagged once over the three runs
@@ -337,7 +336,7 @@ class AccountListsEmulatorTest {
                     FirebaseEmulator.loadAllowAllRules() // else the flag is denied, not NOT_FOUND
                 }
             }
-            assertEquals(OwnLists.Gone, withTimeout(WAIT_MS) { account.deleteOwnLists(uid.getValue("Ann")) })
+            assertTrue(withTimeout(WAIT_MS) { account.deleteOwnLists(uid.getValue("Ann")) })
             for (id in listOf(first, second)) assertGone(id)
             assertEquals(listOf(PassStep.FLAG, PassStep.READ, PassStep.FLAG), steps) // no pass over the second
         }

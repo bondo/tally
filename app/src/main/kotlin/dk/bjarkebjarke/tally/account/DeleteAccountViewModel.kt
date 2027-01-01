@@ -21,11 +21,10 @@ import javax.inject.Inject
  * The Delete account dialogs' state (AUTH-04). [start] runs [DeleteAccount.check]: transfer first (wireframe 38) or the
  * confirm (wireframe 19). [confirm] asks for the recent sign-in by the account's method ([AccountProfile.hasPassword]):
  * the password prompt, or the Google picker at once; [submitPassword] and the picker run [DeleteAccount], one run at a
- * time. A wrong password marks its field, transfer first shows wireframe 38, a deletion that takes days wireframe 52
- * and Deleted empties the form (Firebase has signed out and the root shows sign-in). Each other result has its own
- * error on the step it happened on (a closed picker has none), with [DeleteAccountUiState.finishesAtNextStart] when the
- * deletion marker is kept; a run that ended can be started again. [togglePasswordShown] shows or hides the password.
- * The password is never kept in a saved state.
+ * time. A wrong password marks its field, transfer first shows wireframe 38 and Deleted empties the form (Firebase has
+ * signed out and the root shows sign-in). Each other result has its own error on the step it happened on (a closed
+ * picker has none), with [DeleteAccountUiState.finishesAtNextStart] when the deletion marker is kept; a run that ended
+ * can be started again. [togglePasswordShown] shows or hides the password. The password is never kept in a saved state.
  */
 @HiltViewModel
 class DeleteAccountViewModel
@@ -90,12 +89,12 @@ class DeleteAccountViewModel
 
         /**
          * Account was left, not by a configuration change (#863): a check, still running or answered, is forgotten.
-         * The password prompt, a code step, a run that goes on and the dialog of a deletion that takes days stay.
+         * The password prompt, a code step and a run that goes on stay.
          */
         fun closed() {
             val ui = state.value
             val running = ui.busy && ui.step == DeleteAccountStep.Confirm
-            if (ui.step in STAY || steps.awaitingCode || running) return
+            if (ui.step == DeleteAccountStep.Password || steps.awaitingCode || running) return
             closes++
             state.value = DeleteAccountUiState()
         }
@@ -129,9 +128,6 @@ class DeleteAccountViewModel
         /** The code step has been shown for [DeleteAccountUiState.secondFactorNeeded]; it is spent once. */
         fun secondFactorShown() = steps.secondFactorShown()
     }
-
-/** The dialogs that leaving Account does not close. */
-private val STAY = setOf(DeleteAccountStep.Password, DeleteAccountStep.NextDay)
 
 /** Marks a check as going on, with no error shown; false when a check or a run is already going on. */
 private fun MutableStateFlow<DeleteAccountUiState>.begin(): Boolean {
@@ -182,11 +178,6 @@ private fun DeleteAccountUiState.ended(
             DeleteAccountUiState(step = DeleteAccountStep.TransferFirst)
         }
 
-        // Nothing failed: the start on a later day goes on (AUTH-04.5).
-        DeleteAccountResult.NextDay -> {
-            DeleteAccountUiState(step = DeleteAccountStep.NextDay, required = required)
-        }
-
         DeleteAccountResult.WrongPassword -> {
             copy(busy = false, passwordWrong = password == submitted.password)
         }
@@ -222,11 +213,8 @@ private fun DeleteAccountUiState.ended(
         }
     }
 
-/**
- * Which dialog shows: none, transfer first (wireframe 38), the confirm (wireframe 19), the password prompt, or that the
- * deletion goes on at the next start, on a later day (wireframe 52).
- */
-enum class DeleteAccountStep { None, TransferFirst, Confirm, Password, NextDay }
+/** Which dialog shows: none, transfer first (wireframe 38), the confirm (wireframe 19) or the password prompt. */
+enum class DeleteAccountStep { None, TransferFirst, Confirm, Password }
 
 /** What a check or a run that ended without its end shows; a wrong password is [DeleteAccountUiState.passwordWrong]. */
 enum class DeleteAccountError {

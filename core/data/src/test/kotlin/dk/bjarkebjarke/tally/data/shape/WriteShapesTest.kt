@@ -202,7 +202,7 @@ class WriteShapesTest {
             )
     }
 
-    // trace: M3-13
+    // trace: M3-13.2
     @Test
     fun `compat-10 adds the close of one's own log to compat-9 and changes nothing else`() {
         fun writes(set: String) = ShapeFixture.parse(File(fixtures, "$set.json").readText()).writes

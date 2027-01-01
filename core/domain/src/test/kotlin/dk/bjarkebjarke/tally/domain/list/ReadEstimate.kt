@@ -147,12 +147,6 @@ object ReadEstimate {
     }
 
     /**
-     * To take the user's own id out of a list's history at an account deletion (M3-13, M3.md H9): the query that finds
-     * their [logs], however long each is. The rules read nothing for it, nor for the one write that closes each.
-     */
-    fun closeOwnLogs(logs: Int): Int = billed(logs)
-
-    /**
      * What one change of a shared list costs the overview listeners of [phones] phones on the Lists screen, other than
      * the creator's, which reads the list doc once more.
      */

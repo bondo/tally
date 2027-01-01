@@ -162,9 +162,6 @@
     <string name="delete_account_failed">Kunne ikke slette din konto. Prøv igen.</string>
     <string name="delete_account_wrong_account">Det er ikke den Google-konto, du loggede ind med.</string>
     <string name="delete_account_sign_in_again">Af hensyn til din sikkerhed skal du logge ind igen og så slette din konto.</string>
-    <string name="delete_account_next_day_title">Din konto bliver slettet</string>
-    <string name="delete_account_next_day_body">Dine lister er allerede væk for alle. Det tager mere end én dag at slette deres historik. Åbn Tally en gang om dagen, så fortsætter sletningen af sig selv. Den sidste dag logger du ind én gang til, og så slettes din konto.</string>
-    <string name="delete_account_close_app">Luk Tally</string>
     <string name="delete_account_finishes_at_next_start">Sletningen bliver færdig, næste gang du åbner Tally.</string>
     <string name="sign_out_question_title">Log ud?</string>
     <string name="sign_out_not_sent">Nogle ændringer er ikke sendt endnu. Hvis du logger ud nu, går de tabt.</string>

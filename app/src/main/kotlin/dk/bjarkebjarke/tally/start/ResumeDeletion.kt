@@ -40,8 +40,7 @@ sealed interface ResumeState {
  * It asks for the recent sign-in when Firebase wants one (the password prompt,
  * or the confirm that opens the Google picker), offline or failed it shows the error with the message that the
  * deletion finishes at the next start and a retry. None of it can be cancelled: going on to the gates would let the
- * name gate (AUTH-12) make a new users doc that the next start deletes again. One that takes another day shows
- * wireframe 52 again, whose button closes the app (AUTH-04.5). Transfer first goes on to the gates and
+ * name gate (AUTH-12) make a new users doc that the next start deletes again. Transfer first goes on to the gates and
  * shows wireframe 38 ([ResumeState.Done.transferFirst]). Nobody signed in, by the session, ends all of it with the
  * typed password (M2-180.7): the signed-out cleanup deletes the marker with the phone's data, so the deletion is not
  * resumed (signing out cancels it).

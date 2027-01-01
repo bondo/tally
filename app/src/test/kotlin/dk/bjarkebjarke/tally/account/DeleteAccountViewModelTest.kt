@@ -6,7 +6,6 @@ import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
 import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
 import dk.bjarkebjarke.tally.domain.account.DeletionPhone
-import dk.bjarkebjarke.tally.domain.account.OwnLists
 import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
@@ -109,7 +108,7 @@ private class Server :
         householdId: String,
     ) = true
 
-    override suspend fun deleteOwnLists(uid: String) = OwnLists.Gone
+    override suspend fun deleteOwnLists(uid: String) = true
 
     override suspend fun deleteUserDoc(uid: String): Boolean {
         steps += "deleteUserDoc"

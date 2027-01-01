@@ -16,7 +16,6 @@ import dk.bjarkebjarke.tally.data.list.PassStep.FLAG
 import dk.bjarkebjarke.tally.data.list.PassStep.LOG
 import dk.bjarkebjarke.tally.data.list.PassStep.PAGE
 import dk.bjarkebjarke.tally.data.list.PassStep.READ
-import dk.bjarkebjarke.tally.domain.account.OwnLists
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
@@ -374,7 +373,7 @@ class HistoryDeleteEmulatorTest {
             db.document("lists/${ids.last()}").update("deleting", true, "updatedAt", now).await()
             val account = FirestoreAccountLists(on.session, on.auth, { _, _ -> }, after)
 
-            assertEquals(OwnLists.Gone, account.deleteOwnLists(uid.getValue("Ann")))
+            assertTrue(account.deleteOwnLists(uid.getValue("Ann")))
 
             for (id in ids) assertGone(id)
         }

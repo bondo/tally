@@ -188,9 +188,6 @@
     <string name="delete_account_failed">Could not delete your account. Try again.</string>
     <string name="delete_account_wrong_account">That is not the <xliff:g id="google">Google</xliff:g> account you signed in with.</string>
     <string name="delete_account_sign_in_again">For your safety, sign in again, then delete your account.</string>
-    <string name="delete_account_next_day_title">Your account is being deleted</string>
-    <string name="delete_account_next_day_body">Your lists are already gone for everyone. Deleting their history takes more than one day. Open <xliff:g id="app_name">Tally</xliff:g> once a day, and it goes on by itself. On the last day you sign in once more, and then your account is deleted.</string>
-    <string name="delete_account_close_app">Close <xliff:g id="app_name">Tally</xliff:g></string>
     <string name="delete_account_finishes_at_next_start">The deletion finishes the next time you open <xliff:g id="app_name">Tally</xliff:g>.</string>
     <!-- Dialog shown on Sign out when something on the phone is not finished. -->
     <string name="sign_out_question_title">Sign out?</string>

@@ -12,7 +12,6 @@ import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
-import dk.bjarkebjarke.tally.domain.account.OwnLists
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
@@ -439,10 +438,9 @@ class ListResumeEmulatorTest {
             for (id in listOf(shared, own)) launch { on.session.deletePasses.alone(id) { turn.await() } }
             val account = FirestoreAccountLists(on.session, on.auth, { _, _ -> }) { steps2 += it }
             val deletes = mutableListOf(async { lists.delete(shared) == ListDeletion.Deleted })
-            deletes += async { account.deleteOwnLists(bob) == OwnLists.Gone }
+            deletes += async { account.deleteOwnLists(bob) }
             withTimeout(WAIT_MS) { while (steps.isEmpty() || steps2.isEmpty()) delay(1) }
-            // finds the list flagged by the one before
-            deletes += async { account.deleteOwnLists(bob) == OwnLists.Gone }
+            deletes += async { account.deleteOwnLists(bob) } // finds the list flagged by the one before
             delay(2 * WAIT_OFFLINE_MS)
             assertEquals(List(2) { PassStep.FLAG }, steps + steps2) // none has read its list
             turn.complete(Unit)

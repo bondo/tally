@@ -5,7 +5,6 @@ import dk.bjarkebjarke.tally.data.account.FirestoreAccountLists
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorFixture
 import dk.bjarkebjarke.tally.data.household.inviteCode
-import dk.bjarkebjarke.tally.domain.account.OwnLists
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.Membership
 import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
@@ -160,22 +159,22 @@ class FullPhoneDeletesEmulatorTest {
             val ann = signIn("Ann")
             val id = listWith(7)
             room(looks = 0)
-            assertEquals(OwnLists.Left, account.deleteOwnLists(ann))
+            assertFalse(account.deleteOwnLists(ann))
             assertEquals(emptyList<PassStep>(), steps) // the lists were not asked for
             room(looks = 1) // the query's, not the flag's
-            assertEquals(OwnLists.Left, account.deleteOwnLists(ann))
+            assertFalse(account.deleteOwnLists(ann))
             session.firestore().waitForPendingWrites().await()
             assertNull(read("lists/$id")["deleting"])
             for ((at, left) in listOf(PassStep.FLAG to 7, PassStep.PAGE to 2)) { // a flagged list is gone on with
                 fullAtStep = at
                 room()
-                assertEquals(OwnLists.Left, account.deleteOwnLists(ann))
+                assertFalse(account.deleteOwnLists(ann))
                 assertEquals(left, itemsLeft(id))
                 assertEquals(true, read("lists/$id")["deleting"])
             }
             fullAtStep = null
             room()
-            assertEquals(OwnLists.Gone, account.deleteOwnLists(ann))
+            assertTrue(account.deleteOwnLists(ann))
             assertGone(id)
         }
 
@@ -216,7 +215,7 @@ class FullPhoneDeletesEmulatorTest {
                 deleteAsTheResume(own)
                 room(looks = 1) // the page's
             }
-            assertEquals(OwnLists.Left, account.deleteOwnLists(ann))
+            assertFalse(account.deleteOwnLists(ann))
             assertEquals(listOf(PassStep.FLAG, PassStep.READ), steps)
         }
 

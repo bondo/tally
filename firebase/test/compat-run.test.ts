@@ -510,7 +510,7 @@ test(
     5 * h.SETUP_TIMEOUT,
 );
 
-// trace: M3-13 ITEM-06.12
+// trace: M3-13.2 ITEM-06.12
 test(
     "compat-10 closes one's own log, and a rule that lets only others close it fails it",
     async () => {
@@ -1375,7 +1375,7 @@ const NARROWED: Narrowed[] = [
         LIST_CLEARED.replace("true)", "true && resource.data.createdBy == request.auth.uid)"),
         ["list.delete"],
     ],
-    // trace: M3-13
+    // trace: M3-13.2
     // The close of one's own log (compat-10), which asks nothing of the list.
     ...(
         [
