@@ -171,6 +171,17 @@ internal fun listWithoutSort(
             },
 )
 
+/** A private list of before M3-15.1, never in My order: an item was counted, and it has no `historyFrom`. */
+internal fun listWithoutHistory(
+    listId: String,
+    uid: String,
+    item: String,
+): OldShape {
+    val older = listWithoutSort(listId, uid, item).docs
+    val list = older.getValue("lists/$listId") + mapOf("countedItem" to item)
+    return OldShape("list-without-history", "before M3-15.1", older + mapOf("lists/$listId" to list))
+}
+
 /**
  * A removed member as every build since the first Play internal build writes it: a marker, no member doc and a stale
  * `householdId`.

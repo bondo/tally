@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test
 import java.time.Instant
 
 // trace: M3-15
+// trace: M3-15.3.2
 class HistoryPayloadsTest {
     private val now = Sentinel.ServerTimestamp
     private val base = Instant.ofEpochSecond(5)
