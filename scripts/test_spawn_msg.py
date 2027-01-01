@@ -581,7 +581,6 @@ class ReviewerTest(Base):
         self.assertEqual(code, 0)
         self.assertIn("round 1,", out)
 
-    # trace: M2-415
     def finished(self, patch):
         code, out, err = self.review(patch=patch)
         self.assertEqual((code, err), (0, ""), out)
@@ -1576,6 +1575,15 @@ class ApproverContentProfileTest(Base):
         alias = '<resources><item name="a" type="xml">@xml/b</item></resources>'
         self.assertEqual(self.profile([self.TASKS, xml], self.contents(alias, self.XML)), "approver")
         self.assertEqual(self.profile([self.TASKS, xml], self.contents("<resources/>", self.XML)), "approver-sonnet")
+
+    # trace: M2-415
+    def test_a_changed_path_whose_content_is_unknown_is_never_sonnet(self):
+        for name, text in (("pr.json", pr_json()), ("comments.json", [])):
+            (self.dir / name).write_text(json.dumps(text), encoding="utf-8")
+        paths = ("--changed-path", "docs/tasks.toml", "--changed-path", "docs/milestones/M2.md")
+        code, out, err = run("approver", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH, *paths)
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertEqual(out.split()[1], "approver")
 
     # trace: M2-415
     def test_a_fetched_pr_is_judged_through_merge_readys_api(self):
