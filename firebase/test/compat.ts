@@ -418,6 +418,7 @@ const REMOVALS = ["history.remove.entry", "history.remove.entry.mine"];
 const RESTORED = ["history.restore.item", "history.restore.item.mine"];
 const RESTORES = ["history.restore.entry", "history.restore.entry.mine"];
 const CHANGES = ["history.add.entry", "history.clearYear.entry", "history.tick.entry"];
+// The add first.
 const UNDOABLE_ENTRIES = [...CHANGES, "history.edit.entry", ...REMOVALS];
 const NO_YEARS_BEFORE: Fields = {
     "before/releaseYear": undefined,
@@ -560,11 +561,9 @@ export const FORMS: Form[] = [
     },
     {
         name: "with the step to the other version",
-        groups: ["history.edit", "history.tick", "history.remove"],
+        groups: ["history.edit", "history.clearYear", "history.tick", "history.remove"],
         world: { [P.entry]: UNDONE },
-        adds: each(["history.edit.entry", "history.tick.entry", ...REMOVALS], {
-            ...{ redoes: ENTRY, step: "other" },
-        }),
+        adds: each(UNDOABLE_ENTRIES.slice(1), { redoes: ENTRY, step: "other" }),
     },
     {
         name: "without the removal it undoes",
@@ -584,8 +583,9 @@ export const FORMS: Form[] = [
     },
     {
         name: "with the step to the value before both",
-        groups: ["history.undo", "history.redo"],
-        world: { [P.entry]: UNDID },
+        groups: ["history.undo", "history.redo", "history.edit"],
+        world: { [P.entry]: UNDONE },
+        adds: { "history.edit.entry": { undoes: ENTRY, step: "before" } },
         values: each(["history.undo.entry.step", "history.redo.entry.step"], { step: "before" }),
     },
     {
