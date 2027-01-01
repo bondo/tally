@@ -1,8 +1,8 @@
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import * as fc from "fast-check";
 import firebase from "firebase/compat/app";
-import { sdk } from "./fuzz";
 import { reported } from "./check";
+import { sdk } from "./fuzz";
 import * as h from "./harness";
 import * as m from "./model";
 

@@ -19,6 +19,19 @@ test("a failed run's message holds the predicate's error beside the seed and pat
 });
 
 // trace: M2-127.7
+test("the caller's own plugins still run, with either call", async () => {
+    let runs = 0;
+    const count: fc.Plugin<[number]> = () => ({
+        onAllRunsComplete: () => {
+            runs++;
+        },
+    });
+    await fc.assert(passes(), reported({ ...PARAMS, plugins: [count] }));
+    await details(passes(), { ...PARAMS, plugins: [count] });
+    expect(runs).toBe(2);
+});
+
+// trace: M2-127.7
 test("a passing run reports nothing", async () => {
     await expect(fc.assert(passes(), reported(PARAMS))).resolves.toBeUndefined();
 });
