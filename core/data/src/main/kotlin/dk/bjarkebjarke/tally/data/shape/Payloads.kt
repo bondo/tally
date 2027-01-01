@@ -241,6 +241,9 @@ internal object ItemPayloads {
 internal object HistoryPayloads {
     fun log(uid: String) = mapOf("uid" to uid, "since" to now)
 
+    /** The close of a log, once (M3.md H9): nobody writes into it any more, and nothing says whose it was. */
+    fun closed() = mapOf("uid" to null, "until" to now)
+
     /**
      * The entry of [change], in one batch with it, its values as the item stores them. [name]: the item's on the screen
      * at the tap, which only a tick and an edit that leaves the name alone take along, as no other value of theirs says
