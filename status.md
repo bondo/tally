@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 662/694 (95%) | 32 |
+| M2 | Inventory lists | 663/694 (95%) | 31 |
 | M3 | Undo, redo and a log of changes | 100/122 (81%) | 22 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 662/694 done (95%), 32 open.
+**Progress:** 663/694 done (95%), 31 open.
 
 ### Tasks
 
@@ -1096,7 +1096,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-127.4 | Dependency bump left out of M2-127&#58; compose-rules detekt 0.7.0 with a matching detekt | blocked | M2-127.1, M2-382.8.3 | implementer |  |
 | M2-127.5 | Dependency bump left out of M2-127&#58; Hilt 2.61 | done | none | implementer |  |
 | M2-127.6 | Weekly grouped dependency bumps (Dependabot #1869 to #1877) | done | none | implementer |  |
-| M2-127.7 | Dependency bump left out of M2-127.6&#58; fast-check 5.0.1 | in progress | none | implementer | [#1972](https://github.com/bondo/tally/issues/1972) |
+| M2-127.7 | Dependency bump left out of M2-127.6&#58; fast-check 5.0.1 | done | none | implementer |  |
 | M2-127.8 | Dependency bump left out of M2-127.6&#58; mypy 2.5.0 | done | none | implementer |  |
 | M2-127.9 | Dependency bump left out of M2-127.6&#58; firebase-tools 16.0.1 | blocked | M2-O9 | implementer |  |
 | M2-107 | Diagnostics&#58; a timed-out step wait names the wait and the screen it saw (#1141) | done | none | implementer |  |
@@ -1228,12 +1228,11 @@ flowchart LR
     n23["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
     n24["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n25["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n26["M2-127.7 Dependency bump left out of M2-127.6:… (in progress)"]:::progress
-    n27["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n28["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n29["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
-    n30["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n31["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n26["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
+    n27["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n28["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
+    n29["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n30["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1261,14 +1260,13 @@ flowchart LR
     n26 --> n6
     n27 --> n6
     n28 --> n6
-    n29 --> n6
     n15 --> n16
     n14 --> n17
     n18 --> n19
     n24 --> n25
     n16 --> n25
-    n31 --> n27
-    n28 --> n29
+    n30 --> n26
+    n27 --> n28
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1840,7 +1838,7 @@ flowchart LR
 |---|---|---|
 | Class A | 188 | 39 |
 | Class B | 159 | 17 |
-| Class C | 118 | 156 |
+| Class C | 119 | 156 |
 
 Apart, in no slice: 474 done rows without a class, 25 docs-only rows.
 
@@ -1875,7 +1873,7 @@ Apart, in no slice: 474 done rows without a class, 25 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +21
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +20
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
 - **task** M2-412.4: waits on M2-412.3.1
