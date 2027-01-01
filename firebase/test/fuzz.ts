@@ -1,6 +1,7 @@
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import * as fc from "fast-check";
 import firebase from "firebase/compat/app";
+import { reported } from "./check";
 import * as h from "./harness";
 import * as m from "./model";
 
@@ -1284,7 +1285,7 @@ export const symbols = (_k: string, v: unknown): unknown =>
 // model's. A failure names both and the case built.
 export async function withFuzz(
     rules: string,
-    run: (property: fc.IAsyncProperty<[Case]>) => Promise<void>,
+    run: (property: fc.Property<[Case]>) => Promise<void>,
 ): Promise<void> {
     const env = await initializeTestEnvironment({ projectId: h.PROJECT, firestore: { rules } });
     try {
@@ -1310,7 +1311,7 @@ export async function withFuzz(
                 const text = JSON.stringify({ caller, request, rows, world: [...world] }, symbols);
                 throw new Error(`the emulator says ${got}, the model ${want}: ${text}`);
             };
-            await run(fc.asyncProperty(cases, check));
+            await run(fc.property(cases, check));
         });
     } finally {
         await env.cleanup();
@@ -1319,4 +1320,4 @@ export async function withFuzz(
 
 // The fuzz on `rules`; a failure also names fast-check's seed and path, which replay it.
 export const fuzz = (rules: string, params: fc.Parameters<[Case]>): Promise<void> =>
-    withFuzz(rules, (property) => fc.assert(property, { includeErrorInReport: true, ...params }));
+    withFuzz(rules, (property) => fc.assert(property, reported(params)));

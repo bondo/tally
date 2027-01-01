@@ -29,7 +29,7 @@ test("the model keeps what the history promises on every run, whoever reads what
         return decide(now, caller, r, kind, memory);
     };
     await fc.assert(
-        fc.asyncProperty(runs, async (steps) => {
+        fc.property(runs, async (steps) => {
             await play(steps, judge);
             // Else Node learns too late that the emulator closed an idle connection, and the next test's fetch fails.
             await new Promise(setImmediate);
@@ -66,7 +66,7 @@ test.each([1, 2, 3])("seed %i: each step allowed and denied, promises at stake",
             if (entry && key in entry.data) met.add(`${key} ${got}`);
         return { got, at };
     };
-    for (const steps of fc.sample(runs, { seed, numRuns: RUNS })) await play(steps, judge);
+    for (const steps of await fc.sample(runs, { seed, numRuns: RUNS })) await play(steps, judge);
     const want = [
         ...BOTH.split(" ").flatMap((k) => [`${k} allowed`, `${k} denied`]),
         ...["member allowed", "again allowed", "closed: reopen denied", "kept: a member denied"],

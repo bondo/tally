@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as fc from "fast-check";
+import { details } from "./check";
 import { type Case, withFuzz } from "./fuzz";
 
 // A fuzz mutant's known case (M2-183). Every mutant is searched with seed 1, so the case that exposes
@@ -22,7 +23,7 @@ type Search = { sent: number; failure: string | null };
 async function search(rules: string, params: fc.Parameters<[Case]>): Promise<Search> {
     const runs: fc.RunDetails<[Case]>[] = [];
     await withFuzz(rules, async (property) => {
-        runs.push(await fc.check(property, params));
+        runs.push(await details(property, params));
     });
     const [run] = runs;
     if (run === undefined) throw new Error("the fuzz reported no run");

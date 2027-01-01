@@ -45,7 +45,7 @@ test("no list drifts as a missing list", () => {
 test("the model keeps the counts equal to a recount on every run", async () => {
     const decide: Judge = (now, caller, b) => Promise.resolve(m.decide(now, caller, b.request));
     await fc.assert(
-        fc.asyncProperty(runs, async (steps) => {
+        fc.property(runs, async (steps) => {
             const world = await play(steps, decide);
             const stored = [...world].filter(([p]) => p.startsWith(`${LIST}/items/`));
             expect(
@@ -92,7 +92,7 @@ test.each<[string, boolean, string | null]>([
 
 test("in a sample of the runs every step kind is allowed and denied, bob's only when stale", async () => {
     const met = new Set<string>();
-    for (const steps of fc.sample(runs, { seed: 1, numRuns: 300 })) {
+    for (const steps of await fc.sample(runs, { seed: 1, numRuns: 300 })) {
         await play(steps, (now, caller, b, op, stale) => {
             const got = m.decide(now, caller, b.request);
             met.add(`${op} ${got}`);
