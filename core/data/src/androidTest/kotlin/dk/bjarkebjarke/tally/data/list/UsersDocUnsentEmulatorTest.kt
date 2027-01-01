@@ -57,6 +57,10 @@ class UsersDocUnsentEmulatorTest {
                 sendAll()
                 assertFalse(on.session.overdue.first { !it })
                 assertFalse(on.session.unsentChangesSeen())
+                db.disableNetwork().await()
+                assertEquals(Pinning.Sent, pins.unpin(list))
+                assertTrue(on.session.updates().first { it })
+                sendAll()
             } finally {
                 following.cancel()
             }
@@ -75,20 +79,24 @@ class UsersDocUnsentEmulatorTest {
                 assertTrue(on.session.unsentChangesSeen())
                 sendAll()
                 assertFalse(on.session.unsentChangesSeen())
+                db.disableNetwork().await()
+                assertEquals(Archiving.Sent, archive.unarchive(list))
+                assertTrue(on.session.updates().first { it })
+                sendAll()
             } finally {
                 following.cancel()
             }
         }
 
     @Test
-    fun followingMyDocWithEverythingSentReportsNothingUnsent() =
+    fun followingMyDocOfflineWithNoWriteReportsNothingUnsent() =
         on.emulatorTest {
             on.signIn("Ann")
             val following = pins.pinned().launchIn(this)
             try {
-                assertEquals(Pinning.Sent, pins.pin(list))
-                pins.pinned().first { list in it }
-                sendAll()
+                pins.pinned().first()
+                db.disableNetwork().await()
+                pins.pinned().first() // a listener of its own, which reports the cached doc
                 assertFalse(on.session.unsentChangesSeen())
             } finally {
                 following.cancel()

@@ -63,8 +63,8 @@ private val usersDocListeners = AtomicLong()
  * (M1-39.1), the saved name of [dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository] (M1-39.4)
  * and the list ids of [dk.bjarkebjarke.tally.data.list.MyListMarks] (M2-197.1.2, M2-199.1).
  *
- * Each listener reports whether the doc has a write not yet sent, as the list and item listeners do: a pin or an
- * archive writes nothing else (M2-414).
+ * Each listener reports whether the doc has a write not yet sent, as the list and item listeners do (M2-414): a pin or
+ * an archive writes nothing else, and any other queued write of the doc (the saved name) counts the same.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun <T : Any> usersDoc(
