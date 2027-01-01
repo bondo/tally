@@ -2053,11 +2053,12 @@ class ContentsApi(FakeApi):
 
     def __init__(self, files, texts):
         super().__init__(files, compare={"merge_base_commit": {"sha": "f" * 40}})
-        self.texts = texts
+        self.texts, self.reads = texts, []
 
     def get(self, path):
         if "/contents/" not in path:
             return super().get(path)
+        self.reads.append(path)
         name, ref = path.split("/contents/")[1].split("?ref=")
         where = "head" if ref == HEAD12 else "main" if ref == "main" and (name, "main") in self.texts else "base"
         text = self.texts.get((name, where))
@@ -2121,7 +2122,7 @@ class PrNextSectionTests(unittest.TestCase):
         draft = {"filename": "docs/milestones/M2.md", "status": "modified", "patch": "@@ -9 +9 @@\n-a\n+b\n"}
         passing = "# M2\n\nStatus: working draft, not owner-approved (see issue #15).\n"
         failing = "# M2\n\nStatus: reworded, not owner-approved.\n"
-        for head, want in ((passing, "merge: "), (failing, "approver: "), (None, "approver: ")):
+        for head, want in ((passing, "merge: "), (failing, "approver: "), (None, "rerun orch_wake.py")):
             texts = {(draft["filename"], "base"): passing, (draft["filename"], "head"): head}
             out = self.one([self.clean()], api=ContentsApi([draft], texts))
             self.assertTrue(out.startswith(want), (head, out))
@@ -2135,7 +2136,7 @@ class PrNextSectionTests(unittest.TestCase):
             (flipped, "merge: "),
             (row.replace('"n"', '"edited"'), "low-risk record: "),
             (row + row.replace("M1-1", "M1-2"), "low-risk record: "),
-            (None, "reviewer (full): "),
+            (None, "rerun orch_wake.py"),
         ):
             texts = {("docs/tasks.toml", "base"): row, ("docs/tasks.toml", "head"): head}
             out = self.one([self.clean()], api=ContentsApi([tasks], texts))
@@ -2145,6 +2146,33 @@ class PrNextSectionTests(unittest.TestCase):
         texts[("docs/tasks.toml", "main")] = row + row.replace("M1-1", "M1-3")
         out = self.one([self.clean()], api=ContentsApi([tasks], texts))
         self.assertTrue(out.startswith("merge: "), out)
+
+    # trace: M2-415
+    def test_a_failed_compare_asks_for_a_rerun_not_a_verdict_against_mains_tip(self):
+        tasks = {"filename": "docs/tasks.toml", "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+b\n"}
+        row = '[[task]]\nid = "M1-1"\nassignee = "implementer"\nstatus = "todo"\n'
+        api = ContentsApi([tasks], {("docs/tasks.toml", "base"): row, ("docs/tasks.toml", "head"): row})
+        api.compare = merge_ready.ApiError("HTTP 502")
+        out = self.one([self.clean()], api=api)
+        self.assertTrue(out.startswith("rerun orch_wake.py"), out)
+
+    # trace: M2-415
+    def test_content_is_read_only_for_a_ready_pr_with_green_ci(self):
+        draft = {"filename": "docs/milestones/M2.md", "status": "modified", "patch": "@@ -9 +9 @@\n-a\n+b\n"}
+        text = "# M2\n\nStatus: working draft, not owner-approved (see issue #15).\n"
+        texts = {(draft["filename"], "base"): text, (draft["filename"], "head"): text}
+        failed = ({"status": "completed", "conclusion": "failure"},)
+        pending = ({"status": "in_progress", "conclusion": None},)
+        for name, kw, read in (
+            ("ready and green", {}, True),
+            ("draft", {"pr": acc.pr(12)}, False),
+            ("red CI", {"runs": failed}, False),
+            ("pending CI", {"runs": pending}, False),
+        ):
+            with self.subTest(name):
+                api = ContentsApi([draft], texts)
+                self.one([self.clean()], api=api, **kw)
+                self.assertEqual(bool(api.reads), read, api.reads)
 
     def test_without_the_follow_api_the_file_list_is_unknown_so_a_full_reviewer(self):
         self.assertIn("file list is unavailable", self.one([self.clean()]))

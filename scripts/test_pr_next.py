@@ -348,9 +348,9 @@ class ContentRefusalTests(unittest.TestCase):
             self.assertEqual(out, f"merge: python3 -I scripts/merge_ready.py --wait --approval 5 7 {HEAD} owner-batch")
 
     # trace: M2-415
-    def test_unread_content_checks_are_never_a_general_merge(self) -> None:
+    def test_unread_content_checks_ask_for_a_rerun_never_an_agent_or_a_general_merge(self) -> None:
         out = pr_next.next_step(facts(refusals=None))
-        self.assertTrue(out.startswith("reviewer (full"), out)
+        self.assertTrue(out.startswith("rerun orch_wake.py"), out)
         self.assertIn("content checks", out)
 
     # trace: M2-415
