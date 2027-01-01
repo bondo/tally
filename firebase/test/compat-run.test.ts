@@ -635,9 +635,9 @@ const onEntry = (form: string, to: string, only: string, groups: string[]): Narr
 const NAMING: [string, string, string, string[]][] = [
     ["of a change that was undone", "'-', 'other'", "undoes", ["history.undo"]],
     ["of a change that was redone", "'-', 'other'", "redoes", ["history.redo", ...BACKS]],
-    ["of a late Undo", "'late'", "undoes", BACKS],
+    ["of a late Undo", "'late'", "undoes", [...BACKS, ...EDITS]],
     ["of a late Redo", "'late'", "redoes", BACKS],
-    [BEFORE_BOTH, "'before'", "undoes", ["history.undo", "history.redo", "history.edit"]],
+    [BEFORE_BOTH, "'before'", "undoes", ["history.undo", "history.redo", ...EDITS]],
     [`${BEFORE_BOTH}, of a Redo`, "'before'", "redoes", ["history.undo"]],
 ];
 const NARROWED: Narrowed[] = [
