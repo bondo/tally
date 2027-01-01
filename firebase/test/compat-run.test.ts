@@ -637,7 +637,7 @@ const NAMING: [string, string, string, string[]][] = [
     ["of a change that was redone", "'-', 'other'", "redoes", ["history.redo", ...BACKS]],
     ["of a late Undo", "'late'", "undoes", BACKS],
     ["of a late Redo", "'late'", "redoes", BACKS],
-    [BEFORE_BOTH, "'before'", "undoes", ["history.undo", "history.redo"]],
+    [BEFORE_BOTH, "'before'", "undoes", ["history.undo", "history.redo", "history.edit"]],
     [`${BEFORE_BOTH}, of a Redo`, "'before'", "redoes", ["history.undo"]],
 ];
 const NARROWED: Narrowed[] = [
@@ -1424,7 +1424,12 @@ const NARROWED: Narrowed[] = [
     onEntry("with the first year", "to 1901 on", `${WHOLE}.get('releaseYear', 0) != 1900`, DATED),
     onEntry("with an item had", "to items not had", "entry.after.have == false", ["history.add"]),
     onEntry("with an item not had", "to items had", `${WHOLE}.have`, GONE_OR_BACK),
-    onEntry("as an Undo", "to changes and Redos", "!('undoes' in entry)", UNDOABLE),
+    onEntry(
+        "as an Undo",
+        "to changes and Redos",
+        "('step' in entry || !('undoes' in entry))",
+        UNDOABLE,
+    ),
     onEntry("as a Redo", "to changes and Undos", "('step' in entry || !('redoes' in entry))", [
         ...[...UNDOABLE, BACK],
     ]),
@@ -1432,7 +1437,7 @@ const NARROWED: Narrowed[] = [
         "with the step to the other version",
         "to no such step",
         "entry.get('step', '-') != 'other'",
-        [...["history.edit", "history.tick", ...GONE_OR_BACK]],
+        [...EDITS, "history.tick", ...GONE_OR_BACK],
     ),
     ...NAMING.map(([form, steps, named, only]) =>
         onEntry(
