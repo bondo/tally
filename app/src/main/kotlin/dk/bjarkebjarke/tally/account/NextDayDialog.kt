@@ -17,6 +17,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dk.bjarkebjarke.tally.R
@@ -57,14 +58,14 @@ internal fun <T> CloseWhenLeft(
     takesDays: (T) -> Boolean,
 ) {
     val activity = LocalActivity.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val app = activity as? LifecycleOwner ?: LocalLifecycleOwner.current // not the navigation entry's, on Account
     val rotating = rememberConfigurationChange()
     val currentTakesDays by rememberUpdatedState(takesDays)
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP, app) {
         if (currentTakesDays(state.value) && !rotating()) activity?.finish()
     }
     LaunchedEffect(state) {
-        state.first { currentTakesDays(it) && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) }
+        state.first { currentTakesDays(it) && !app.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) }
         activity?.finish()
     }
 }

@@ -126,6 +126,7 @@ class UpdateBeforeDeletionTest {
             compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
             steps.text(R.string.delete_account_close_app).performClick()
             steps.await("the app to close") { scenario?.state == Lifecycle.State.DESTROYED }
+            scenario?.close()
         }
         assertEquals("the list is flagged", "true", AdminReads.field("lists/$list", "deleting"))
         assertTrue("the account stays", AuthEmulator.accountExists(uid))

@@ -84,8 +84,11 @@ class FirestoreAccountLists internal constructor(
     suspend fun deleteOwnLists(uid: String): OwnLists {
         val own = listed(uid, CREATED_BY, uid) { null } ?: return OwnLists.Left
         val passes = session.deletePasses // of the flags' instance, also when a sign-out comes between
-        val flags = own.map { if (it.flagged() || session.historyBudget.over()) null else flag(it.reference) }
-        return own.zip(flags) { list, flag -> delete(uid, list.reference, passes, flag) }.maxOrNull() ?: OwnLists.Gone
+        val over = session.historyBudget.over()
+        val flags = own.map { if (over || it.flagged()) null else flag(it.reference) }
+        return own
+            .zip(flags) { list, flag -> if (over) OwnLists.Waiting else delete(uid, list.reference, passes, flag) }
+            .maxOrNull() ?: OwnLists.Gone
     }
 
     /** Delete list's flag (Update list shape 4), queued. */

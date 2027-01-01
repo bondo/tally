@@ -251,6 +251,17 @@ class HistoryBudgetEmulatorTest {
             assertGone(second)
         }
 
+    @Test
+    fun anAccountDeletionOnADayThatIsOverFlagsNoList() =
+        on.emulatorTest {
+            val ann = on.signIn("Ann")
+            val id = newList(entries = 1, deleting = false)
+            on.session.historyBudget.end()
+            assertEquals(OwnLists.Waiting, account.deleteOwnLists(ann))
+            assertEquals(emptyList<PassStep>(), steps)
+            assertEquals(null, on.read("lists/$id").getBoolean("deleting"))
+        }
+
     /** The rules deny the flag of the list that fails: its `itemCount` is no number. */
     @Test
     fun anAccountDeletionWithAListThatFailedBesideOneThatWaitsHasFailed() =
