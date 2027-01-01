@@ -418,6 +418,7 @@ const REMOVALS = ["history.remove.entry", "history.remove.entry.mine"];
 const RESTORED = ["history.restore.item", "history.restore.item.mine"];
 const RESTORES = ["history.restore.entry", "history.restore.entry.mine"];
 const CHANGES = ["history.add.entry", "history.clearYear.entry", "history.tick.entry"];
+const EDIT_ENTRIES = ["history.edit.entry", "history.clearYear.entry"];
 // The add first.
 const UNDOABLE_ENTRIES = [...CHANGES, "history.edit.entry", ...REMOVALS];
 const NO_YEARS_BEFORE: Fields = {
@@ -583,9 +584,9 @@ export const FORMS: Form[] = [
     },
     {
         name: "with the step to the value before both",
-        groups: ["history.undo", "history.redo", "history.edit"],
+        groups: ["history.undo", "history.redo", "history.edit", "history.clearYear"],
         world: { [P.entry]: UNDONE },
-        adds: { "history.edit.entry": { undoes: ENTRY, step: "before" } },
+        adds: each(EDIT_ENTRIES, { undoes: ENTRY, step: "before" }),
         values: each(["history.undo.entry.step", "history.redo.entry.step"], { step: "before" }),
     },
     {
@@ -605,6 +606,12 @@ export const FORMS: Form[] = [
         world: { [P.entry]: UNDID },
         values: { "history.undo.entry.step": { step: "late" } },
         adds: each(RESTORES, { step: "late" }),
+    },
+    {
+        name: "of a late Undo",
+        groups: ["history.edit", "history.clearYear"],
+        world: { [P.entry]: UNDONE },
+        adds: each(EDIT_ENTRIES, { undoes: ENTRY, step: "late" }),
     },
     {
         name: "of a late Redo",
