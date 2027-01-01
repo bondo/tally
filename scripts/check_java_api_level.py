@@ -120,10 +120,9 @@ class Reader:
         size = struct.calcsize(fmt)
         if self.pos + size > len(self.data):
             raise CheckError("class file is truncated")
-        v: int
         (v,) = struct.unpack_from(fmt, self.data, self.pos)
         self.pos += size
-        return v
+        return int(v)
 
     def advance(self, n: int) -> None:
         if self.pos + n > len(self.data):

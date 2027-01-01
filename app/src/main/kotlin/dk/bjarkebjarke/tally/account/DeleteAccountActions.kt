@@ -19,8 +19,7 @@ internal fun deleteActionsOf(
     deleteAccount::passwordChanged,
     deleteAccount::submitPassword,
     deleteAccount::togglePasswordShown,
-    {
-        deleteAccount.cancel()
-        onGoToHousehold()
-    },
-)
+) {
+    deleteAccount.cancel()
+    onGoToHousehold()
+}

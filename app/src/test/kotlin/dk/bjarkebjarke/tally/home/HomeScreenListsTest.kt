@@ -1,6 +1,5 @@
 package dk.bjarkebjarke.tally.home
 
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed

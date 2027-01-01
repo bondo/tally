@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import dk.bjarkebjarke.tally.domain.motion.OrderHold
 import dk.bjarkebjarke.tally.domain.motion.OrderHoldEvent
-import dk.bjarkebjarke.tally.transition.isTransitioning
 
 /**
  * The open list's items as drawn while a transition runs (M2-94.6, bug #956): only the order is held, by [OrderHold].

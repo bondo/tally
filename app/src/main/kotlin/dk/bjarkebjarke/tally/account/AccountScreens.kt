@@ -17,9 +17,7 @@ import dk.bjarkebjarke.tally.secondfactor.SecondFactorHost
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorRoute
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorStep
 import dk.bjarkebjarke.tally.totp.TotpEnrolRoute
-import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
 import dk.bjarkebjarke.tally.totp.TotpTurnOffDialog
-import dk.bjarkebjarke.tally.totp.TotpTurnOffViewModel
 import dk.bjarkebjarke.tally.totp.TwoStepModels
 
 /** What Account shows about its user: the saved name (AUTH-12) and the household row (M2-181.1). */
