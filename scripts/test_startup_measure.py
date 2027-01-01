@@ -32,7 +32,7 @@ PKG = "dk.bjarkebjarke.tally"
 # `dumpsys activity activities` as far as it is read before an uninstall: its title, and the entry of the launcher's one activity.
 ACTIVITIES_TITLE = "ACTIVITY MANAGER ACTIVITIES (dumpsys activity activities)\n"
 LAUNCHER_ENTRY = "  * Hist  #0: ActivityRecord{154566a u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}\n"
-APP_ENTRY = f"  * Hist  #0: ActivityRecord{{f09ef35 u0 {PKG}/.MainActivity t51 f}}}}\n"
+APP_ENTRY = f"  * Hist  #0: ActivityRecord{{f09ef35 u0 {PKG}/.MainActivity t51 f}}\n"
 
 
 class FakeSuite:
@@ -971,7 +971,7 @@ class UninstallAfterTheActivityIsGone(unittest.TestCase):
             self.run_set(device)
         message = str(ctx.exception)
         self.assertIn(f"{PKG} was not uninstalled", message)
-        self.assertIn(APP_ENTRY.strip(), message)
+        self.assertIn(" ".join(APP_ENTRY.split()), message)
         self.assertNotIn("\n", message)
         self.assertEqual(self.clock.now, sm.SCREEN_WAIT_S)
         self.assertFalse(device.has("install"))  # "uninstall" holds it too
@@ -1073,7 +1073,7 @@ class Entry(unittest.TestCase):
         self.assertEqual(json.loads(printed.getvalue())["sets"][0]["set"], "P")
 
     def test_a_failed_install_exits_1_with_a_message_and_no_file(self) -> None:
-        code, out, err = self.main(lambda args: (1, "Failure") if "install" in args else (0, ""))
+        code, out, err = self.main(lambda args: (1, "Failure") if "install" in args else (0, ACTIVITIES_TITLE))
         self.assertEqual(code, 1)
         self.assertIn("adb install failed", err)
         self.assertFalse(out.exists())

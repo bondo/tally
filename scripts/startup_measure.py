@@ -99,6 +99,7 @@ EXIT_INFO = r"\b(?:pid|reason|description)="
 EXIT_LINES = 9
 PROCESS_LOG_LINES = 12  # of the system's lines about the process, the last ones
 DEATH_CHARS = 300  # of each of these lines: lmkd puts its reason at the end of a long one
+ACTIVITIES_TITLE = "ACTIVITY MANAGER ACTIVITIES"  # `dumpsys activity activities` starts with it: an answer without it was not read
 PRTT = "P-RTT"
 SETS = ("P", "O", PRTT)
 DEFAULT_DELAY_MS = 100
@@ -630,9 +631,32 @@ def _install(adb: Adb, apk: str) -> None:
         raise MeasureError("adb install failed: " + out.strip()[:200])
 
 
+def uninstall_stopped(adb: Adb, package: str, sleep: Sleep, clock: Clock) -> None:
+    """Stops the app, waits until the system holds no activity of it, and then uninstalls it (#1204; as #1567 for `pm clear`). The
+    uninstall removes the app's task. While the system still holds an activity of that task, it waits one second for the activity to
+    report that it was destroyed, which a dead process never does, and then kills every process of the package: the next start's too.
+    Only the `Hist` entries count: a dumpsys also names activities let go of long ago."""
+    adb.shell("am", "force-stop", package)
+    entry = re.compile(rf"^\s*\* Hist\s.*ActivityRecord\{{\w+ u\d+ {re.escape(package)}/\S+ t\d+")
+    deadline = clock() + SCREEN_WAIT_S
+    while True:
+        rc, out = adb.shell("dumpsys", "activity", "activities")
+        if rc == 0 and ACTIVITIES_TITLE in out and not re.search(STATE_NO_ANSWER, out):
+            held = [_one_line(line) for line in out.splitlines() if entry.search(line)]
+            if not held:
+                break
+            left = "the system still holds " + " / ".join(held[:STATE_LINES])
+        else:
+            left = f"its activities could not be read (exit {rc}: {_one_line(out)})"
+        if clock() >= deadline:
+            raise MeasureError(f"{package} was not uninstalled: {SCREEN_WAIT_S} s after force-stop {left}")
+        sleep(1)
+    adb.run("uninstall", package)  # its absence is no problem
+
+
 def _prepare(adb: Adb, emulators: Emulators, apk: str, package: str, sleep: Sleep, clock: Clock) -> Seed:
     """A clean install, the seed, one sign-in, and the sign-in's own marker work finished; returns the seed with the app stopped."""
-    adb.run("uninstall", package)
+    uninstall_stopped(adb, package, sleep, clock)
     _install(adb, apk)
     seed = emulators.seed_owner()
     sign_in(adb, seed, package, sleep, clock)
