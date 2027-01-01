@@ -84,7 +84,7 @@ class FirestoreAccountLists internal constructor(
 
     /** What [list] answers; [OwnLists.Waiting], and nothing sent, once the day is over. */
     private suspend fun inDay(list: suspend () -> OwnLists): OwnLists =
-        if (session.historyBudget.over()) OwnLists.Left else list()
+        if (session.historyBudget.over()) OwnLists.Waiting else list()
 
     /**
      * The lists with [field] == [value] from the server, once the server also holds every write this phone queued (a
@@ -232,4 +232,8 @@ private fun DocumentSnapshot.flagged() = getBoolean(ListDeletePass.DELETING) == 
 
 /** How this pass, which [ended] so, left its list. */
 private fun ListDeletePass.left(ended: ListDeletion): OwnLists =
-    if (ended == ListDeletion.Deleted) OwnLists.Gone else OwnLists.Left
+    when {
+        ended == ListDeletion.Deleted -> OwnLists.Gone
+        waits -> OwnLists.Waiting
+        else -> OwnLists.Left
+    }

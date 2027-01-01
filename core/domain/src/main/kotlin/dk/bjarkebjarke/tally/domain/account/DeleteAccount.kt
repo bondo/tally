@@ -199,7 +199,8 @@ class DeleteAccount(
         suspend fun gone(): DeleteAccountResult =
             when (write { deletion.deleteOwnLists(uid) }) {
                 OwnLists.Gone -> if (write { deletion.deleteUserDoc(uid) }) authUserGone() else Failed
-                OwnLists.Waiting, OwnLists.Left -> Failed
+                OwnLists.Waiting -> DeleteAccountResult.NextDay
+                OwnLists.Left -> Failed
             }
 
         private suspend fun authUserGone(): DeleteAccountResult =
