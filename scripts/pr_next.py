@@ -29,7 +29,8 @@ round (null when the PR has no round comment: orch_wake.py reads all its comment
 round covered, a sha or prefix, null if unknown), goldens (intended|not_intended|null), holder (session writing the branch or null),
 needs_owner (list), files (the PR's changed files, null if unknown), refusals ({content: [...], tasks: [...]}: what merge_ready.py's general content
 checks and its tasks_problems say against the head; null if not run: a read failed, or the PR is a draft or its CI not green), delta
-(reviewed..head: {lines, files, merge, only_main}, null if unknown), approvals (`batch approval:` records naming the PR: [{id, head, stands}]; `stands` true when the record covers the PR head although it names an
+(reviewed..head: {lines, files, merge, only_main}, null if unknown),
+approvals (`batch approval:` records naming the PR: [{id, head, stands}]; `stands` true when the record covers the PR head although it names an
 older one (the head is `head` plus update-branch merges of main only, by merge_ready.py's rule, and the record is not the orchestrator's low-risk
 one), false or absent when that is not shown, always offline), batch_round (the round's number within its batch, null: `round`; the
 cap is per batch, 6.2), escalation (null, or the escalation reviewer's ruling {ruling: fix|split|owner, round: the PR round, never
