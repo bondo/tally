@@ -26,12 +26,13 @@ import kotlinx.coroutines.time.withTimeoutOrNull
  * through FirebaseAccountDeletion (M2-24). Each is for the signed-in [uid] only, lists from the server first
  * (offline that fails at once), then waits till the server holds this phone's queued writes, so a run again after a
  * process that ended anywhere finds only what is left (P7). Each answers whether nothing is left for this caller to
- * do, goes through every list even after one fails, and throws nothing but `CancellationException`; a write sent as
- * the connection drops stays queued and its wait suspends, as in Delete list. With too little free space on the phone a
- * call ends false as offline: that is looked at before the lists and the items are asked for, as Firestore stores what
- * it reads, and before each flag and page ([startedWithRoom], M2-372.4). The history of the lists is deleted within
- * [HistoryBudget.WITH_ACCOUNT] entries a day (M3.md H16): a list that is over it is left for a later day, and so is
- * every list once the day is over ([HistoryBudget.over]), as what holds a page up would hold them up too.
+ * do ([OwnLists] also why not), goes through every list even after one fails, and throws nothing but
+ * `CancellationException`; a write sent as the connection drops stays queued and its wait suspends, as in Delete list.
+ * With too little free space on the phone a call ends as it does offline: that is looked at before the lists and the
+ * items are asked for, as Firestore stores what it reads, and before each flag and page ([startedWithRoom], M2-372.4).
+ * The history of the lists is deleted within [HistoryBudget.WITH_ACCOUNT] entries a day (M3.md H16): a list that is
+ * over it is left for a later day, and so is every list once the day is over ([HistoryBudget.over]), as what holds a
+ * page up would hold them up too.
  * [beforePage] and [afterStep]: the tests' hooks.
  */
 class FirestoreAccountLists internal constructor(

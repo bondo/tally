@@ -223,6 +223,32 @@ class HistoryBudgetEmulatorTest {
             assertGone(id, unflagged)
         }
 
+    /** The lists go in the order of their ids. */
+    @Test
+    fun anAccountDeletionWaitsAlsoWhenOnlyOneOfItsListsDoes() =
+        on.emulatorTest {
+            newProcess(SHORT)
+            val ann = on.signIn("Ann")
+            val (first, second) = List(2) { newList(entries = 7, deleting = false) }.sorted()
+            HeldDocument(entry(first, 0)).use { assertEquals(OwnLists.Waiting, account.deleteOwnLists(ann)) }
+            assertTrue(on.session.awaitPendingWrites())
+            // The page ended the day before the second list had its flag: another phone still shows that one.
+            assertEquals(listOf(true, null), listOf(first, second).map { on.read("lists/$it").getBoolean("deleting") })
+            assertEquals(7, entries(second))
+
+            tomorrow()
+            used(4_995)
+            assertEquals(OwnLists.Waiting, account.deleteOwnLists(ann))
+            assertGone(first)
+            assertEquals(true, on.read("lists/$second").getBoolean("deleting"))
+            assertEquals(2, entries(second))
+
+            tomorrow()
+            newProcess()
+            assertEquals(OwnLists.Gone, account.deleteOwnLists(ann))
+            assertGone(second)
+        }
+
     /** The day is not over: a change of the phone is held, as on a slow link. */
     @Test
     fun onAnOrdinaryDayAnAccountDeletionWaitsForAQueuedWriteNoLongerThanAPageMayTake() =

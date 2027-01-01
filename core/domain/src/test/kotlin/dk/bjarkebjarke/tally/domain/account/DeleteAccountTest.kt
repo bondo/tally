@@ -320,7 +320,7 @@ class DeleteAccountTest :
         }
 
         // trace: M3-13.3 AUTH-04.5
-        test("of several lists the worst end counts, so a failed one is not told of as waiting") {
+        test("the ends of the own lists go from best to worst, so the worst of several is their maximum") {
             listOf(OwnLists.Gone, OwnLists.Waiting).max() shouldBe OwnLists.Waiting
             listOf(OwnLists.Left, OwnLists.Waiting, OwnLists.Gone).max() shouldBe OwnLists.Left
         }
