@@ -4,6 +4,7 @@ import com.google.firebase.FirebaseException
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
@@ -47,6 +48,34 @@ class UsersDocNameTest {
             asked shouldBe 1
             advanceTimeBy(AGAIN_MS * 3)
             asked shouldBe 2
+            job.cancel()
+        }
+
+    // M2-414 R1-01: the users doc listener also tells of a change of the snapshot's metadata alone.
+    @Test
+    fun `no doc told of again asks nothing more, during the ask or during the wait`() =
+        runTest {
+            var asked = 0
+            val seen = mutableListOf<Boolean>()
+            val source = MutableSharedFlow<UsersDocName?>()
+            val job =
+                launch {
+                    source
+                        .nameSaved(AGAIN_MS) {
+                            asked++
+                            delay(ANSWER_MS)
+                            true
+                        }.collect { seen += it }
+                }
+            runCurrent()
+            source.emit(noDoc)
+            advanceTimeBy(ANSWER_MS / 2)
+            source.emit(noDoc)
+            advanceTimeBy(ANSWER_MS)
+            source.emit(noDoc)
+            advanceTimeBy(AGAIN_MS * 3)
+            asked shouldBe 2
+            seen shouldBe listOf(false)
             job.cancel()
         }
 
@@ -99,5 +128,6 @@ class UsersDocNameTest {
 
     private companion object {
         const val AGAIN_MS = 5_000L
+        const val ANSWER_MS = 1_000L
     }
 }
