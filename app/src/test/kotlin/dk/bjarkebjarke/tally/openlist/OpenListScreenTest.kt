@@ -370,7 +370,7 @@ class OpenListScreenTest {
     @Config(qualifiers = "en")
     fun whileOnlineWithChangesWaitingAListNotReadYetDoesNotAskForAConnection() {
         show(OpenListUiState.NotOnPhone, banner = BannerState.Waiting)
-        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertIsDisplayed()
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
         compose.onNodeWithText(NOT_ON_PHONE_EN).assertDoesNotExist()
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
@@ -15,9 +16,11 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Dp
@@ -49,6 +52,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 // trace: M2-412.2.1 SYNC-01.4 SYNC-01.9
+// trace: M2-412.3 SYNC-01.8 SYNC-01.9
 
 private val ROWS = (1..30).map { ListRow("$it", "List $it", Progress(1, 2), Sharing.Private) }
 
@@ -71,11 +75,16 @@ class OfflineBarOverListsTest {
 
     private var shown by mutableStateOf(ListsUiState.Loaded(emptyList()))
 
-    private fun lists(state: ListsUiState.Loaded) {
+    private fun lists(
+        state: ListsUiState.Loaded,
+        account: (() -> Unit)? = null,
+    ) {
         shown = state
         compose.setContent {
             input = LocalInputModeManager.current
-            TallyTheme(false) { HomeScreenNoOps(state = shown.copy(banner = banner), notice = notice) }
+            TallyTheme(
+                false,
+            ) { HomeScreenNoOps(state = shown.copy(banner = banner), notice = notice, onAccount = account) }
         }
         compose.waitForIdle()
     }
@@ -250,9 +259,9 @@ class OfflineBarOverListsTest {
         }
     }
 
-    private fun withoutTheBarTheFocusedRowStays() {
+    private fun withoutTheBarTheFocusedRowStays(state: BannerState = BannerState.None) {
         val top = bar().top
-        becomes(BannerState.None)
+        becomes(state)
         val low = ROWS.first { row(it.name).bottom > top }
         val before = row(low.name)
         focus(low.name)
@@ -271,6 +280,21 @@ class OfflineBarOverListsTest {
         banner = BannerState.Offline
         archived()
         withoutTheBarTheFocusedRowStays()
+    }
+
+    // M2-412.3: waiting has no bar, so nothing is to be cleared
+    @Test
+    fun `with changes waiting, a focused row of Lists where the bar would be stays where it is`() {
+        banner = BannerState.Offline
+        lists(ListsUiState.Loaded(ROWS))
+        withoutTheBarTheFocusedRowStays(BannerState.Waiting)
+    }
+
+    @Test
+    fun `with changes waiting, a focused row of Archived lists where the bar would be stays where it is`() {
+        banner = BannerState.Offline
+        archived()
+        withoutTheBarTheFocusedRowStays(BannerState.Waiting)
     }
 
     @Test
@@ -325,5 +349,44 @@ class OfflineBarOverListsTest {
         banner = BannerState.Offline
         archived()
         readLast("Archived", "List 1", "List 3")
+    }
+
+    private fun sign() = compose.onNodeWithContentDescription(string(R.string.offline_banner_waiting))
+
+    private fun signInPlaceOfTheBar() {
+        sign().assertDoesNotExist()
+        becomes(BannerState.Waiting)
+        sign().assertHasClickAction()
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
+        becomes(BannerState.Offline)
+        sign().assertDoesNotExist()
+    }
+
+    @Test
+    fun `online with changes waiting, Lists has the sign and no bar`() {
+        lists(ListsUiState.Loaded(ROWS))
+        signInPlaceOfTheBar()
+    }
+
+    @Test
+    fun `online with changes waiting, Archived lists has the sign and no bar`() {
+        archived()
+        signInPlaceOfTheBar()
+    }
+
+    @Test
+    @Config(qualifiers = "da-w360dp-h640dp", fontScale = 2f)
+    fun `at 200 percent the sign's text shows under it and inside the screen`() {
+        banner = BannerState.Waiting
+        lists(ListsUiState.Loaded(ROWS), account = {})
+        sign().performClick()
+        val sign = sign().fetchSemanticsNode()
+        val text = compose.onNodeWithText(string(R.string.offline_banner_waiting)).fetchSemanticsNode()
+        (text.positionOnScreen.y >= sign.positionOnScreen.y + sign.size.height).shouldBeTrue()
+        // the text's own padding and a margin on each side of the screen
+        val edge = with(compose.density) { (Spacing.s * 2).toPx() }
+        (text.positionOnScreen.x >= edge).shouldBeTrue()
+        val screen = compose.activity.resources.displayMetrics.widthPixels
+        (text.positionOnScreen.x + text.size.width <= screen - edge).shouldBeTrue()
     }
 }

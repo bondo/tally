@@ -1,5 +1,8 @@
 package dk.bjarkebjarke.tally.openlist
 
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.inspector.WindowInspector
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -7,20 +10,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.test.espresso.Espresso
 import dk.bjarkebjarke.tally.OpenListScreenNoOps
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
@@ -47,6 +58,7 @@ import java.time.Instant
 
 // trace: M2-412.1 SYNC-01.4 SYNC-01.9
 // trace: M2-412.5 SYNC-01.4 SYNC-01.9
+// trace: M2-412.3 SYNC-01.8
 
 private val ROWS =
     (1..30).map { ListItem("$it", "Item $it", false, null, null, "u", Instant.EPOCH, Instant.EPOCH, "u") }
@@ -154,8 +166,6 @@ class OfflineBarOverListTest {
         banner = BannerState.Offline
         show(OpenListUiState.NotOnPhone)
         scrollsClear(R.string.open_list_not_on_phone)
-        becomes(BannerState.Waiting)
-        scrollsClear(R.string.open_list_fetching)
         screen = loaded(emptyList(), ItemFilter.HAVE)
         scrollsClear(R.string.open_list_have_none)
     }
@@ -231,10 +241,37 @@ class OfflineBarOverListTest {
 
     @Test
     fun `without the bar, a focused row where the bar would be stays where it is`() {
+        focusedRowStays(BannerState.None)
+    }
+
+    // M2-412.3: waiting has no bar, so nothing is to be cleared
+    @Test
+    fun `with changes waiting, a focused row where the bar would be stays where it is`() {
+        focusedRowStays(BannerState.Waiting)
+    }
+
+    @Test
+    fun `with changes waiting, a moved row where the bar would be stays where it is`() {
+        banner = BannerState.Offline
+        show(loaded())
+        val height = bar().bottom - bar().top
+        becomes(BannerState.Waiting)
+        // the room under the last row is the button's twice over, and the bar's
+        val end = compose.onRoot().getBoundsInRoot().bottom - Sizes.fab * 2
+        val low = ROWS.first { row(it.name).bottom > end - height }
+        val before = row(low.name)
+        (before.bottom <= end).shouldBeTrue()
+        moved = Moved(low.id, low.name, ROWS.indexOf(low) + 1, ROWS.size, 1)
+        compose.mainClock.advanceTimeBy(SHOWN_MS)
+        compose.waitForIdle()
+        row(low.name) shouldBe before
+    }
+
+    private fun focusedRowStays(state: BannerState) {
         banner = BannerState.Offline
         show(loaded())
         val top = bar().top
-        becomes(BannerState.None)
+        becomes(state)
         val low = ROWS.first { row(it.name).bottom > top }
         val before = row(low.name)
         focus(low.name)
@@ -298,5 +335,83 @@ class OfflineBarOverListTest {
         const val MIDDLE_SLACK = 2f
         const val NOT_ON_PHONE =
             "The items of this list are not on this phone yet. It needs a connection."
+    }
+
+    private fun waitingText() = compose.activity.getString(R.string.offline_banner_waiting)
+
+    private fun sign() = compose.onNodeWithContentDescription(waitingText())
+
+    private fun tip() = compose.onNodeWithText(waitingText())
+
+    private fun tapTheSign() {
+        becomes(BannerState.Waiting)
+        sign().performClick()
+        compose.waitForIdle()
+    }
+
+    private fun signInPlaceOfTheBar() {
+        sign().assertDoesNotExist()
+        becomes(BannerState.Waiting)
+        sign().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        compose.onNodeWithTag(OFFLINE_BANNER_TAG).assertDoesNotExist()
+        becomes(BannerState.Offline)
+        sign().assertDoesNotExist()
+    }
+
+    @Test
+    fun `online with changes waiting, the open list has the sign and no bar`() {
+        show(loaded())
+        signInPlaceOfTheBar()
+    }
+
+    @Test
+    fun `a list not read yet has the sign`() {
+        show(OpenListUiState.NotOnPhone)
+        signInPlaceOfTheBar()
+    }
+
+    @Test
+    fun `a tap on the sign shows the text, no timer takes it away, and it goes with the sign for good`() {
+        show(loaded())
+        tapTheSign()
+        compose.mainClock.advanceTimeBy(60_000)
+        tip().assertExists()
+        becomes(BannerState.None)
+        tip().assertDoesNotExist()
+        becomes(BannerState.Waiting)
+        tip().assertDoesNotExist()
+    }
+
+    @Test
+    fun `Back closes the sign's text`() {
+        show(loaded())
+        tapTheSign()
+        Espresso.pressBack()
+        compose.waitForIdle()
+        tip().assertDoesNotExist()
+        sign().assertExists()
+    }
+
+    @Test
+    fun `a tap elsewhere closes the sign's text`() {
+        show(loaded())
+        tapTheSign()
+        compose.runOnUiThread {
+            val now = SystemClock.uptimeMillis()
+            val outside = MotionEvent.obtain(now, now, MotionEvent.ACTION_OUTSIDE, 0f, 0f, 0)
+            WindowInspector.getGlobalWindowViews().last().dispatchTouchEvent(outside)
+            outside.recycle()
+        }
+        compose.waitForIdle()
+        tip().assertDoesNotExist()
+    }
+
+    @Test
+    fun `a sign's text that was open does not come back after a restore`() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { TallyTheme(false) { OpenListScreenNoOps(loaded(), banner = banner) } }
+        tapTheSign()
+        restoration.emulateSavedInstanceStateRestore()
+        tip().assertDoesNotExist()
     }
 }

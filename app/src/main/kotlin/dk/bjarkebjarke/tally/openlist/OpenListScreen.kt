@@ -55,7 +55,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -64,12 +63,14 @@ import androidx.compose.ui.zIndex
 import dk.bjarkebjarke.tally.EmptyStateBubble
 import dk.bjarkebjarke.tally.EmptyStateIcon
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.ScreenTitle
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.StayAtTop
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.BottomBar
 import dk.bjarkebjarke.tally.connectivity.BringingClearOfBar
+import dk.bjarkebjarke.tally.connectivity.WaitingSign
 import dk.bjarkebjarke.tally.connectivity.WithOfflineBarRoom
 import dk.bjarkebjarke.tally.connectivity.scrollingClearOfBar
 import dk.bjarkebjarke.tally.connectivity.underBar
@@ -93,9 +94,10 @@ const val OPEN_LIST_ITEMS_TAG = "open_list_items"
  * or else, once [fetching], that its items are being fetched (M2-384.1). The item sheets (M2-32) are another task. An
  * empty list shows wireframe 13 (M2-31.3), and a filter that hides every item says why the list shows nothing
  * (M2-170). A [notice] is a snackbar (wireframe 09): a remove's stays with its Undo ([onUndo]) until acted on or
- * dismissed ([onDismissNotice], OQ-39); the SYNC-02 messages go by themselves. [banner] shows the offline or waiting
- * bar over the bottom of the list, which keeps its height and has that bar's room under its last row at all times
- * (SYNC-01, M2-412.1). The menu pins or unpins through [onPin] and archives or brings back through
+ * dismissed ([onDismissNotice], OQ-39); the SYNC-02 messages go by themselves. Offline, [banner] shows the bar over
+ * the bottom of the list, which keeps its height and has that bar's room under its last row at all times
+ * (SYNC-01, M2-412.1). While changes wait online, the top bar has [WaitingSign] instead (M2-412.3). The menu pins or
+ * unpins through [onPin] and archives or brings back through
  * [onArchive].
  * The two buttons at the end of the chip row are Undo and Redo ([onStep]; M3-05), none on a read-only list.
  * A handle's menu or a row's action moves a row through [onMove] (ITEM-08.5); [moved] is then said and kept in view.
@@ -140,20 +142,16 @@ fun OpenListScreen(
         modifier,
         topBar = {
             TopAppBar(
-                title = {
-                    Text(
-                        titleOf(state, listName),
-                        Modifier.semantics { heading() },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
+                title = { ScreenTitle(titleOf(state, listName)) },
                 navigationIcon = {
                     IconButton(onBack) {
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.open_list_back))
                     }
                 },
-                actions = { loaded?.let { ListMenu(it, onRename, onDelete, onShare, onPin, onArchive, onSort) } },
+                actions = {
+                    WaitingSign(banner)
+                    loaded?.let { ListMenu(it, onRename, onDelete, onShare, onPin, onArchive, onSort) }
+                },
             )
         },
         snackbarHost = { SnackbarHosts(snackbar, notices) },
@@ -221,12 +219,12 @@ private fun Body(
         Message(none, modifier, room)
     } else {
         // At most this much of the list is under the bar now
-        val covered = room.takeIf { banner != BannerState.None }
+        val covered = room.takeIf { banner == BannerState.Offline }
         val list = rememberLazyListState()
         ShowNewPrompt(list, top != null)
         StayAtTop(list, loaded.rows.firstOrNull()?.id)
         if (top != null) BringNoneIntoView(list, loaded.rows.isEmpty(), loaded.filter, covered)
-        KeepMovedInView(list, loaded.rows, moved, room.takeIf { banner == BannerState.None })
+        KeepMovedInView(list, loaded.rows, moved, room.takeIf { banner != BannerState.Offline })
         val pin = remember { MovedPin() }
         val position = rememberDragPosition(list, loaded.rows, held, drag, covered)
         val movable = loaded.hand != null

@@ -58,11 +58,13 @@ import androidx.compose.ui.unit.Dp
 import dk.bjarkebjarke.tally.EmptyStateBubble
 import dk.bjarkebjarke.tally.EmptyStateIcon
 import dk.bjarkebjarke.tally.R
+import dk.bjarkebjarke.tally.ScreenTitle
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.BottomBar
 import dk.bjarkebjarke.tally.connectivity.BringingClearOfBar
+import dk.bjarkebjarke.tally.connectivity.WaitingSign
 import dk.bjarkebjarke.tally.connectivity.WithOfflineBarRoom
 import dk.bjarkebjarke.tally.connectivity.underBar
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
@@ -86,8 +88,9 @@ const val HOME_TAG = "home"
  * [onOpenList] with its id. The sort icon (LIST-01.6) offers Last opened and Name through [actions]. The top bar is
  * the M1 home's (Q1 A): the household icon (M1-19.3) opens the household screen through [onHousehold]; the avatar
  * (M1-123) shows [avatarInitial] and opens Account through [onAccount]; without an Account to open there is no avatar
- * button. While [state] has a banner, the bar lies over the bottom of the screen, which has its room under the lists
- * at all times, so that nothing moves when it comes or goes (SYNC-01, M2-412.2.1); a partial read
+ * button. While [state] is offline, the bar lies over the bottom of the screen, which has its room under the lists
+ * at all times, so that nothing moves when it comes or goes (SYNC-01, M2-412.2.1), and while changes wait online the
+ * top bar has [WaitingSign] (M2-412.3); a partial read
  * notice is the first of the rows (LIST-01.9). A [notice] is a snackbar (SYNC-02). With archived lists the last row is
  * "Archived" ([onOpenArchive], LIST-06.2), also when it is the only one.
  */
@@ -113,8 +116,9 @@ fun HomeScreen(
         snackbarHost = { NoticeSnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.lists_title), Modifier.semantics { heading() }) },
+                title = { ScreenTitle(stringResource(R.string.lists_title)) },
                 actions = {
+                    WaitingSign(banner)
                     SortMenu(state as? ListsUiState.Loaded, actions)
                     IconButton(onHousehold) {
                         Icon(painterResource(R.drawable.ic_home), stringResource(R.string.home_household))
@@ -148,7 +152,7 @@ fun HomeScreen(
     ) { padding ->
         // The bar lies over the lists, which keep the height they have without one
         WithOfflineBarRoom(Modifier.fillMaxSize().underBar(padding)) { room ->
-            BringingClearOfBar(room.takeIf { banner != BannerState.None }) {
+            BringingClearOfBar(room.takeIf { banner == BannerState.Offline }) {
                 Column(Modifier.fillMaxSize()) {
                     (state as? ListsUiState.Loaded)?.let { ListsHeader(it, actions.onShowType) }
                     Box(Modifier.weight(1f)) {

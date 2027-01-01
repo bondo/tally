@@ -53,8 +53,8 @@ const val OFFLINE_BANNER_TAG = "offline_banner"
 
 /**
  * SYNC-01 (OQ-14; wireframe 06): the bar that says the phone is offline and that changes are sent when it is online
- * again, or, while online with a change that has waited long (M2-411), that changes are waiting. The text only, no
- * count of waiting changes (M2 plan L14). A live region, so TalkBack says it when it appears.
+ * again. It also has the words for changes that wait, which the app shows as [WaitingSign] instead (M2-412.3). The
+ * text only, no count of waiting changes (M2 plan L14). A live region, so TalkBack says it when it appears.
  */
 @Composable
 fun OfflineBanner(
@@ -102,7 +102,7 @@ private enum class Slot { Bars, Content }
 @Composable
 internal fun WithOfflineBarRoom(
     modifier: Modifier = Modifier,
-    texts: List<String> = listOf(BannerState.Offline, BannerState.Waiting).map { stringResource(it.text()) },
+    texts: List<String> = listOf(stringResource(R.string.offline_banner)),
     content: @Composable (Dp) -> Unit,
 ) {
     SubcomposeLayout(modifier) { constraints ->
@@ -135,10 +135,13 @@ private fun Modifier.centredClearOfBar(
         layout(placeable.width, max(height, reach)) { placeable.place(0, top) }
     }
 
-/** The offline or waiting bar (SYNC-01) inside the system's bars; TalkBack reads it last, as it is lowest. */
+/**
+ * The offline bar (SYNC-01) inside the system's bars; TalkBack reads it last, as it is lowest. Changes that wait while
+ * online have no bar but [WaitingSign] (M2-412.3).
+ */
 @Composable
 internal fun BottomBar(banner: BannerState) {
-    BottomBar(if (banner == BannerState.None) null else stringResource(banner.text()))
+    BottomBar(if (banner == BannerState.Offline) stringResource(R.string.offline_banner) else null)
 }
 
 /** The same bar with a screen's own words; none without a [text]. */
