@@ -333,7 +333,7 @@ class ContentRefusalTests(unittest.TestCase):
         for files in ([self.DRAFT], [self.ROWS, self.DRAFT], [LOW_RISK_ONLY]):
             out = pr_next.next_step(facts(files=files, refusals=self.CONTENT))
             self.assertTrue(out.startswith("approver"), out)
-            self.assertNotIn("general", out)
+            self.assertIn("content checks refuse it", out)
 
     # trace: M2-415
     def test_a_tasks_toml_refusal_gets_the_owner_batch_record_route(self) -> None:

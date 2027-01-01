@@ -9,6 +9,8 @@ new work, unknown CI or files) is a full reviewer.
 A merge_ready.py refusal is read the same way (`refusal`): one `NEXT:` line per action, and `NEXT: read the refusal` for a reason it does not know,
 one of another PR, or a mix with an unknown one (M1-263.2).
 
+A `general` merge line needs more than allowed paths (M2-415): merge_ready.py's `general` content checks (`refusals`) must refuse nothing.
+
 A `batch approval:` record for the PR's current head (`approvals`) on a ready, non-draft PR whose CI is not red is the merge line even while CI is
 pending or the file list or CI state is unknown (M1-271): with `--wait` merge_ready.py waits for a pending check and checks the rest
 itself. A record for an older head counts in the same way when it stands (only update-branch merges of main followed, ORCHESTRATION 7.5 D2;
@@ -25,7 +27,8 @@ FACTS (one PR): number, head (full sha), draft, labels, ci (green|red|pending|nu
 round (null when the PR has no round comment: orch_wake.py reads all its comments when the inbox window has none, M2-292), verdicts
 (`R:ready_nits_only`, `S:changes_requested`, ...), above_nit (count), progress, unparsed, reviewed (the head the last
 round covered, a sha or prefix, null if unknown), goldens (intended|not_intended|null), holder (session writing the branch or null),
-needs_owner (list), files (the PR's changed files, null if unknown), delta (reviewed..head: {lines, files, merge, only_main}, null if unknown),
+needs_owner (list), files (the PR's changed files, null if unknown), refusals ({content: [...], tasks: [...]}: what merge_ready.py's general content
+checks and its tasks_problems say against the head; null if not run), delta (reviewed..head: {lines, files, merge, only_main}, null if unknown),
 approvals (`batch approval:` records naming the PR: [{id, head, stands}]; `stands` true when the record covers the PR head although it names an
 older one (the head is `head` plus update-branch merges of main only, by merge_ready.py's rule, and the record is not the orchestrator's low-risk
 one), false or absent when that is not shown, always offline), batch_round (the round's number within its batch, null: `round`; the
@@ -73,6 +76,7 @@ KEYS = (
     "accepted",
     "disputed",
     "held",
+    "refusals",
 )
 TEST_RE = re.compile(r"(^|/)src/(test|androidTest)/|(^|/)test_[^/]*\.py$|Test\.kt$|^firebase/test/|(^|/)test/")
 
@@ -130,10 +134,17 @@ def _owner_step(f: dict[str, Any]) -> str | None:
     record = _approved(f)
     if any(n.startswith(".claude/") for n in names) and record is None:
         return "owner: the PR touches .claude/ (owner-retained, 1.1): ask the owner for the batch approval"
-    if all(merge_ready.allowed("general", n) for n in names):
+    plain = all(merge_ready.allowed("general", n) for n in names)
+    refusals = f["refusals"]
+    if plain and refusals == {"content": [], "tasks": []}:
         return None
     if record is not None:  # for a .claude/ PR merge_ready.py refuses a record that is not the owner's
         return f"merge: python3 -I scripts/merge_ready.py --wait --approval {record} {f['number']} {f['head']} owner-batch"
+    if plain and refusals is None:
+        return _full("merge_ready.py's general content checks could not be run on the PR (refusals)")
+    content = (refusals or {}).get("content")
+    if content:  # a low-risk record runs these checks again at merge, so it cannot carry the PR
+        return f"approver: merge_ready.py's general content checks refuse it ({content[0]})"
     if not merge_ready.low_risk_scope(f["files"], f["labels"]):
         return (
             f"low-risk record: python3 -I scripts/approve_facts.py --pr {f['number']} --sha {f['head']} --low-risk --record <your session id>; "

@@ -2048,7 +2048,8 @@ SLOW_OK = tuple({"name": n, "status": "completed", "conclusion": "success"} for 
 
 
 class ContentsApi(FakeApi):
-    """FakeApi that also serves the contents of {(path, "base"|"head"): text}; another contents read fails as gh does."""
+    """FakeApi that also serves the contents of {(path, "base"|"head"|"main"): text}, "base" being the merge base (and main's tip when no "main" text
+    is given); another contents read fails as gh does."""
 
     def __init__(self, files, texts):
         super().__init__(files, compare={"merge_base_commit": {"sha": "f" * 40}})
@@ -2058,7 +2059,8 @@ class ContentsApi(FakeApi):
         if "/contents/" not in path:
             return super().get(path)
         name, ref = path.split("/contents/")[1].split("?ref=")
-        text = self.texts.get((name, "head" if ref == HEAD12 else "base"))
+        where = "head" if ref == HEAD12 else "main" if ref == "main" and (name, "main") in self.texts else "base"
+        text = self.texts.get((name, where))
         if text is None:
             raise merge_ready.ApiError("HTTP 502")
         return {"content": base64.b64encode(text.encode()).decode()}
@@ -2138,6 +2140,11 @@ class PrNextSectionTests(unittest.TestCase):
             texts = {("docs/tasks.toml", "base"): row, ("docs/tasks.toml", "head"): head}
             out = self.one([self.clean()], api=ContentsApi([tasks], texts))
             self.assertTrue(out.startswith(want), (head, out))
+        # another PR's row on main since the merge base is not this PR's change
+        texts = {("docs/tasks.toml", "base"): row, ("docs/tasks.toml", "head"): flipped}
+        texts[("docs/tasks.toml", "main")] = row + row.replace("M1-1", "M1-3")
+        out = self.one([self.clean()], api=ContentsApi([tasks], texts))
+        self.assertTrue(out.startswith("merge: "), out)
 
     def test_without_the_follow_api_the_file_list_is_unknown_so_a_full_reviewer(self):
         self.assertIn("file list is unavailable", self.one([self.clean()]))
