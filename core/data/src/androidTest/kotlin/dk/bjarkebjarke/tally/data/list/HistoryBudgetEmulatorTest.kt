@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.account.FirestoreAccountLists
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorFixture
+import dk.bjarkebjarke.tally.domain.account.OwnLists
 import dk.bjarkebjarke.tally.domain.list.DeletedEntries
 import dk.bjarkebjarke.tally.domain.list.DeletedEntriesStore
 import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
@@ -36,6 +37,7 @@ import java.time.Instant
 // trace: M3-12.1.2 ITEM-06.10
 // trace: M3-12.1.2.1 ITEM-06.10
 // trace: M3-12.1.2.2 ITEM-06.10
+// trace: M3-13.3 AUTH-04.5
 
 /**
  * The daily budget of a list's history (M3.md H16) on the emulators (`ui` job) with the project's rules. What is left
@@ -199,25 +201,74 @@ class HistoryBudgetEmulatorTest {
             val ann = on.signIn("Ann")
             val id = newList(entries = 22, deleting = false)
             HeldDocument(entry(id, 0)).use {
-                assertFalse(account.deleteOwnLists(ann))
+                assertEquals(OwnLists.Waiting, account.deleteOwnLists(ann))
                 steps.clear()
                 newProcess() // in which a wait would take 30 seconds
-                assertFalse(withTimeout(10_000) { account.deleteOwnLists(ann) }) // it does not wait for the page
+                // it does not wait for the page
+                assertEquals(OwnLists.Waiting, withTimeout(10_000) { account.deleteOwnLists(ann) })
             }
             assertEquals(emptyList<PassStep>(), steps) // nothing is sent on a day that is over
             assertTrue(on.session.awaitPendingWrites())
 
             tomorrow()
             used(4_995)
-            assertFalse(account.deleteOwnLists(ann))
+            assertEquals(OwnLists.Waiting, account.deleteOwnLists(ann))
             assertEquals(7, entries(id))
 
             tomorrow()
             used(2_000)
             assertEquals(waiting(id), lists.finishDeletes()) // as it is not for an account
             val unflagged = newList(entries = 1, deleting = false)
-            assertTrue(account.deleteOwnLists(ann))
+            assertEquals(OwnLists.Gone, account.deleteOwnLists(ann))
             assertGone(id, unflagged)
+        }
+
+    /** The lists go in the order of their ids. */
+    @Test
+    fun anAccountDeletionWaitsAlsoWhenOnlyOneOfItsListsDoes() =
+        on.emulatorTest {
+            newProcess(SHORT)
+            val ann = on.signIn("Ann")
+            val (first, second) = List(2) { newList(entries = 7, deleting = false) }.sorted()
+            HeldDocument(entry(first, 0)).use { assertEquals(OwnLists.Waiting, account.deleteOwnLists(ann)) }
+            assertTrue(on.session.awaitPendingWrites())
+            // The page ended the day before the second list had its flag: another phone still shows that one.
+            assertEquals(listOf(true, null), listOf(first, second).map { on.read("lists/$it").getBoolean("deleting") })
+            assertEquals(7, entries(second))
+
+            tomorrow()
+            used(4_995)
+            assertEquals(OwnLists.Waiting, account.deleteOwnLists(ann))
+            assertGone(first)
+            assertEquals(true, on.read("lists/$second").getBoolean("deleting"))
+            assertEquals(2, entries(second))
+
+            tomorrow()
+            newProcess()
+            assertEquals(OwnLists.Gone, account.deleteOwnLists(ann))
+            assertGone(second)
+        }
+
+    /** The rules deny the flag of the list that fails: its `itemCount` is no number. */
+    @Test
+    fun anAccountDeletionWithAListThatFailedBesideOneThatWaitsHasFailed() =
+        on.emulatorTest {
+            val ann = on.signIn("Ann")
+            val (denied, waits) = List(2) { newList(entries = 1, deleting = false) }
+            FirebaseEmulator.loadAllowAllRules()
+            try {
+                on.session
+                    .firestore()
+                    .document("lists/$denied")
+                    .update("itemCount", "x")
+                    .await()
+            } finally {
+                FirebaseEmulator.restoreProjectRules()
+            }
+            used(5_000)
+            assertEquals(OwnLists.Left, account.deleteOwnLists(ann))
+            assertEquals(listOf(null, true), listOf(denied, waits).map { on.read("lists/$it").getBoolean("deleting") })
+            assertEquals(1, entries(waits))
         }
 
     /** The day is not over: a change of the phone is held, as on a slow link. */
@@ -232,7 +283,7 @@ class HistoryBudgetEmulatorTest {
             HeldDocument("lists/$id").use {
                 assertEquals(ListRename.Renamed, lists.rename(id, "Series"))
                 assertFalse(withTimeout(10_000) { account.anonymiseOwnItems(ann, home) })
-                assertFalse(withTimeout(10_000) { account.deleteOwnLists(ann) })
+                assertEquals(OwnLists.Left, withTimeout(10_000) { account.deleteOwnLists(ann) })
             }
             assertEquals(emptyList<PassStep>(), steps)
             assertFalse(on.session.historyBudget.over())
@@ -240,7 +291,7 @@ class HistoryBudgetEmulatorTest {
             assertEquals("Series", on.read("lists/$id").getString("name")) // the change was still sent
             newProcess()
             assertTrue(account.anonymiseOwnItems(ann, home))
-            assertTrue(account.deleteOwnLists(ann))
+            assertEquals(OwnLists.Gone, account.deleteOwnLists(ann))
             assertGone(id)
         }
 
