@@ -15,7 +15,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-414 SYNC-01 AUTH-03
+// trace: M2-414 SYNC-01.8 AUTH-03.3
 
 /**
  * M2-414 against the Auth and Firestore emulators (`ui` job): a pin or an archive writes only `users/{uid}`, whose
