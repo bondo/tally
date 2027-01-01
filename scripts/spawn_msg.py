@@ -650,9 +650,9 @@ class SavedContents:
 
 def content_refused(a: argparse.Namespace, dest: Path) -> bool:
     """Whether merge_ready.py's `general` content checks refuse a file of the PR (M2-415): such a file is owner-only whatever its path says. A file
-    they cannot read is refused (fail closed); a dir without files.json has no file to judge."""
+    they cannot read is refused (fail closed), and so is a --changed-path besides the task rows when the dir has no files.json to judge it by."""
     if not (dest / "files.json").is_file():
-        return False
+        return any(p != merge_ready.TASKS_TOML for p in a.changed_path or [])
     files = findings.read_json(dest, "files.json", need_list=True)
     pr = findings.read_json(dest, "pr.json")
     sha = field(pr, "head.sha", "pr.json", SHA_RE)

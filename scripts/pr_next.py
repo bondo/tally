@@ -140,7 +140,7 @@ def _owner_step(f: dict[str, Any]) -> str | None:
         return None
     if record is not None:  # for a .claude/ PR merge_ready.py refuses a record that is not the owner's
         return f"merge: python3 -I scripts/merge_ready.py --wait --approval {record} {f['number']} {f['head']} owner-batch"
-    if plain and refusals is None:
+    if plain and refusals is None:  # an owner-only path goes on: the approver, and merge_ready.py at a low-risk record, read the content themselves
         return _full("merge_ready.py's general content checks could not be run on the PR (refusals)")
     content = (refusals or {}).get("content")
     if content:  # a low-risk record runs these checks again at merge, so it cannot carry the PR
