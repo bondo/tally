@@ -48,7 +48,8 @@ enum class DeleteAccountCheck { Confirm, TransferFirst, NeedsConnection, Failed 
  * asked and nothing written (SYNC-03). An owner with other members transfers first (wireframe 38), with nothing
  * written unless another member made the caller owner during their leave (after the anonymise); the membership of one
  * who joins between the read and the Delete household is deleted with it, as in Delete household. M1-32.4: the marker
- * saved between the sign-in and the first write lets the next start go on ([resume]).
+ * saved between the sign-in and the first write lets the next start go on ([resume]), also day after day while the
+ * history of the own lists is too long for one ([DeleteAccountResult.NextDay], AUTH-04.5); the account goes last.
  */
 class DeleteAccount(
     private val connectivity: Connectivity,
@@ -196,19 +197,21 @@ class DeleteAccount(
 
         /** The own lists, `users/{uid}`, then the Auth user, then the sign-out steps 2-6; with no household left. */
         suspend fun gone(): DeleteAccountResult =
-            if (!write { deletion.deleteOwnLists(uid) } || !write { deletion.deleteUserDoc(uid) }) {
-                Failed
-            } else {
-                when (write { deletion.deleteAuthUser() }) {
-                    // Firebase signed out with the Auth user; SignedOutCleanup retries a failed clear (only the clear).
-                    DeletionAnswer.Done -> DeleteAccountResult.Deleted.also { signOut.discardingUnsentChanges(true) }
+            when (write { deletion.deleteOwnLists(uid) }) {
+                OwnLists.Gone -> if (write { deletion.deleteUserDoc(uid) }) authUserGone() else Failed
+                OwnLists.Waiting, OwnLists.Left -> Failed
+            }
 
-                    DeletionAnswer.RecentSignInRequired -> DeleteAccountResult.SignInAgain
+        private suspend fun authUserGone(): DeleteAccountResult =
+            when (write { deletion.deleteAuthUser() }) {
+                // Firebase signed out with the Auth user; SignedOutCleanup retries a failed clear (only the clear).
+                DeletionAnswer.Done -> DeleteAccountResult.Deleted.also { signOut.discardingUnsentChanges(true) }
 
-                    DeletionAnswer.NoConnection -> DeleteAccountResult.NeedsConnection
+                DeletionAnswer.RecentSignInRequired -> DeleteAccountResult.SignInAgain
 
-                    else -> Failed
-                }
+                DeletionAnswer.NoConnection -> DeleteAccountResult.NeedsConnection
+
+                else -> Failed
             }
 
         /** One step out of the household in [facts]: null to read again, or how the deletion ends. */

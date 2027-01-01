@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
 import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
 import dk.bjarkebjarke.tally.domain.account.DeletionPhone
+import dk.bjarkebjarke.tally.domain.account.OwnLists
 import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
@@ -48,6 +49,7 @@ private class Server :
     var facts: HouseholdFacts? = HouseholdFacts.NoHousehold
     var othersStay: Boolean? = false
     var authAnswer = DeletionAnswer.Done
+    var ownLists = OwnLists.Gone
 
     /** What happens while the Auth user is deleted (Firebase signs out then). */
     var duringAuthDelete = {}
@@ -103,7 +105,7 @@ private class Server :
         householdId: String,
     ) = true
 
-    override suspend fun deleteOwnLists(uid: String) = true
+    override suspend fun deleteOwnLists(uid: String) = ownLists
 
     override suspend fun deleteUserDoc(uid: String): Boolean {
         steps += "deleteUserDoc"

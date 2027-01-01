@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.account.FirestoreAccountLists
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorFixture
+import dk.bjarkebjarke.tally.domain.account.OwnLists
 import dk.bjarkebjarke.tally.domain.list.DeletedEntries
 import dk.bjarkebjarke.tally.domain.list.DeletedEntriesStore
 import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
@@ -36,6 +37,7 @@ import java.time.Instant
 // trace: M3-12.1.2 ITEM-06.10
 // trace: M3-12.1.2.1 ITEM-06.10
 // trace: M3-12.1.2.2 ITEM-06.10
+// trace: M3-13 AUTH-04.5
 
 /**
  * The daily budget of a list's history (M3.md H16) on the emulators (`ui` job) with the project's rules. What is left
@@ -199,24 +201,25 @@ class HistoryBudgetEmulatorTest {
             val ann = on.signIn("Ann")
             val id = newList(entries = 22, deleting = false)
             HeldDocument(entry(id, 0)).use {
-                assertFalse(account.deleteOwnLists(ann))
+                assertEquals(OwnLists.Waiting, account.deleteOwnLists(ann))
                 steps.clear()
                 newProcess() // in which a wait would take 30 seconds
-                assertFalse(withTimeout(10_000) { account.deleteOwnLists(ann) }) // it does not wait for the page
+                // it does not wait for the page
+                assertEquals(OwnLists.Waiting, withTimeout(10_000) { account.deleteOwnLists(ann) })
             }
             assertEquals(emptyList<PassStep>(), steps) // nothing is sent on a day that is over
             assertTrue(on.session.awaitPendingWrites())
 
             tomorrow()
             used(4_995)
-            assertFalse(account.deleteOwnLists(ann))
+            assertEquals(OwnLists.Waiting, account.deleteOwnLists(ann))
             assertEquals(7, entries(id))
 
             tomorrow()
             used(2_000)
             assertEquals(waiting(id), lists.finishDeletes()) // as it is not for an account
             val unflagged = newList(entries = 1, deleting = false)
-            assertTrue(account.deleteOwnLists(ann))
+            assertEquals(OwnLists.Gone, account.deleteOwnLists(ann))
             assertGone(id, unflagged)
         }
 
@@ -232,7 +235,7 @@ class HistoryBudgetEmulatorTest {
             HeldDocument("lists/$id").use {
                 assertEquals(ListRename.Renamed, lists.rename(id, "Series"))
                 assertFalse(withTimeout(10_000) { account.anonymiseOwnItems(ann, home) })
-                assertFalse(withTimeout(10_000) { account.deleteOwnLists(ann) })
+                assertEquals(OwnLists.Left, withTimeout(10_000) { account.deleteOwnLists(ann) })
             }
             assertEquals(emptyList<PassStep>(), steps)
             assertFalse(on.session.historyBudget.over())
@@ -240,7 +243,7 @@ class HistoryBudgetEmulatorTest {
             assertEquals("Series", on.read("lists/$id").getString("name")) // the change was still sent
             newProcess()
             assertTrue(account.anonymiseOwnItems(ann, home))
-            assertTrue(account.deleteOwnLists(ann))
+            assertEquals(OwnLists.Gone, account.deleteOwnLists(ann))
             assertGone(id)
         }
 

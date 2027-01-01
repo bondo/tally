@@ -31,8 +31,8 @@ interface AccountDeletion {
         householdId: String,
     ): Boolean
 
-    /** The delete of every list [uid] created, with all its items (M2-40); true once none is left. */
-    suspend fun deleteOwnLists(uid: String): Boolean
+    /** The delete of every list [uid] created, with all its items (M2-40) and its history (M3.md H11). */
+    suspend fun deleteOwnLists(uid: String): OwnLists
 
     /** Deletes `users/{uid}` once its `householdId` is null; true when gone already, false when it failed. */
     suspend fun deleteUserDoc(uid: String): Boolean
@@ -40,6 +40,12 @@ interface AccountDeletion {
     /** Deletes the signed-in Auth user, which signs it out on this phone too. */
     suspend fun deleteAuthUser(): DeletionAnswer
 }
+
+/**
+ * How [AccountDeletion.deleteOwnLists] left the lists, the worst of them last. [Gone]: none is left. [Waiting]: what is
+ * left waits only for a later day's budget for histories (M3.md H16). [Left]: one failed, so a run again is needed.
+ */
+enum class OwnLists { Gone, Waiting, Left }
 
 /**
  * What Firebase answered to a call of [AccountDeletion]; [RecentSignInRequired]: the last sign-in is not recent.
@@ -70,12 +76,14 @@ sealed interface RecentSignIn {
 /**
  * How a deletion ended. [Reauthentication] ends it before the first write, with nothing written: [WrongPassword],
  * [WrongAccount] (another Google account), [Cancelled] (the picker closed), [TooManyAttempts], [NeedsConnection] and
- * [Failed] (anything else). [DeleteAccount] adds its own: [Deleted] (the account is gone, which signs Firebase out;
- * the sign-out steps or SignedOutCleanup clear the phone's data), [TransferFirst] (the caller owns a household with
- * other members), [SignInAgain] (Firebase wants a recent sign-in for the Auth user's delete), and [NeedsConnection] or
- * [Failed] later in the run. [SecondFactorNeeded] ends it before the first write like the other re-auth results: the
- * password or the Google account was right and the account has two-step verification, so the code step follows
- * (AUTH-04.4, AUTH-09.3). A run that ends in any but [Deleted] can be run again, and it goes on from where it stopped.
+ * [Failed] (anything else). [DeleteAccount] adds its own: [Deleted] (the account is gone, which signs Firebase out; the
+ * sign-out steps or SignedOutCleanup clear the phone's data), [TransferFirst] (the caller owns a household with other
+ * members), [SignInAgain] (Firebase wants a recent sign-in for the Auth user's delete), [NextDay] (the history of the
+ * own lists takes more than a day; nothing failed, and a start on a later day goes on, AUTH-04.5), and
+ * [NeedsConnection] or [Failed] later in the run. [SecondFactorNeeded] ends it before the first write like the other
+ * re-auth results: the password or the Google account was right and the account has two-step verification, so the code
+ * step follows (AUTH-04.4, AUTH-09.3). A run that ends in any but [Deleted] can be run again, and it goes on from where
+ * it stopped.
  */
 enum class DeleteAccountResult {
     Deleted,
@@ -84,6 +92,7 @@ enum class DeleteAccountResult {
     WrongAccount,
     Cancelled,
     SignInAgain,
+    NextDay,
     TooManyAttempts,
     NeedsConnection,
     SecondFactorNeeded,
