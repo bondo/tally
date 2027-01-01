@@ -1566,7 +1566,7 @@ class ApproverContentProfileTest(Base):
         xml = {"filename": self.XML, "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+b\n"}
         self.assertEqual(self.profile([self.TASKS, xml]), "approver")
 
-    # trace: M2-415 (nit R2-01 of #1957)
+    # trace: M2-415
     def test_kotest_config_and_a_res_xml_alias_need_the_opus_approver(self):
         kt = {"filename": self.KOTLIN, "status": "added", "patch": "@@ -0,0 +1 @@\n+object C : AbstractProjectConfig()\n"}
         self.assertEqual(self.profile([self.TASKS, kt]), "approver")
