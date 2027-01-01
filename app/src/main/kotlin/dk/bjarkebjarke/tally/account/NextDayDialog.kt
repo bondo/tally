@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -39,7 +40,7 @@ internal fun NextDayDialog() {
         onDismissRequest = {},
         modifier = Modifier.testTag(DELETE_ACCOUNT_NEXT_DAY_TAG),
         icon = { Icon(painterResource(R.drawable.ic_delete_forever), null) },
-        title = { Text(stringResource(R.string.delete_account_next_day_title)) },
+        title = { Text(stringResource(R.string.delete_account_next_day_title), textAlign = TextAlign.Center) },
         text = { DialogText { Text(stringResource(R.string.delete_account_next_day_body)) } },
         confirmButton = {
             TextButton({ activity?.finish() }) { Text(stringResource(R.string.delete_account_close_app)) }
