@@ -66,6 +66,8 @@ class WaitingSignTest {
         show()
         change { banner = BannerState.Waiting }
         sign().assert(SAID_POLITELY)
+        sign().performClick() // composes the sign again, after the wait is marked as said
+        sign().assert(SAID_POLITELY)
     }
 
     @Test

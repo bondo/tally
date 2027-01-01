@@ -35,7 +35,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 
-// trace: M2-412.3 M2-412.3.1 SYNC-01.8
+// trace: M2-412.3 SYNC-01.8
 
 private const val LONG_NAME = "Julepynt og mobiler fra loftet"
 
