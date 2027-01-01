@@ -328,7 +328,7 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
     },
     "history.start": {},
     "history.log": STARTED,
-    "history.close.account": { ...STARTED, [P.log]: { uid: ALICE, since: T0 } },
+    "history.close.account": LOGGED,
     "history.add": NO_ITEM_LOGGED,
     "history.restore": { ...NO_ITEM_LOGGED, [P.entry]: REMOVAL },
     "history.edit": { ...LOGGED, ...REISSUED },
@@ -447,7 +447,7 @@ export const FORMS: Form[] = [
         groups: [
             ...["list.rename", "list.share", "list.stopSharing", "list.unshare"],
             ...["list.flagDeleting", "item.undo", ...ORDERS, "list.share.history"],
-            ...[...HISTORY_GONE, ...H_START],
+            ...[...HISTORY_GONE, ...H_START, CLOSE],
         ],
         world: { [P.list]: { kind: "PLAIN" } },
     },
@@ -658,27 +658,22 @@ export const FORMS: Form[] = [
         as: BOB,
         world: { [P.item]: { createdBy: BOB, updatedBy: BOB } },
     },
-    // An account deletion closes the person's own logs on other people's lists (M3.md H9), also one from before the share
-    // and on a list that is being deleted, where a member leaves that to the creator (H11).
+    // An account deletion closes the person's own logs on other people's lists (M3.md H9), also one from before the share,
+    // on a list that is being deleted, where a member leaves that to the creator (H11), and after a stop sharing.
     {
-        name: "by a member, not the creator",
+        name: "in a log from before the share",
         groups: [CLOSE],
-        as: BOB,
-        world: { [P.log]: { uid: BOB } },
-    },
-    {
-        name: "by a member, in a log from before the share",
-        groups: [CLOSE],
-        as: BOB,
-        world: {
-            [P.list]: { historyFrom: new Date(1), historyPrivate: true },
-            [P.log]: { uid: BOB },
-        },
+        world: { [P.list]: { historyFrom: new Date(1), historyPrivate: true } },
     },
     {
         name: "on a list that is being deleted",
         groups: [CLOSE],
         world: { [P.list]: { deleting: true } },
+    },
+    {
+        name: "on a list no longer shared",
+        groups: [CLOSE],
+        world: { [P.list]: { sharedWith: null } },
     },
     {
         name: "of an item the list's creator added",

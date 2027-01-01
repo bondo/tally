@@ -1085,7 +1085,7 @@
       "id": "history.close.account",
       "method": "update",
       "path": "lists/{listId}/history/{logId}",
-      "actor": "self",
+      "actor": "member",
       "batch": null,
       "fields": { "uid": "null", "until": "serverTimestamp" }
     }
