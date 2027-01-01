@@ -324,9 +324,9 @@ decided (OQ-18, 2026-11-18) that those items stay and the person's name is remov
 kept by the owner as the working design (#15 comment 7000527780: own uid → `null`, nothing else) and confirmed in
 M2 planning (M2 plan L6; the gap below is closed by the former-member half, M2-13): per list a query on `createdBy == uid` and one on `updatedBy == uid`, in pages,
 using the anonymise rule (Items row of the writes table above; M2-12 writes the rule, M2-40 the calls, M2-24 wires them in with the unsharing steps).
-From M3-13 on the app then closes the user's history log in each of those lists, after its items and also before the leave (one write a list, no entry is copied or deleted); the entries in their own lists go with the lists, which can take days (section 3.3, H16), and the account goes last.
+From M3-13 on the app then closes the user's history log in each of those lists, after its items and also before the leave (one write a list, no entry is copied or deleted); the entries in their own lists go with the lists, which can take days (section 3.3, H16): the deletion then ends with a dialog that closes the app (AUTH-04.5), each start goes on, and the account goes last.
 A list flagged `deleting` is not anonymised (item updates are denied there): the app runs the same finish step at once (Delete
-list row), which removes those items (M2-40, emulator test). With under 1 MiB free on the phone the steps on lists stop
+list row), which removes those items (M2-40, emulator test), and then closes the user's own logs that are left; its history is for whoever still sees the list, so it does not hold the deletion up (M3-13). With under 1 MiB free on the phone the steps on lists stop
 before their next read or write and the deletion fails, to be tried again (M2-372.4). Then the
 member leaves, and the app deletes the lists the user created (items first, which also removes what others added to
 them), `users/{uid}` and the Auth user. A last member's household cleanup (all pages) and the clear of their
@@ -437,7 +437,7 @@ after each step: the M1 milestone doc, R8 (MO-O17 to MO-O20, before App Check en
     Ticks cannot conflict, as a second tick is denied.
   * *Never someone else's change (H4).* Undo and Redo leave a field alone that someone else has written since, per field, and an add or a removal counts as the whole item. One tap passes over all changes with nothing left to take back, takes back the first one that can be, and says so in one message (8087500540). Offline, when the phone cannot tell, the step stays and a message says that it needs a connection.
   * *Leaving and coming back (H9).* First every item loses the person's uid, confirmed by the server, then one write closes their log. A change of mine that arrives for a log that is closed, or does not count any more, is refused with its item change; the app sends both once more, into a new log, an Undo or Redo as a plain entry. After a return, or a new share by the list's creator, a member's Undo starts anew; the creator's own goes on, also over a share (H10).
-  * *Older versions (H13)* go on writing items without entries; Undo then treats the item as changed by someone else. They cannot share or delete a list with a history. So first comes a build that can (M3-12, M3-12.1.3, M3-12.1.2, M3-13), then the owner raises `minVersionCode` to it (M3-O6), and only then a build that writes one (M3-15.1). `schemaVersion` stays 1.
+  * *Older versions (H13)* go on writing items without entries; Undo then treats the item as changed by someone else. They cannot share or delete a list with a history. So first comes a build that can (M3-12, M3-12.1.3, M3-12.1.2, M3-13, M3-13.1), then the owner raises `minVersionCode` to it (M3-O6), and only then a build that writes one (M3-15.1). `schemaVersion` stays 1.
   * *The log of changes (H17 to H22)* only reads: my log and the others' merged by `at`, 20 changes a page. The creator's changes always have a name, a current member's only from their `joinedAt` and `historyFrom` on; every other change stays without a name.
 * Timestamps use `serverTimestamp()`. They are read with
   `ServerTimestampBehavior.ESTIMATE` so pending local writes still sort correctly.
@@ -503,7 +503,7 @@ Rules of thumb:
   | History, a look into the others' logs (M3-16) | after my edit or removal, and before an Undo of an item written again since: per other log 4 rules reads (the creator 2) + the entries of that window (at least 1) |
   | Log of changes, per page (M3-24.4.1) | per 10 entries of another's log 10 + 4 rules reads (the creator 2); my own are loaded for the first page, later 10 + 1 |
   | History when the list is deleted (M3-12.1.3) | the log documents (at least 1) + 1 rules read, a member 3; per log its entries (1 more when its last page is full) and per page, 10 entries of the creator, 5 of a member, 2 rules reads for the query + 1 for the batch, a member 4 + 3; a member 2 more for `historyCleared`. When a member had to leave a part, each member's start reads the list and its logs again (about 10 + 6 a log) until the creator's app has finished |
-  | Taking a name out (M3-13) | per person who goes and list 1 write and at most 4 rules reads, however long the log is; at an account deletion 1 read more a list to find the log |
+  | Taking a name out (M3-13, M3-13.1) | per person who goes and list 1 write and at most 4 rules reads, however long the log is; at an account deletion no rules reads, and 1 read more a list to find the log |
 
   Example: 3 own lists, one of them shared, and 2 shared by others: an overview open is 3 + (2 + 1) + 2 = 8. A 300-item own list is 302 per open, so the day above, without a household
   (10 users, 10 list opens, 10 overview opens) is 10 × (10 × 302 + 10 × 3) = 30,500 reads. An emulator test
