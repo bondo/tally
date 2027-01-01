@@ -41,19 +41,21 @@ internal suspend fun FirebaseAuth.stillSignedInAfter(reload: suspend (FirebaseUs
 /**
  * Whether the users doc holds a name. With no doc, [stillSignedIn] asks about the account before the answer, and once
  * more [askAgainMs] later unless the doc changes first. A phone the ask signed out gets no answer from it: the signed
- * out user's null follows. A null doc (signed out, a failed listener) asks nothing.
+ * out user's null follows. A null doc (signed out, a failed listener) asks nothing. The same doc told of again, as for
+ * a change of the snapshot's metadata alone (M2-414), asks nothing more.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun Flow<UsersDocName?>.nameSaved(
     askAgainMs: Long,
     stillSignedIn: suspend () -> Boolean,
 ): Flow<Boolean> =
-    transformLatest { doc ->
-        if (doc == null || doc.exists) {
-            emit(doc?.named == true)
-        } else if (stillSignedIn()) {
-            emit(false)
-            delay(askAgainMs)
-            stillSignedIn()
-        }
-    }.distinctUntilChanged()
+    distinctUntilChanged()
+        .transformLatest { doc ->
+            if (doc == null || doc.exists) {
+                emit(doc?.named == true)
+            } else if (stillSignedIn()) {
+                emit(false)
+                delay(askAgainMs)
+                stillSignedIn()
+            }
+        }.distinctUntilChanged()

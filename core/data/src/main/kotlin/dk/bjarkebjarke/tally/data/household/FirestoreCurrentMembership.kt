@@ -3,10 +3,11 @@ package dk.bjarkebjarke.tally.data.household
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.MetadataChanges
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.leftWithRoom
 import dk.bjarkebjarke.tally.data.session.notListening
-import dk.bjarkebjarke.tally.data.session.snapshots
+import dk.bjarkebjarke.tally.data.session.reportedSnapshots
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import kotlinx.coroutines.CancellationException
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.job
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * [CurrentMembership] over Firestore (M1-19.3): a snapshot listener on `users/{uid}` of the user Firebase Auth has
@@ -50,6 +52,9 @@ class FirestoreCurrentMembership(
             .distinctUntilChanged()
 }
 
+/** Tells the users doc's registrations apart in [FirestoreSession.unsent]: one that ends leaves the others' reports. */
+private val usersDocListeners = AtomicLong()
+
 /**
  * `users/{uid}` of the user [auth] has signed in, on [session]'s instance, as [read] makes it (also a doc that does not
  * exist): another user's sign-in follows that user's doc; null while signed out and once the listener fails (a sign-out
@@ -57,6 +62,9 @@ class FirestoreCurrentMembership(
  * the server (M1-39.5). Shared by [FirestoreCurrentMembership], [dk.bjarkebjarke.tally.data.account.FirestoreNameState]
  * (M1-39.1), the saved name of [dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository] (M1-39.4)
  * and the list ids of [dk.bjarkebjarke.tally.data.list.MyListMarks] (M2-197.1.2, M2-199.1).
+ *
+ * Each listener reports whether the doc has a write not yet sent, as the list and item listeners do (M2-414): a pin or
+ * an archive writes nothing else, and any other queued write of the doc (the saved name) counts the same.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun <T : Any> usersDoc(
@@ -69,9 +77,10 @@ internal fun <T : Any> usersDoc(
             flowOf(null)
         } else {
             reregisteredUntilFirst(REREGISTER_MS, ::notListening) {
-                snapshots {
+                val key = "users/$uid#${usersDocListeners.incrementAndGet()}"
+                session.reportedSnapshots<DocumentSnapshot>(key, { it.metadata }) {
                     val own = session.firestore().document("users/$uid")
-                    own.addSnapshotListener(it).leftWithRoom(session)
+                    own.addSnapshotListener(MetadataChanges.INCLUDE, it).leftWithRoom(session)
                 }
             }.settleCachedAbsence({ !it.exists() && it.metadata.isFromCache }, OFFLINE_FIRST_START_MS)
                 .map<DocumentSnapshot, T?> { read(uid, it) }

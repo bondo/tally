@@ -139,7 +139,7 @@ class FirestoreSession(
         }
     }
 
-    /** What the list and item listeners saw (M2.md L19): each reports its snapshot's `hasPendingWrites` here. */
+    /** What the list, item and users doc listeners saw (M2.md L19): each snapshot's `hasPendingWrites`. */
     internal val unsent = UnsentChanges()
 
     /** The open list's server listeners, also those left before an answer (M2-176.1); [clear] forgets them. */
