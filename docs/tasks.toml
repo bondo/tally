@@ -3446,12 +3446,12 @@ notes = "area:sync-merge. H16. Split from M3-13.3 for size. Written already, wit
 id = "M3-13.4"
 title = "Data: the write shape that closes another person's log, with its compat fixture"
 milestone = "M3"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M3-13.2"]
-notes = "area:sync-merge. H9, H13; docs/TESTING.md section 10. Split from M3-13.1 for size, as M3-13.2 was from M3-13: about 1,250 lines, of them 1,100 the generated fixture, so it needs the big-pr label (the orchestrator adds it). HistoryPayloads.closed as the open list sends it for someone else, a shape of its own as item.anonymise.former is, with the actor member: the log of a person who is no member any more, in the next free compat fixture (the older ones unchanged), with its scenario, its forms (by the creator on a list that is not shared; by the creator and by a member where the writer left; on a PLAIN list, one with a countedItem and one in My order) and a narrowed rule for each that fails its form alone. Denied to a member while the writer still is one, and for the creator's log: the rules tests of M3-09 have both. Nothing calls it yet: M3-13.1 does. Its tests are tagged with this id alone. ITEM-06.12"
+notes = "area:sync-merge. H9, H13; docs/TESTING.md section 10. Split from M3-13.1 for size, as M3-13.2 was from M3-13: about 1,250 lines, of them 1,100 the generated fixture, so it has the big-pr label. HistoryPayloads.closed as the open list sends it for someone else, history.close.former, a shape of its own as item.anonymise.former is, with the actor member: the log of a person who is no member any more, in compat-11 (the older ones unchanged), with its scenario, its forms (by the creator on a list that is not shared; by the creator and by a member where the writer left; in a log from before the share; on a PLAIN list, one with a countedItem and one in My order) and a narrowed rule for each that fails its form alone. The close of one's own log (M3-13.2) gets its form on a list with a countedItem here too. Denied to a member while the writer still is one, and for the creator's log: the rules tests of M3-09 have both. Nothing calls it yet: M3-13.1 does. Its tests are tagged with this id alone. ITEM-06.12"
 
 [[task]]
 id = "M3-14"
