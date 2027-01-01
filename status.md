@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 658/693 (94%) | 35 |
+| M2 | Inventory lists | 659/693 (95%) | 34 |
 | M3 | Undo, redo and a log of changes | 100/122 (81%) | 22 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 658/693 done (94%), 35 open.
+**Progress:** 659/693 done (95%), 34 open.
 
 ### Tasks
 
@@ -933,7 +933,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-412.1 | UI&#58; the Offline bar lies over the bottom of the open list, and no row moves | done | M2-412, M2-O11 | implementer |  |
 | M2-412.2 | UI&#58; the Offline bar lies over the bottom of the log of changes | done | M2-412.1, M2-412.5 | implementer |  |
 | M2-412.2.1 | UI&#58; the Offline bar lies over the bottom of Lists and Archived lists | done | M2-412.2 | implementer |  |
-| M2-412.3 | UI&#58; the waiting icon in the top bar, in place of the bar while online | ready | M2-412.2, M2-412.2.1, M2-411 | implementer |  |
+| M2-412.3 | UI&#58; the waiting icon in the top bar, in place of the bar while online | in progress | M2-412.2, M2-412.2.1, M2-411 | implementer | [#1969](https://github.com/bondo/tally/issues/1969) |
 | M2-412.4 | The waiting icon and the Offline bar are approved and built&#58; their proposed marks go (docs) | blocked | M2-412.3, M2-412.5 | implementer |  |
 | M2-412.5 | UI&#58; on the open list, a row that is focused or dragged is not left under the Offline bar | done | M2-412.1 | implementer |  |
 | M2-403 | UI&#58; a tap anywhere at the end of a row opens the menu of the move handle | done | M2-270.9.2 | implementer |  |
@@ -1004,7 +1004,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-224.4 | Tooling&#58; run_parallel.py acts on a cancel at once, also when the signal lands just before it start… | done | M2-224.1 | implementer |  |
 | M2-304 | Lists rows&#58; no dot left at the end of a wrapped line at 200 % font (#769) | done | none | implementer | [#1598](https://github.com/bondo/tally/issues/1598) |
 | M2-404 | Flaky test&#58; a time that is not the request time is never the request time (rules tests) | done | none | implementer |  |
-| M2-415 | Tooling&#58; the spawn messages and the next-step line name the right finished task and approver | ready | none | implementer |  |
+| M2-415 | Tooling&#58; the spawn messages and the next-step line name the right finished task and approver | in progress | none | implementer | [#1968](https://github.com/bondo/tally/issues/1968) |
 | M2-405 | Flaky test&#58; a share stalled at its transaction's read ends once the phone is connected again | done | M2-335 | implementer |  |
 | M2-405.1 | Data&#58; an instance ended while a transaction reads keeps one of the library's five transaction thre… | ready | M2-405 | implementer |  |
 | M2-385 | Data&#58; a former member's account id keeps being taken off the items after the list is left | done | none | implementer |  |
@@ -1096,7 +1096,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-127.5 | Dependency bump left out of M2-127&#58; Hilt 2.61 | done | none | implementer |  |
 | M2-127.6 | Weekly grouped dependency bumps (Dependabot #1869 to #1877) | done | none | implementer |  |
 | M2-127.7 | Dependency bump left out of M2-127.6&#58; fast-check 5.0.1 | ready | none | implementer |  |
-| M2-127.8 | Dependency bump left out of M2-127.6&#58; mypy 2.5.0 | ready | none | implementer |  |
+| M2-127.8 | Dependency bump left out of M2-127.6&#58; mypy 2.5.0 | done | none | implementer |  |
 | M2-127.9 | Dependency bump left out of M2-127.6&#58; firebase-tools 16.0.1 | blocked | M2-O9 | implementer |  |
 | M2-107 | Diagnostics&#58; a timed-out step wait names the wait and the screen it saw (#1141) | done | none | implementer |  |
 | M2-107.1 | Fix the cause of the flaky StopSharingTest sign-in timeout (#1141) from the next occurrence's scr… | done | M2-107 | implementer |  |
@@ -1220,22 +1220,21 @@ flowchart LR
     n16["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
     n17["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n18["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n19["M2-412.3 UI: the waiting icon in the top bar, i… (ready)"]:::ready
+    n19["M2-412.3 UI: the waiting icon in the top bar, i… (in progress)"]:::progress
     n20["M2-412.4 The waiting icon and the Offline bar a… (blocked)"]:::blocked
     n21["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n22["M2-414 The waiting bar also counts a pin or a… (ready)"]:::ready
-    n23["M2-415 Tooling: the spawn messages and the n… (ready)"]:::ready
+    n23["M2-415 Tooling: the spawn messages and the n… (in progress)"]:::progress
     n24["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
     n25["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
     n26["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n27["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n28["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n29["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n30["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n31["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n32["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
-    n33["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n34["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n29["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
+    n30["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n31["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
+    n32["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n33["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1266,15 +1265,14 @@ flowchart LR
     n29 --> n6
     n30 --> n6
     n31 --> n6
-    n32 --> n6
     n15 --> n16
     n16 --> n17
     n14 --> n18
     n19 --> n20
     n26 --> n27
     n17 --> n27
-    n34 --> n30
-    n31 --> n32
+    n33 --> n29
+    n30 --> n31
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1846,7 +1844,7 @@ flowchart LR
 |---|---|---|
 | Class A | 188 | 39 |
 | Class B | 158 | 17 |
-| Class C | 117 | 154 |
+| Class C | 117 | 155 |
 
 Apart, in no slice: 474 done rows without a class, 25 docs-only rows.
 
@@ -1881,7 +1879,7 @@ Apart, in no slice: 474 done rows without a class, 25 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +24
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +23
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
