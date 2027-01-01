@@ -383,8 +383,10 @@ class OfflineBarOverListsTest {
         val sign = sign().fetchSemanticsNode()
         val text = compose.onNodeWithText(string(R.string.offline_banner_waiting)).fetchSemanticsNode()
         (text.positionOnScreen.y >= sign.positionOnScreen.y + sign.size.height).shouldBeTrue()
-        (text.positionOnScreen.x >= 0f).shouldBeTrue()
+        // the text's own padding and a margin on each side of the screen
+        val edge = with(compose.density) { (Spacing.s * 2).toPx() }
+        (text.positionOnScreen.x >= edge).shouldBeTrue()
         val screen = compose.activity.resources.displayMetrics.widthPixels
-        (text.positionOnScreen.x + text.size.width <= screen).shouldBeTrue()
+        (text.positionOnScreen.x + text.size.width <= screen - edge).shouldBeTrue()
     }
 }
