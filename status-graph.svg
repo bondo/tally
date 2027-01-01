@@ -30,7 +30,7 @@
 <path d="M337 579 H341 V594 H666 V676 H678" class="edge s4" data-from="M2-382.9" data-to="M2-FU" marker-end="url(#ah4)"/>
 <path d="M656 331 H661 V666 H678" class="edge s2" data-from="M2-39" data-to="M2-FU" marker-end="url(#ah2)"/>
 <path d="M178 793 H182 V776 H664 V690 H678" class="edge s2" data-from="M2-405.1" data-to="M2-FU" marker-end="url(#ah2)"/>
-<path d="M178 640 H192" class="edge s4" data-from="M2-412.2" data-to="M2-412.3" marker-end="url(#ah4)"/>
+<path d="M178 640 H192" class="edge s4" data-from="M2-412.2.1" data-to="M2-412.3" marker-end="url(#ah4)"/>
 <path d="M337 640 H352" class="edge s5" data-from="M2-412.3" data-to="M2-412.4" marker-end="url(#ah5)"/>
 <path d="M497 641 H502 V656 H667 V678 H678" class="edge s3" data-from="M2-412.4" data-to="M2-FU" marker-end="url(#ah3)"/>
 <path d="M178 729 H182 V712 H662 V686 H678" class="edge s3" data-from="M2-414" data-to="M2-FU" marker-end="url(#ah3)"/>
@@ -102,7 +102,7 @@
 <path d="M1938 1403 H1942 V1442 H1951" class="edge s1 crit" data-from="M4-16" data-to="M4-18" marker-end="url(#ac1)"/>
 <path d="M2096 1447 H2101 V1408 H2110" class="edge s2 crit" data-from="M4-18" data-to="M4-FU" marker-end="url(#ac2)"/>
 <text x="34" y="140" class="fg h">M1 Accounts and households: 353/355 done, 2 open</text>
-<text x="34" y="242" class="fg h">M2 Inventory lists: 656/692 done, 36 open</text>
+<text x="34" y="242" class="fg h">M2 Inventory lists: 657/693 done, 36 open</text>
 <text x="34" y="1060" class="fg h">M3 Undo, redo and a log of changes: 97/122 done, 25 open</text>
 <text x="34" y="1340" class="fg h">M4 Packing lists and trips: 7/29 done, 22 open</text>
 <text x="34" y="1522" class="fg h">M6 Release: 83/87 done, 4 open</text>
@@ -128,7 +128,7 @@
 <g data-id="M2-382.8.2" data-state="blocked"><title>M2-382.8.2: Lint: convert the strings that StringShouldBeRawString reports (blocked)</title><rect x="193" y="598" width="144" height="24" rx="4" class="nd-blocked"/><rect x="199" y="606" width="8" height="8" class="warn mk-blocked"/><text x="213" y="615" class="fg n">M2-382.8.2</text></g>
 <g data-id="M2-382.8.3" data-state="blocked"><title>M2-382.8.3: Build: detekt alpha.7, which ends its Gradle 10 deprecation (blocked)</title><rect x="353" y="598" width="144" height="24" rx="4" class="nd-blocked"/><rect x="359" y="606" width="8" height="8" class="warn mk-blocked"/><text x="373" y="615" class="fg n">M2-382.8.3</text></g>
 <g data-id="M2-382.9" data-state="blocked"><title>M2-382.9: Build: Kover's Configuration.setVisible deprecation (Gradle 11) (blocked)</title><rect x="193" y="566" width="144" height="24" rx="4" class="nd-blocked"/><rect x="199" y="574" width="8" height="8" class="warn mk-blocked"/><text x="213" y="583" class="fg n">M2-382.9</text></g>
-<g data-id="M2-412.2" data-state="review"><title>M2-412.2: UI: the Offline bar lies over the bottom of Lists, Archived lists and the log of changes (in progress)</title><rect x="34" y="628" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,644 49,644 44,635" class="info mk-progress"/><text x="54" y="645" class="fg n">M2-412.2</text></g>
+<g data-id="M2-412.2.1" data-state="ready"><title>M2-412.2.1: UI: the Offline bar lies over the bottom of Lists and Archived lists (ready)</title><rect x="34" y="628" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="640" r="4.5" class="ok mk-ready"/><text x="54" y="645" class="fg n">M2-412.2.1</text></g>
 <g data-id="M2-412.3" data-state="blocked"><title>M2-412.3: UI: the waiting icon in the top bar, in place of the bar while online (blocked)</title><rect x="193" y="628" width="144" height="24" rx="4" class="nd-blocked"/><rect x="199" y="636" width="8" height="8" class="warn mk-blocked"/><text x="213" y="645" class="fg n">M2-412.3</text></g>
 <g data-id="M2-412.4" data-state="blocked"><title>M2-412.4: The waiting icon and the Offline bar are approved and built: their proposed marks go (docs) (blocked)</title><rect x="353" y="628" width="144" height="24" rx="4" class="nd-blocked"/><rect x="359" y="636" width="8" height="8" class="warn mk-blocked"/><text x="373" y="645" class="fg n">M2-412.4</text></g>
 <g data-id="M2-303.1.3.1" data-state="ready"><title>M2-303.1.3.1: docs/tasks.toml: the rest of the finished rows move to docs/tasks-done/ (data only) (ready)</title><rect x="34" y="660" width="144" height="44" rx="4" class="nd-ready"/><circle cx="44" cy="682" r="4.5" class="ok mk-ready"/><text x="54" y="687" class="fg n">M2-303.1.3…</text></g>
@@ -167,7 +167,7 @@
 <g data-id="M3-24.5.9" data-state="ready"><title>M3-24.5.9: UI: remove the draft marks of the log of changes and render its pictures again (docs) (ready)</title><rect x="34" y="1214" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1226" r="4.5" class="ok mk-ready"/><text x="54" y="1231" class="fg n">M3-24.5.9</text></g>
 <g data-id="M3-24.7" data-state="blocked"><title>M3-24.7: UI: open the log of changes from a list, with a test on two phones (blocked)</title><rect x="1155" y="1144" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1161" y="1152" width="8" height="8" class="warn mk-blocked"/><text x="1175" y="1161" class="fg n">M3-24.7</text></g>
 <g data-id="M3-FU" data-state="blocked"><title>M3-FU: Follow-up burn-down for M3 (blocked)</title><rect x="1635" y="1214" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1641" y="1222" width="8" height="8" class="warn mk-blocked"/><text x="1655" y="1231" class="fg n">M3-FU</text></g>
-<g data-id="M3-25.1" data-state="ready"><title>M3-25.1: Rules: a move in the stored history (ready)</title><rect x="34" y="1250" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1262" r="4.5" class="ok mk-ready"/><text x="54" y="1267" class="fg n">M3-25.1</text></g>
+<g data-id="M3-25.1" data-state="review"><title>M3-25.1: Rules: a move in the stored history (in progress)</title><rect x="34" y="1250" width="144" height="24" rx="4" class="nd-review"/><polygon points="39,1266 49,1266 44,1257" class="info mk-progress"/><text x="54" y="1267" class="fg n">M3-25.1</text></g>
 <g data-id="M3-25.2" data-state="blocked"><title>M3-25.2: Data: Undo takes back moves from the stored history (blocked)</title><rect x="996" y="1184" width="144" height="24" rx="4" class="nd-blocked"/><rect x="1002" y="1192" width="8" height="8" class="warn mk-blocked"/><text x="1016" y="1201" class="fg n">M3-25.2</text></g>
 <g data-id="M3-29.1" data-state="ready"><title>M3-29.1: Domain: what an Undo of mine showed as someone else's is not taken for my own undone value (ready)</title><rect x="34" y="1282" width="144" height="24" rx="4" class="nd-ready"/><circle cx="44" cy="1294" r="4.5" class="ok mk-ready"/><text x="54" y="1299" class="fg n">M3-29.1</text></g>
 <g data-id="M4-02" data-state="blocked"><title>M4-02: Start gate: M3 is done and the review of the M4 plan is clean (blocked)</title><rect x="34" y="1354" width="144" height="24" rx="4" class="nd-blocked"/><rect x="40" y="1362" width="8" height="8" class="warn mk-blocked"/><text x="54" y="1371" class="fg n">M4-02</text></g>
@@ -228,5 +228,5 @@
 <text x="24" y="1966" class="muted s">Colours are the Okabe-Ito colour-blind-safe palette; tasks far apart may share one.</text>
 <text x="24" y="1986" class="muted s">Arrows point from dependency to dependent. Transitive arrows (A to C when A to B to C exists) are not drawn:</text>
 <text x="24" y="2006" class="muted s">55 transitive arrows hidden.</text>
-<text x="24" y="2026" class="muted s">Also not drawn: 1053 dependencies on done or dropped tasks, 2 on whole milestones.</text>
+<text x="24" y="2026" class="muted s">Also not drawn: 1054 dependencies on done or dropped tasks, 2 on whole milestones.</text>
 </svg>

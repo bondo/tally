@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 656/692 (94%) | 36 |
+| M2 | Inventory lists | 657/693 (94%) | 36 |
 | M3 | Undo, redo and a log of changes | 97/122 (79%) | 25 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 656/692 done (94%), 36 open.
+**Progress:** 657/693 done (94%), 36 open.
 
 ### Tasks
 
@@ -931,8 +931,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-382.9 | Build&#58; Kover's Configuration.setVisible deprecation (Gradle 11) | blocked | M2-382.8 | implementer |  |
 | M2-412 | Design&#58; a small sign that changes wait to be sent, and an Offline bar that does not move the ro… | done | none | implementer | [#1943](https://github.com/bondo/tally/issues/1943) |
 | M2-412.1 | UI&#58; the Offline bar lies over the bottom of the open list, and no row moves | done | M2-412, M2-O11 | implementer |  |
-| M2-412.2 | UI&#58; the Offline bar lies over the bottom of Lists, Archived lists and the log of changes | in progress | M2-412.1, M2-412.5 | implementer | [#1963](https://github.com/bondo/tally/issues/1963) |
-| M2-412.3 | UI&#58; the waiting icon in the top bar, in place of the bar while online | blocked | M2-412.2, M2-411 | implementer |  |
+| M2-412.2 | UI&#58; the Offline bar lies over the bottom of the log of changes | done | M2-412.1, M2-412.5 | implementer |  |
+| M2-412.2.1 | UI&#58; the Offline bar lies over the bottom of Lists and Archived lists | ready | M2-412.2 | implementer |  |
+| M2-412.3 | UI&#58; the waiting icon in the top bar, in place of the bar while online | blocked | M2-412.2, M2-412.2.1, M2-411 | implementer |  |
 | M2-412.4 | The waiting icon and the Offline bar are approved and built&#58; their proposed marks go (docs) | blocked | M2-412.3, M2-412.5 | implementer |  |
 | M2-412.5 | UI&#58; on the open list, a row that is focused or dragged is not left under the Offline bar | done | M2-412.1 | implementer |  |
 | M2-403 | UI&#58; a tap anywhere at the end of a row opens the menu of the move handle | done | M2-270.9.2 | implementer |  |
@@ -1219,7 +1220,7 @@ flowchart LR
     n16["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
     n17["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n18["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n19["M2-412.2 UI: the Offline bar lies over the botto… (in progress)"]:::progress
+    n19["M2-412.2.1 UI: the Offline bar lies over the botto… (ready)"]:::ready
     n20["M2-412.3 UI: the waiting icon in the top bar, i… (blocked)"]:::blocked
     n21["M2-412.4 The waiting icon and the Offline bar a… (blocked)"]:::blocked
     n22["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
@@ -1413,7 +1414,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-25.4 | Data&#58; Undo and Redo of a move while the list is open | done | M3-25.3 | implementer |  |
 | M3-25.5 | A tap on a move waits while the refused add of its item is checked, and passes over one in an o… | done | M3-25.4 | implementer |  |
 | M3-25.6 | UI&#58; a message keeps enough of the item's name to tell which it is, also with large text | done | M3-25.3 | implementer |  |
-| M3-25.1 | Rules&#58; a move in the stored history | ready | M3-25, M3-19 | implementer |  |
+| M3-25.1 | Rules&#58; a move in the stored history | in progress | M3-25, M3-19 | implementer | [#1964](https://github.com/bondo/tally/issues/1964) |
 | M3-25.2 | Data&#58; Undo takes back moves from the stored history | blocked | M3-25.1, M3-25.5, M3-17.1 | implementer |  |
 | M3-29 | Bug #1868&#58; Undo keeps a value that was on the list when I made my change | done | M3-11.1.3.1, M3-27 | implementer |  |
 | M3-29.1 | Domain&#58; what an Undo of mine showed as someone else's is not taken for my own undone value | ready | M3-29, M3-11.1.3.1.1 | implementer |  |
@@ -1446,7 +1447,7 @@ flowchart LR
     n19["M3-24.5.9 UI: remove the draft marks of the log… (ready)"]:::ready
     n20["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
     n21["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n22["M3-25.1 Rules: a move in the stored history (ready)"]:::ready
+    n22["M3-25.1 Rules: a move in the stored history (in progress)"]:::progress
     n23["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
     n24["M3-29.1 Domain: what an Undo of mine showed… (ready)"]:::ready
     n6 --> n1
@@ -1855,7 +1856,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 186 | 39 |
-| Class B | 156 | 17 |
+| Class B | 157 | 17 |
 | Class C | 117 | 154 |
 
 Apart, in no slice: 474 done rows without a class, 24 docs-only rows.
@@ -1895,7 +1896,7 @@ Apart, in no slice: 474 done rows without a class, 24 docs-only rows.
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
-- **task** M2-412.3: waits on M2-412.2
+- **task** M2-412.3: waits on M2-412.2.1
 - **task** M2-412.4: waits on M2-412.3
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
 - **task** M2-127.9: waits on M2-O9
