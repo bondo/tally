@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { type Case, withFuzz } from "./fuzz";
 
 // A fuzz mutant's known case (M2-183). Every mutant is searched with seed 1, so the case that exposes

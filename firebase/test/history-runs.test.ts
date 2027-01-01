@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { TIMEOUT } from "./fuzz-mutants";
 import * as h from "./harness";
 import { breach, histories, type Judge, LIST, LOGS, play, reads, runs } from "./history-runs";

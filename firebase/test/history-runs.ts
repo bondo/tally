@@ -1,5 +1,5 @@
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import firebase from "firebase/compat/app";
 import { sdk, send, symbols } from "./fuzz";
 import * as h from "./harness";

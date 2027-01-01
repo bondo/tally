@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { MUTANTS, SHARDS, shard } from "./fuzz-mutants";
 
 // M1-213.2: the three mutant files run the shared list in thirds (no emulator): each mutant once.
