@@ -7,7 +7,6 @@ import dagger.Provides
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.hilt.testing.TestInstallIn
-import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.data.list.FirestoreArchivedLists
 import dk.bjarkebjarke.tally.data.list.FirestoreItemOrders
 import dk.bjarkebjarke.tally.data.list.FirestoreItems

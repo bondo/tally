@@ -9,7 +9,6 @@ import dk.bjarkebjarke.tally.domain.list.LineWhat
 import dk.bjarkebjarke.tally.domain.list.LogLine
 import dk.bjarkebjarke.tally.domain.list.LogRow
 import dk.bjarkebjarke.tally.domain.list.RunKind
-import dk.bjarkebjarke.tally.domain.list.Who
 import java.time.LocalDate
 import java.time.ZoneId
 
