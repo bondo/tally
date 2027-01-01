@@ -220,7 +220,7 @@ class MainActivity : ComponentActivity() {
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
                 lists = listsModel.uiState.collectAsStateWithLifecycle().value,
-                listsActions = listsActions(createListModel, listsModel),
+                listsActions = listsActions(createListModel, listsModel, offlineBannerModel.waitAnnouncement),
                 createList = { onCreated ->
                     CreateListRoute(createListModel) {
                         listsModel.listCreated(it.kind)
@@ -288,6 +288,7 @@ class MainActivity : ComponentActivity() {
             onRename = { renameListModel.open(id, it) },
             onDelete = { name, count -> deleteListModel.open(id, name, count) },
             banner = banner,
+            waitAnnouncement = offlineBannerModel.waitAnnouncement,
             // the open animation: the rows keep their order until it has finished (M2-92, #956)
             transitionRunning = isTransitioning(),
             onShare =

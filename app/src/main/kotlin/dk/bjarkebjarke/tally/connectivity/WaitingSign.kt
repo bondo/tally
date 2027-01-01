@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,6 +16,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -34,16 +39,24 @@ import kotlin.math.max
 /**
  * SYNC-01.8 (M2-412.3; wireframes 115 to 118): while online with a change that has waited long, a button for a top bar
  * in place of the bar, and nothing otherwise. A tap shows the text under it until a tap elsewhere, Back or the button
- * going away; no timer does.
+ * going away; no timer does. TalkBack says the button when it appears, once for each wait, which [announcement] keeps;
+ * without one, as in a preview, each time.
  */
 @Composable
-internal fun WaitingSign(banner: BannerState) {
+internal fun WaitingSign(
+    banner: BannerState,
+    announcement: WaitAnnouncement? = null,
+) {
     if (banner != BannerState.Waiting) return
     val text = stringResource(R.string.offline_banner_waiting)
     // Not saveable: a text saved as open would open by itself with a later wait
     var shown by remember { mutableStateOf(false) }
+    // Kept while the button shows: a live region taken away again might not be read
+    val announce = remember { announcement?.due != false }
+    SideEffect(announcement) { announcement?.said() }
     Box {
-        IconButton({ shown = true }) {
+        val live = if (announce) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier
+        IconButton({ shown = true }, live) {
             Icon(painterResource(R.drawable.ic_cloud_clock), text)
         }
         if (shown) {
@@ -77,7 +90,10 @@ private fun WaitingText(text: String) {
     ) {
         Text(
             text,
-            Modifier.padding(horizontal = Spacing.s, vertical = Spacing.xs),
+            // TalkBack has said it as the button's name
+            Modifier
+                .padding(horizontal = Spacing.s, vertical = Spacing.xs)
+                .semantics { hideFromAccessibility() },
             style = MaterialTheme.typography.bodySmall,
         )
     }

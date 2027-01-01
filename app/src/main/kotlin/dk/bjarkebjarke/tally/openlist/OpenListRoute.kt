@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dk.bjarkebjarke.tally.connectivity.WaitAnnouncement
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetTarget
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetUiState
@@ -47,6 +48,7 @@ fun OpenListRoute(
     changingConfigurations: () -> Boolean = rememberConfigurationChange(),
     onShowLists: () -> Unit = onBack,
     listName: String? = null,
+    waitAnnouncement: WaitAnnouncement? = null,
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
     val dragging by model.dragging.collectAsStateWithLifecycle()
@@ -89,6 +91,7 @@ fun OpenListRoute(
         onRename = onRename,
         onDelete = onDelete,
         banner = banner,
+        waitAnnouncement = waitAnnouncement,
         onShare = onShare,
         onPin = model::setPinned,
         onArchive = model::setArchived,

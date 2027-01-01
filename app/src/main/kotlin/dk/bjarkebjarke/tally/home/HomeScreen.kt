@@ -118,7 +118,7 @@ fun HomeScreen(
             TopAppBar(
                 title = { ScreenTitle(stringResource(R.string.lists_title)) },
                 actions = {
-                    WaitingSign(banner)
+                    WaitingSign(banner, actions.waitAnnouncement)
                     SortMenu(state as? ListsUiState.Loaded, actions)
                     IconButton(onHousehold) {
                         Icon(painterResource(R.drawable.ic_home), stringResource(R.string.home_household))
