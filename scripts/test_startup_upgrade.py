@@ -16,7 +16,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import startup_upgrade as su  # noqa: E402  # justified: must follow the sys.path insert above
 from startup_measure import Adb, Emulators  # noqa: E402  # justified: shared with the measurement, after the sys.path insert
-from test_startup_measure import PKG, Clock, FakeDevice, FakeSuite, node  # noqa: E402  # justified: shared fakes, after the sys.path insert
+from test_startup_measure import PKG, Clock, ClosingApp, FakeDevice, FakeSuite, node  # noqa: E402  # justified: shared fakes, after the sys.path insert
 
 NAME = "Benchmark home"
 FATAL = f"12-01 10:00:00.000 1 1 E AndroidRuntime: FATAL EXCEPTION: main\n12-01 10:00:00.000 1 1 E AndroidRuntime: Process: {PKG}, PID: 4242\n"
@@ -89,6 +89,10 @@ class UpgradeDevice(FakeDevice):
         return answer
 
 
+class ClosingUpgradeDevice(ClosingApp, UpgradeDevice):
+    """An UpgradeDevice with the app still in front when the check starts (ClosingApp)."""
+
+
 class Upgrade(unittest.TestCase):
     # trace: M2-61
     def setUp(self) -> None:
@@ -111,6 +115,10 @@ class Upgrade(unittest.TestCase):
         self.assertEqual(len(self.suite.users), 1)  # one seeded user, signed in once, on the base
         text = su.markdown(result)
         self.assertTrue(all(part in text for part in ("aaa", "bbb", "pass")) and "same commit" not in text)
+
+    # trace: M2-408.1
+    def test_the_app_left_in_front_is_gone_before_the_base_is_installed(self) -> None:
+        self.assertEqual(self.upgrade(ClosingUpgradeDevice(self.suite))["status"], "pass")
 
     def test_the_head_on_the_sign_in_screen_fails(self) -> None:
         with self.assertRaisesRegex(su.UpgradeFailed, "sign-in"):

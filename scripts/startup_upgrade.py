@@ -108,7 +108,7 @@ def run_upgrade(
     clock: Callable[[], float],
 ) -> dict[str, Any]:
     same = base_rev == head_rev
-    adb.run("uninstall", package)
+    sm.uninstall_stopped(adb, package, sleep, clock)
     sm._install(adb, base_apk)  # noqa: SLF001  # justified: startup_measure's own install, one place for the failure text
     base_code = version_code(adb, package)
     seed = emulators.seed_owner()
