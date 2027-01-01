@@ -43,7 +43,9 @@ interface AccountDeletion {
 
 /**
  * How [AccountDeletion.deleteOwnLists] left the lists, the worst of them last. [Gone]: none is left. [Waiting]: what is
- * left waits only for a later day's budget for histories (M3.md H16). [Left]: one failed, so a run again is needed.
+ * left waits only for a later day's budget for histories (M3.md H16). Their lists are flagged, so hidden for everyone;
+ * but when a page without an answer ended the day, the lists after it are not flagged yet, and the person's other phone
+ * still shows them till that day. [Left]: one failed, so a run again is needed.
  */
 enum class OwnLists { Gone, Waiting, Left }
 

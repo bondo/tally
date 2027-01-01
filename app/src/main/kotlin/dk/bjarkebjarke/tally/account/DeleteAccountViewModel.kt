@@ -208,6 +208,7 @@ private fun DeleteAccountUiState.ended(
             copy(busy = false, secondFactorNeeded = true)
         }
 
+        // Also NextDay, till its dialog is there (M3-13.3.1).
         else -> {
             copy(busy = false, error = DeleteAccountError.Failed)
         }
