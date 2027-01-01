@@ -50,6 +50,7 @@ private class Server :
     var othersStay: Boolean? = false
     var authAnswer = DeletionAnswer.Done
     var ownLists = OwnLists.Gone
+    var ownListsRuns = 0
 
     /** What happens while the Auth user is deleted (Firebase signs out then). */
     var duringAuthDelete = {}
@@ -105,7 +106,7 @@ private class Server :
         householdId: String,
     ) = true
 
-    override suspend fun deleteOwnLists(uid: String) = ownLists
+    override suspend fun deleteOwnLists(uid: String) = ownLists.also { ownListsRuns++ }
 
     override suspend fun deleteUserDoc(uid: String): Boolean {
         steps += "deleteUserDoc"
@@ -218,6 +219,7 @@ class ResumeDeletionTest {
             resume.dismissed() // Try again
             resume.state() shouldBe failed
         }
+        server.ownListsRuns shouldBe 4 // each start and each Try again
         server.steps shouldBe emptyList()
         marker.saved shouldBe ME
         server.ownLists = OwnLists.Gone

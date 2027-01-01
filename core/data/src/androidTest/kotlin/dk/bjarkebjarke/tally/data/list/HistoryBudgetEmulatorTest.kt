@@ -249,6 +249,28 @@ class HistoryBudgetEmulatorTest {
             assertGone(second)
         }
 
+    /** The rules deny the flag of the list that fails: its `itemCount` is no number. */
+    @Test
+    fun anAccountDeletionWithAListThatFailedBesideOneThatWaitsHasFailed() =
+        on.emulatorTest {
+            val ann = on.signIn("Ann")
+            val (denied, waits) = List(2) { newList(entries = 1, deleting = false) }
+            FirebaseEmulator.loadAllowAllRules()
+            try {
+                on.session
+                    .firestore()
+                    .document("lists/$denied")
+                    .update("itemCount", "x")
+                    .await()
+            } finally {
+                FirebaseEmulator.restoreProjectRules()
+            }
+            used(5_000)
+            assertEquals(OwnLists.Left, account.deleteOwnLists(ann))
+            assertEquals(listOf(null, true), listOf(denied, waits).map { on.read("lists/$it").getBoolean("deleting") })
+            assertEquals(1, entries(waits))
+        }
+
     /** The day is not over: a change of the phone is held, as on a slow link. */
     @Test
     fun onAnOrdinaryDayAnAccountDeletionWaitsForAQueuedWriteNoLongerThanAPageMayTake() =
