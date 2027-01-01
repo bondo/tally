@@ -7098,7 +7098,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "B"
 depends_on = ["M2-412.3"]
-notes = "#1942 part 2, the split of M2-412.3 (flow.md section 6, TalkBack): WaitingSign has no live region yet, so its appearing is not said (the bar it replaces was). A polite live region when the icon appears, once for each wait: not again on the next screen while the same wait goes on, also not after offline in between, and nothing when it goes. The text shown by a tap is not said a second time. Tag SYNC-01.8. About 120 lines with tests"
+notes = "#1942 part 2, the split of M2-412.3 (flow.md section 6, TalkBack): WaitingSign has no live region yet, so its appearing is not said (the bar it replaces was). A polite live region when the icon appears, once for each wait: not again on the next screen while the same wait goes on, also not after offline in between, and nothing when it goes. The text shown by a tap is not said a second time. Also R1-04 of the review of #1969: a capture of the opened text (captureScreenRoboImage, as MoveHandleScreenshotTest) and one long list name beside the sign at 200 %. Tag SYNC-01.8. About 160 lines with tests"
 
 [[task]]
 id = "M2-412.4"

@@ -69,6 +69,8 @@ private object UnderEndInWindow : PopupPositionProvider {
 @Composable
 private fun WaitingText(text: String) {
     Surface(
+        // clear of the sides of the window, also where the text is as wide as it
+        Modifier.padding(horizontal = Spacing.s),
         shape = MaterialTheme.shapes.extraSmall,
         color = MaterialTheme.colorScheme.inverseSurface,
         contentColor = MaterialTheme.colorScheme.inverseOnSurface,
