@@ -7058,14 +7058,25 @@ notes = "#1942 part 2: choice A of M2-O11 on the open list, also while it is emp
 
 [[task]]
 id = "M2-412.2"
-title = "UI: the Offline bar lies over the bottom of Lists, Archived lists and the log of changes"
+title = "UI: the Offline bar lies over the bottom of the log of changes"
+milestone = "M2"
+status = "done"
+assignee = "implementer"
+risk = "normal"
+risk_class = "B"
+depends_on = ["M2-412.1", "M2-412.5"]
+notes = "#1942 part 2: the bar of M2-412.1 on the log of changes, with its own words (66); the split of the row for size, Lists and Archived lists are M2-412.2.1. flow.md section 6, wireframe 121. The room under the last row is the log's own of today plus the bar's height; the messages stand above it. Tests: the first line, the end of a log scrolled to its end and the centred messages stay where they are when the bar comes and goes; a line that gets the focus is not under the bar; TalkBack reads the bar last. Goldens (the Offline case, six) recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag SYNC-01.9"
+
+[[task]]
+id = "M2-412.2.1"
+title = "UI: the Offline bar lies over the bottom of Lists and Archived lists"
 milestone = "M2"
 status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-412.1", "M2-412.5"]
-notes = "#1942 part 2: the bar of M2-412.1 on the other three screens, on the log with its own words (66). flow.md section 6, wireframe 121. The room under the last row is each screen's own of today plus the bar's height; Create list and the messages stand above it. Tests: on each screen the first row and the last row of a list scrolled to its end, and the centred messages of Lists and of the log, stay where they are when the bar comes and goes; a row or a line that gets the focus is not under the bar. Goldens light and dark, en and da, and 200 % font, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag SYNC-01.4, .9. About 350 lines"
+depends_on = ["M2-412.2"]
+notes = "#1942 part 2: the bar of M2-412.1 on Lists and Archived lists. e86f3a6 (in the history of the branch of M2-412.2; PR #1963: git fetch origin refs/pull/1963/head) is the draft with its tests; work on a new branch from main, m2/offline-bar-lists-412-2-1. flow.md section 6, wireframe 121. The room under the last row is each screen's own of today plus the bar's height; Create list and the messages stand above it. Tests: on each screen the first row and the last row of a list scrolled to its end, and the centred messages of Lists, stay where they are when the bar comes and goes; a row that gets the focus is not under the bar; TalkBack reads the bar last. Goldens light and dark, en and da, and 200 % font (12 offline cases), recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag SYNC-01.4, .9. About 400 lines"
 
 [[task]]
 id = "M2-412.3"
@@ -7075,7 +7086,7 @@ status = "todo"
 assignee = "implementer"
 risk = "normal"
 risk_class = "B"
-depends_on = ["M2-412.2", "M2-411"]
+depends_on = ["M2-412.2", "M2-412.2.1", "M2-411"]
 notes = "#1942 part 2, after M2-411 (#1946), whose limit it uses: the cloud with a clock (M2-O11) on the open list (NotShownYet too), on Lists and on Archived lists. flow.md section 6, wireframes 115 to 118, 122, 124 and 127. The sign needs its own vector drawable: it fits in 24 dp, with a clock no smaller than 12 dp, the cloud giving way, and is looked at in light and dark at real size. The titles of Lists and Archived get one line (they set none today). Tests: on each screen the icon and no bar while online; its TalkBack name, and that it is said once per wait, not again on the next screen; the text on a tap, and what closes it; that the first row stays where it is when the icon comes and goes. Goldens light and dark, en and da, and 200 % font, recorded and committed last, pushed after the orchestrator labels the PR golden-update; do not add the label. Tag SYNC-01.8, .9. About 450 lines. Split point, above 500 lines: first the icon with its name and its text, then the one announcement per wait"
 
 [[task]]

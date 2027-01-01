@@ -338,13 +338,15 @@ internal fun UnreadLists(
 /**
  * The centred column of the screen's states without rows: it scrolls, clear of the Create list button. Inside a scroll,
  * [height] is the room it is centred in, in px. When an item [followed] it, the caller's [height] leaves the button's
- * room, so the message keeps none of its own.
+ * room, so the message keeps none of its own. [under] is the room of the Offline bar over the bottom of the screen
+ * (M2-412.2): the message is placed as if there were no bar, and can be scrolled clear of it.
  */
 @Composable
 internal fun CentredMessage(
     modifier: Modifier = Modifier,
     height: Int? = null,
     followed: Boolean = false,
+    under: Dp? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val frame =
@@ -363,6 +365,7 @@ internal fun CentredMessage(
                 Sizes.fab,
                 Sizes.fab * 2 - Spacing.xl,
                 followed,
+                under,
             ).padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.m),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -372,13 +375,14 @@ internal fun CentredMessage(
 
 /**
  * Inside a vertical scroll, for the empty state (M2-130): centres the content in the viewport, higher up if needed to
- * leave [clearance] below it for the Create list button. It scrolls until [room] is free below it, so that content too
- * tall for that can be scrolled out from under the button.
+ * leave [clearance] below it for the Create list button. It scrolls until [room] is free below it, and [bar] more where
+ * the Offline bar lies over the bottom, so that content too tall for that can be scrolled out from under both.
  */
 private fun Modifier.centredAboveButton(
     clearance: Dp,
     room: Dp,
     followed: Boolean,
+    bar: Dp?,
 ): Modifier =
     layout { measurable, constraints ->
         val viewport = constraints.minHeight
@@ -386,7 +390,7 @@ private fun Modifier.centredAboveButton(
         val centred = ((viewport - content.height) / 2f).roundToInt()
         // [followed]: the button's room is the caller's to leave
         val clear = if (followed) 0 else clearance.roundToPx()
-        val spare = if (followed) 0 else room.roundToPx()
+        val spare = (if (followed) 0 else room.roundToPx()) + (bar?.roundToPx() ?: 0)
         val top = minOf(centred, viewport - content.height - clear).coerceAtLeast(0)
         layout(content.width, maxOf(viewport, top + content.height + spare)) {
             content.place(0, top)

@@ -96,20 +96,21 @@ private enum class Slot { Bars, Content }
 
 /**
  * Gives [content] the room the bar takes over the bottom of a screen (M2-412.1, choice A of M2-O11): the height of the
- * taller of its two texts at the width and text size here, also while neither is shown, so that nothing moves when the
- * bar comes and goes.
+ * tallest of [texts], those it can show on this screen, at the width and text size here, also while none is shown, so
+ * that nothing moves when the bar comes and goes.
  */
 @Composable
 internal fun WithOfflineBarRoom(
     modifier: Modifier = Modifier,
+    texts: List<String> = listOf(BannerState.Offline, BannerState.Waiting).map { stringResource(it.text()) },
     content: @Composable (Dp) -> Unit,
 ) {
     SubcomposeLayout(modifier) { constraints ->
         // Measured, never placed
         val room =
             subcompose(Slot.Bars) {
-                listOf(BannerState.Offline, BannerState.Waiting).forEach {
-                    Box(Modifier.clearAndSetSemantics {}) { OfflineBanner(it) }
+                texts.forEach {
+                    Box(Modifier.clearAndSetSemantics {}) { OfflineBar(it) }
                 }
             }.maxOf { it.measure(Constraints(maxWidth = constraints.maxWidth)).height }
         val screen = subcompose(Slot.Content) { content(room.toDp()) }.map { it.measure(constraints) }
@@ -134,12 +135,20 @@ private fun Modifier.centredClearOfBar(
         layout(placeable.width, max(height, reach)) { placeable.place(0, top) }
     }
 
-/** The offline or waiting bar (SYNC-01) above the system's bar; TalkBack reads it last, as it is lowest. */
+/** The offline or waiting bar (SYNC-01) inside the system's bars; TalkBack reads it last, as it is lowest. */
 @Composable
 internal fun BottomBar(banner: BannerState) {
-    if (banner == BannerState.None) return
-    Box(Modifier.windowInsetsPadding(ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Bottom))) {
-        OfflineBanner(banner)
+    BottomBar(if (banner == BannerState.None) null else stringResource(banner.text()))
+}
+
+/** The same bar with a screen's own words; none without a [text]. */
+@Composable
+internal fun BottomBar(text: String?) {
+    if (text == null) return
+    val insets =
+        ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+    Box(Modifier.windowInsetsPadding(insets)) {
+        OfflineBar(text)
     }
 }
 

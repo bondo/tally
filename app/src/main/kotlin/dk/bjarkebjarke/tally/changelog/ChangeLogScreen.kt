@@ -36,12 +36,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import dk.bjarkebjarke.tally.EmptyStateBubble
 import dk.bjarkebjarke.tally.EmptyStateIcon
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
-import dk.bjarkebjarke.tally.connectivity.OfflineBar
+import dk.bjarkebjarke.tally.connectivity.BottomBar
+import dk.bjarkebjarke.tally.connectivity.BringingClearOfBar
+import dk.bjarkebjarke.tally.connectivity.WithOfflineBarRoom
+import dk.bjarkebjarke.tally.connectivity.underBar
 import dk.bjarkebjarke.tally.home.CentredMessage
 import dk.bjarkebjarke.tally.home.Heard
 import dk.bjarkebjarke.tally.home.PartialNotice
@@ -52,8 +56,9 @@ import java.time.ZoneId
 const val CHANGE_LOG_TAG = "change_log"
 
 /**
- * The log of changes of one list (flow.md 5.2, wireframes 58 to 71): under the title and Back, the offline bar and
- * either the lines ([ChangeLogLines]) or what stands instead of them. A lost list shows nothing: the caller leaves.
+ * The log of changes of one list (flow.md 5.2, wireframes 58 to 71): under the title and Back, either the lines
+ * ([ChangeLogLines]) or what stands instead of them, and the offline bar over the bottom (M2-412.2).
+ * A lost list shows nothing: the caller leaves.
  * [onProblemOver] is called once the message of a "Show older" that gave nothing is gone, [onFocus] once the first
  * line that a "Show older" added has the focus.
  */
@@ -75,9 +80,11 @@ internal fun ChangeLogScreen(
 ) {
     val snackbar = remember { SnackbarHostState() }
     ProblemMessage(snackbar, (state as? ChangeLogUiState.Shown)?.problem, onProblemOver)
+    val bar = barText(state)
     Scaffold(
         modifier.testTag(CHANGE_LOG_TAG),
         snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = { BottomBar(bar) },
         topBar = {
             TopAppBar(
                 title = { Text(logLabels().title, Modifier.semantics { heading() }) },
@@ -89,29 +96,34 @@ internal fun ChangeLogScreen(
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            barText(state)?.let { OfflineBar(it) }
-            val text = stateText(state)
-            when {
-                text != null -> {
-                    StateScreen(listName, state, text, onRetry)
-                }
+        val words = listOf(stringResource(R.string.log_offline))
+        WithOfflineBarRoom(Modifier.fillMaxSize().underBar(padding), words) { room ->
+            BringingClearOfBar(room.takeIf { bar != null }) {
+                Column(Modifier.fillMaxSize()) {
+                    val text = stateText(state)
+                    when {
+                        text != null -> {
+                            StateScreen(listName, state, text, onRetry, room)
+                        }
 
-                // Also without rows while there may be older ones (wireframe 65).
-                state is ChangeLogUiState.Shown -> {
-                    ChangeLogLines(
-                        state.text,
-                        listName,
-                        names,
-                        zone,
-                        today,
-                        onShowOlder,
-                        older = olderButton(state),
-                        addedNothing = state.addedNothing,
-                        notice = noticeText(state)?.let { noticeCard(it, state, heard, onRetry) },
-                        focusLine = state.firstNew,
-                        onFocus = onFocus,
-                    )
+                        // Also without rows while there may be older ones (wireframe 65).
+                        state is ChangeLogUiState.Shown -> {
+                            ChangeLogLines(
+                                state.text,
+                                listName,
+                                names,
+                                zone,
+                                today,
+                                onShowOlder,
+                                older = olderButton(state),
+                                addedNothing = state.addedNothing,
+                                notice = noticeText(state)?.let { noticeCard(it, state, heard, onRetry) },
+                                focusLine = state.firstNew,
+                                onFocus = onFocus,
+                                below = LogRoomBelow + room,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -175,6 +187,7 @@ private fun StateScreen(
     state: ChangeLogUiState,
     text: StateText,
     onRetry: () -> Unit,
+    room: Dp,
 ) {
     Text(
         listName,
@@ -188,7 +201,7 @@ private fun StateScreen(
             is ChangeLogUiState.Failed -> R.drawable.ic_error
             else -> R.drawable.ic_history
         }
-    CentredMessage(followed = true) {
+    CentredMessage(followed = true, under = room) {
         Surface(
             Modifier.padding(bottom = Spacing.s).size(EmptyStateBubble),
             shape = CircleShape,
