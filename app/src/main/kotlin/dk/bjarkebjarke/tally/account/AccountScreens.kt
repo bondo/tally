@@ -61,6 +61,7 @@ class AccountScreens(
     ) {
         // Here and not in the route: the code step takes the route's place without Account being left.
         DropOnLeave(changingConfigurations)
+        CloseWhenLeft(deleteAccount.uiState) { it.step == DeleteAccountStep.NextDay }
         val form = changePassword.uiState.collectAsStateWithLifecycle().value
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         val onTop = lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED

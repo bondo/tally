@@ -94,6 +94,9 @@ class StartViewModel
                 }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), unanswered)
 
+        /** The finish of an unfinished deletion, also while nothing shows [uiState] (AUTH-04.5). */
+        val deletion: StateFlow<ResumeState> = resume.current
+
         /** What the controls of the finish of an unfinished deletion (M1-32.8) do; the dialog cannot be cancelled. */
         val finishActions =
             DeleteAccountActions(

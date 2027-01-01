@@ -15,8 +15,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * M1-32.8.1 goldens of the dialogs of the start's finish of an unfinished account deletion (AUTH-04), which cannot be
  * cancelled ([DeleteAccountUiState.required]): the password prompt and the confirm without Cancel, and the error with
- * Try again and the message that the deletion finishes at the next start. Light and dark, English and Danish, and
- * Danish light at 200 % font scale.
+ * Try again and the message that the deletion finishes at the next start; M3-13.3.1: that it takes days. Light and
+ * dark, English and Danish, and Danish light at 200 % font scale.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -102,6 +102,32 @@ class DeleteAccountRequiredDialogsScreenshotTest {
     fun errorEnglishDarkAt200PercentFontScale() =
         capture("DeleteRequiredError_en_dark_font200.png", true, ERROR, FONT_SCALE_200)
 
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun nextDayEnglishLight() = capture("DeleteAccountNextDay_en_light.png", false, NEXT_DAY)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun nextDayEnglishDark() = capture("DeleteAccountNextDay_en_dark.png", true, NEXT_DAY)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun nextDayDanishLight() = capture("DeleteAccountNextDay_da_light.png", false, NEXT_DAY)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun nextDayDanishDark() = capture("DeleteAccountNextDay_da_dark.png", true, NEXT_DAY)
+
+    @Test
+    @Config(qualifiers = "da-$DEVICE")
+    fun nextDayDanishLightAt200PercentFontScale() =
+        capture("DeleteAccountNextDay_da_light_font200.png", false, NEXT_DAY, FONT_SCALE_200)
+
+    @Test
+    @Config(qualifiers = "en-$DEVICE")
+    fun nextDayEnglishDarkAt200PercentFontScale() =
+        capture("DeleteAccountNextDay_en_dark_font200.png", true, NEXT_DAY, FONT_SCALE_200)
+
     private fun capture(
         fileName: String,
         dark: Boolean,
@@ -121,6 +147,7 @@ class DeleteAccountRequiredDialogsScreenshotTest {
         const val DEVICE = "w360dp-h640dp-xhdpi"
         const val FONT_SCALE_200 = 2f
         val PASSWORD = DeleteAccountUiState(step = DeleteAccountStep.Password, required = true)
+        val NEXT_DAY = DeleteAccountUiState(step = DeleteAccountStep.NextDay, required = true)
         val CONFIRM = DeleteAccountUiState(step = DeleteAccountStep.Confirm, required = true)
         val ERROR =
             DeleteAccountUiState(
