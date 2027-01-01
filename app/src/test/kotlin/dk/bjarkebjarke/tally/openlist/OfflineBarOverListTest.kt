@@ -22,6 +22,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -240,10 +241,37 @@ class OfflineBarOverListTest {
 
     @Test
     fun `without the bar, a focused row where the bar would be stays where it is`() {
+        focusedRowStays(BannerState.None)
+    }
+
+    // M2-412.3: waiting has no bar, so nothing is to be cleared
+    @Test
+    fun `with changes waiting, a focused row where the bar would be stays where it is`() {
+        focusedRowStays(BannerState.Waiting)
+    }
+
+    @Test
+    fun `with changes waiting, a moved row where the bar would be stays where it is`() {
+        banner = BannerState.Offline
+        show(loaded())
+        val height = bar().bottom - bar().top
+        becomes(BannerState.Waiting)
+        // the room under the last row is the button's twice over, and the bar's
+        val end = compose.onRoot().getBoundsInRoot().bottom - Sizes.fab * 2
+        val low = ROWS.first { row(it.name).bottom > end - height }
+        val before = row(low.name)
+        (before.bottom <= end).shouldBeTrue()
+        moved = Moved(low.id, low.name, ROWS.indexOf(low) + 1, ROWS.size, 1)
+        compose.mainClock.advanceTimeBy(SHOWN_MS)
+        compose.waitForIdle()
+        row(low.name) shouldBe before
+    }
+
+    private fun focusedRowStays(state: BannerState) {
         banner = BannerState.Offline
         show(loaded())
         val top = bar().top
-        becomes(BannerState.None)
+        becomes(state)
         val low = ROWS.first { row(it.name).bottom > top }
         val before = row(low.name)
         focus(low.name)

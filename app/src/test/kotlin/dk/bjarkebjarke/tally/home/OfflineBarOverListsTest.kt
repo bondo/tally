@@ -259,9 +259,9 @@ class OfflineBarOverListsTest {
         }
     }
 
-    private fun withoutTheBarTheFocusedRowStays() {
+    private fun withoutTheBarTheFocusedRowStays(state: BannerState = BannerState.None) {
         val top = bar().top
-        becomes(BannerState.None)
+        becomes(state)
         val low = ROWS.first { row(it.name).bottom > top }
         val before = row(low.name)
         focus(low.name)
@@ -280,6 +280,21 @@ class OfflineBarOverListsTest {
         banner = BannerState.Offline
         archived()
         withoutTheBarTheFocusedRowStays()
+    }
+
+    // M2-412.3: waiting has no bar, so nothing is to be cleared
+    @Test
+    fun `with changes waiting, a focused row of Lists where the bar would be stays where it is`() {
+        banner = BannerState.Offline
+        lists(ListsUiState.Loaded(ROWS))
+        withoutTheBarTheFocusedRowStays(BannerState.Waiting)
+    }
+
+    @Test
+    fun `with changes waiting, a focused row of Archived lists where the bar would be stays where it is`() {
+        banner = BannerState.Offline
+        archived()
+        withoutTheBarTheFocusedRowStays(BannerState.Waiting)
     }
 
     @Test
