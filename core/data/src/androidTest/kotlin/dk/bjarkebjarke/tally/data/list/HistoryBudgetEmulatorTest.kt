@@ -38,6 +38,7 @@ import java.time.Instant
 // trace: M3-12.1.2.1 ITEM-06.10
 // trace: M3-12.1.2.2 ITEM-06.10
 // trace: M3-13.3 AUTH-04.5
+// trace: M3-13.3.1 AUTH-04.5
 
 /**
  * The daily budget of a list's history (M3.md H16) on the emulators (`ui` job) with the project's rules. What is left
@@ -232,8 +233,9 @@ class HistoryBudgetEmulatorTest {
             val (first, second) = List(2) { newList(entries = 7, deleting = false) }.sorted()
             HeldDocument(entry(first, 0)).use { assertEquals(OwnLists.Waiting, account.deleteOwnLists(ann)) }
             assertTrue(on.session.awaitPendingWrites())
-            // The page ended the day before the second list had its flag: another phone still shows that one.
-            assertEquals(listOf(true, null), listOf(first, second).map { on.read("lists/$it").getBoolean("deleting") })
+            // The page ended the day before the second list's turn; its flag went before the page: no phone shows it.
+            assertEquals(listOf(true, true), listOf(first, second).map { on.read("lists/$it").getBoolean("deleting") })
+            assertEquals(1, items(second))
             assertEquals(7, entries(second))
 
             tomorrow()

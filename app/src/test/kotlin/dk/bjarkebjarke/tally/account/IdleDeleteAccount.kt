@@ -35,6 +35,7 @@ private class NoHouseholdServer(
     private var authAnswer: DeletionAnswer = DeletionAnswer.Done,
     private val hold: CompletableDeferred<Unit>? = null,
     private val googleAnswer: DeletionAnswer = DeletionAnswer.Done,
+    private val ownLists: OwnLists = OwnLists.Gone,
 ) : HouseholdStart,
     AccountDeletion {
     override fun signedInUid() = "me"
@@ -87,7 +88,7 @@ private class NoHouseholdServer(
         householdId: String,
     ) = true
 
-    override suspend fun deleteOwnLists(uid: String) = OwnLists.Gone
+    override suspend fun deleteOwnLists(uid: String) = ownLists
 
     override suspend fun deleteUserDoc(uid: String) = true
 
@@ -95,11 +96,15 @@ private class NoHouseholdServer(
     override suspend fun deleteAuthUser(): DeletionAnswer = authAnswer.also { authAnswer = DeletionAnswer.Done }
 }
 
-/** What [NoHouseholdServer] answers: an owner with other members, the first Auth delete's answer, a held read. */
+/**
+ * What [NoHouseholdServer] answers: an owner with other members, the first Auth delete's answer, a held read, how the
+ * own lists' delete ends.
+ */
 class IdleServer(
     val ownerWithMembers: Boolean = false,
     val authAnswer: DeletionAnswer = DeletionAnswer.Done,
     val hold: CompletableDeferred<Unit>? = null,
+    val ownLists: OwnLists = OwnLists.Gone,
 )
 
 /** A [DeleteAccount] over [NoHouseholdServer] and [marker], for the screens and the start that only need one. */
@@ -110,7 +115,7 @@ fun idleDeleteAccount(
     reauthAnswer: PasswordAnswer = PasswordAnswer.Done,
 ): DeleteAccount {
     val google = if (reauthAnswer == PasswordAnswer.Done) DeletionAnswer.Done else DeletionAnswer.SecondFactorRequired
-    val server = NoHouseholdServer(answers.ownerWithMembers, answers.authAnswer, answers.hold, google)
+    val server = NoHouseholdServer(answers.ownerWithMembers, answers.authAnswer, answers.hold, google, answers.ownLists)
     val credentials = FakeGoogleCredentials()
     return DeleteAccount(
         connectivity,

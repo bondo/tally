@@ -22,6 +22,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
+import dk.bjarkebjarke.tally.domain.account.OwnLists
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.SecondFactor
@@ -101,7 +102,7 @@ class AccountScreensTest {
         }
     private val deleteAccount =
         DeleteAccountViewModel(
-            idleDeleteAccount(connectivity, IdleServer(hold = check)),
+            idleDeleteAccount(connectivity, IdleServer(hold = check, ownLists = OwnLists.Waiting)),
             FakeAccountProfiles(AccountProfile("Sam", "sam@example.com", hasPassword = true)),
             FakeSessionState(),
         )
@@ -561,5 +562,22 @@ class AccountScreensTest {
         answer(held)
         compose.onNodeWithText("Two-step verification is on").assertDoesNotExist()
         compose.onNodeWithText("Turn on two-step verification").assertExists()
+    }
+
+    // trace: M3-13.3.1 AUTH-04.5
+    @Test
+    fun aDeletionThatTakesDaysAndEndsInTheBackgroundClosesTheAppThen() {
+        openAccount()
+        tap("Delete account")
+        answer(check)
+        deleteAccount.confirm()
+        deleteAccount.passwordChanged("correct horse battery")
+        val activity = compose.activity
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        compose.waitForIdle()
+        activity.isFinishing shouldBe false
+        deleteAccount.submitPassword()
+        compose.waitForIdle()
+        activity.isFinishing shouldBe true
     }
 }

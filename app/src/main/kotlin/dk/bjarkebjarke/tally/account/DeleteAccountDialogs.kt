@@ -70,6 +70,8 @@ fun DeleteAccountDialogs(
         DeleteAccountStep.Password -> {
             PasswordDialog(state, actions)
         }
+
+        DeleteAccountStep.NextDay -> {}
     }
 }
 

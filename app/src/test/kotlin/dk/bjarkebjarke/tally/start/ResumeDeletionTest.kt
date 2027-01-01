@@ -204,22 +204,21 @@ class ResumeDeletionTest {
     }
 
     // trace: M3-13.3 AUTH-04.5
+    // trace: M3-13.3.1 AUTH-04.5
 
-    /** Till it has its own dialog (M3-13.3.1) it shows as a failed run: each start goes on, as Try again does. */
+    /** It did not fail: nothing tries again, each start goes on. */
     @Test
     fun aHistoryTooLongForOneDayGoesOnAtEachStartTillTheListsAreGone() {
         server.ownLists = OwnLists.Waiting
-        val failed =
-            blocked(
-                DeleteAccountUiState(error = DeleteAccountError.Failed, finishesAtNextStart = true, required = true),
-            )
+        val nextDay = blocked(DeleteAccountUiState(step = DeleteAccountStep.NextDay, required = true))
         repeat(2) {
             val resume = resume()
-            resume.state() shouldBe failed
-            resume.dismissed() // Try again
-            resume.state() shouldBe failed
+            resume.state() shouldBe nextDay
+            resume.dismissed()
+            resume.confirm()
+            resume.state() shouldBe nextDay
         }
-        server.ownListsRuns shouldBe 4 // each start and each Try again
+        server.ownListsRuns shouldBe 2 // one a start
         server.steps shouldBe emptyList()
         marker.saved shouldBe ME
         server.ownLists = OwnLists.Gone
