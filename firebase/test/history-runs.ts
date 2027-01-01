@@ -1,6 +1,7 @@
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import firebase from "firebase/compat/app";
+import { reported } from "./check";
 import { sdk, send, symbols } from "./fuzz";
 import * as h from "./harness";
 import * as m from "./model";
@@ -317,7 +318,7 @@ export async function histories(
                 await seed.commit();
                 await play(steps, judge);
             };
-            await fc.assert(fc.asyncProperty(runs, run), { includeErrorInReport: true, ...params });
+            await fc.assert(fc.property(runs, run), reported(params));
         });
     } finally {
         await env.cleanup();

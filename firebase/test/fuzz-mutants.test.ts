@@ -1,9 +1,9 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { MUTANTS, SHARDS, shard } from "./fuzz-mutants";
 
 // M1-213.2: the three mutant files run the shared list in thirds (no emulator): each mutant once.
-test("any list split into any number of shards has each item in exactly one, shards within one in size", () => {
-    fc.assert(
+test("any list split into any number of shards has each item in exactly one, shards within one in size", async () => {
+    await fc.assert(
         fc.property(
             fc.array(fc.integer(), { maxLength: 200 }),
             fc.integer({ min: 1, max: 8 }),

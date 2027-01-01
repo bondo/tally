@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
     BASES,
     build,
@@ -47,9 +47,9 @@ test.each(BASES)("the model on the base case of $template", (c) => {
 
 // Not vacuous: in a sample of the cases each row allows a request that is allowed and each row
 // that can deny (all but config/app's) denies one, so a new row needs a template (fuzz.ts).
-test("in a sample of the cases every row allows and denies", () => {
+test("in a sample of the cases every row allows and denies", async () => {
     const met = new Set<string>();
-    for (const c of fc.sample(cases, { seed: 1, numRuns: 3000 })) {
+    for (const c of await fc.sample(cases, { seed: 1, numRuns: 3000 })) {
         const { world, caller, request } = build(c);
         const rows = m.explain(world, caller, request);
         const allowed = rows.every((r) => r.allowed);
@@ -170,8 +170,9 @@ test.each<[string, string, number, string]>([
 
 // The random cases draw every value of `order`, so what besides puts beside a case is drawn too (R2-01).
 // trace: M2-270.3
-test("the random cases draw each order beside them", () => {
-    const drawn = new Set(fc.sample(cases, { seed: 1, numRuns: 500 }).map((c) => c.order));
+test("the random cases draw each order beside them", async () => {
+    const sampled = await fc.sample(cases, { seed: 1, numRuns: 500 });
+    const drawn = new Set(sampled.map((c) => c.order));
     expect([...drawn].sort((a, b) => a - b)).toEqual([...Array(16).keys()]);
 });
 
