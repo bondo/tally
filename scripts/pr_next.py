@@ -28,7 +28,7 @@ round (null when the PR has no round comment: orch_wake.py reads all its comment
 (`R:ready_nits_only`, `S:changes_requested`, ...), above_nit (count), progress, unparsed, reviewed (the head the last
 round covered, a sha or prefix, null if unknown), goldens (intended|not_intended|null), holder (session writing the branch or null),
 needs_owner (list), files (the PR's changed files, null if unknown), refusals ({content: [...], tasks: [...]}: what merge_ready.py's general content
-checks and its tasks_problems say against the head; null if not run), delta (reviewed..head: {lines, files, merge, only_main}, null if unknown),
+checks and its tasks_problems say against the head; null if not run: a read failed, or the PR is a draft or its CI not green), delta (reviewed..head: {lines, files, merge, only_main}, null if unknown),
 approvals (`batch approval:` records naming the PR: [{id, head, stands}]; `stands` true when the record covers the PR head although it names an
 older one (the head is `head` plus update-branch merges of main only, by merge_ready.py's rule, and the record is not the orchestrator's low-risk
 one), false or absent when that is not shown, always offline), batch_round (the round's number within its batch, null: `round`; the
@@ -141,7 +141,7 @@ def _owner_step(f: dict[str, Any]) -> str | None:
     if record is not None:  # for a .claude/ PR merge_ready.py refuses a record that is not the owner's
         return f"merge: python3 -I scripts/merge_ready.py --wait --approval {record} {f['number']} {f['head']} owner-batch"
     if plain and refusals is None:  # an owner-only path goes on: the approver, and merge_ready.py at a low-risk record, read the content themselves
-        return _full("merge_ready.py's general content checks could not be run on the PR (refusals)")
+        return "rerun orch_wake.py: merge_ready.py's general content checks could not be run on the PR (refusals)"
     content = (refusals or {}).get("content")
     if content:  # a low-risk record runs these checks again at merge, so it cannot carry the PR
         return f"approver: merge_ready.py's general content checks refuse it ({content[0]})"

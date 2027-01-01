@@ -830,16 +830,30 @@ def _delta(follow: Follow, number: int, reviewed: str, head: str) -> dict[str, A
     }
 
 
-def _refusals(follow: Follow, base: str, head: str, files: list[dict[str, Any]]) -> dict[str, list[str]]:
+class _Reads:
+    """`api` that notes a failed read: merge_ready.py's checks turn one into a refusal, or fall back, where pr_next.py wants a rerun."""
+
+    def __init__(self, api: Any) -> None:
+        self.api, self.failed = api, False
+
+    def get(self, path: str) -> Any:
+        try:
+            return self.api.get(path)
+        except merge_ready.ApiError:
+            self.failed = True
+            raise
+
+
+def _refusals(follow: Follow, base: str, head: str, files: list[dict[str, Any]]) -> dict[str, list[str]] | None:
     """pr_next.py's `refusals` (M2-415), by merge_ready.py's own checks of a `general` merge: its content checks, and tasks_problems when the PR
-    changes the task rows. An unreadable answer raises, or is itself a refusal where merge_ready.py makes it one."""
-    api, repo = follow["api"], follow["repo"]
+    changes the task rows. None (or an exception) when a read fails, so the checks were not run."""
+    api, repo = _Reads(follow["api"]), follow["repo"]
     content = merge_ready.general_content_problems(api, repo, base, head, files)
     names = [n for f in files for n in (f["filename"], f.get("previous_filename")) if n]
     tasks = []
     if any(n == merge_ready.TASKS_TOML or n.startswith(merge_ready.TASKS_DONE) for n in names):
         tasks = merge_ready.tasks_problems(api, repo, merge_ready.tasks_base(api, repo, base, head), head, files)
-    return {"content": content, "tasks": tasks}
+    return None if api.failed else {"content": content, "tasks": tasks}
 
 
 def _try[R](fn: Callable[[], R]) -> R | None:
@@ -921,13 +935,15 @@ def pr_facts(
     delta = _try(lambda: _delta(follow, n, reviewed, head)) if follow and api and facts["round"] and reviewed and not head.startswith(reviewed) else None
     labels = [x["name"] for x in pr.get("labels") or [] if isinstance(x, dict) and isinstance(x.get("name"), str)]
     base = (pr.get("base") or {}).get("ref") or merge_ready.BASE
-    refusals = _try(lambda: _refusals(follow, base, head, files)) if follow and isinstance(files, list) else None
+    ci = _ci(checks.get(str(n)), bool(pr.get("draft")))
+    mergeable = not pr.get("draft") and ci == "green"  # pr_next.py reads `refusals` for no other PR
+    refusals = _try(lambda: _refusals(follow, base, head, files)) if mergeable and follow and isinstance(files, list) else None
     return {
         **facts,
         "number": n,
         "head": head,
         "draft": bool(pr.get("draft")),
-        "ci": _ci(checks.get(str(n)), bool(pr.get("draft"))),
+        "ci": ci,
         "reviewed": reviewed,
         "files": files if isinstance(files, list) else None,
         "refusals": refusals,
