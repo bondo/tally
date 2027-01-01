@@ -980,6 +980,7 @@ class UninstallAfterTheActivityIsGone(unittest.TestCase):
     def test_an_answer_that_could_not_be_read_is_not_taken_for_no_activity(self) -> None:
         for answer in (
             (255, "adb: device offline\n"),
+            (255, ACTIVITIES_TITLE + LAUNCHER_ENTRY),  # cut off by a lost connection
             (0, ""),
             (0, ACTIVITIES_TITLE + "*** SERVICE 'activity' DUMP TIMEOUT (10000ms) EXPIRED ***\n"),
             (0, "Can't find service: activity\n"),
