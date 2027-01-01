@@ -3,7 +3,6 @@ package dk.bjarkebjarke.tally.secondfactor
 import dk.bjarkebjarke.tally.domain.session.SecondFactor
 import dk.bjarkebjarke.tally.domain.session.SecondFactorResolver
 import dk.bjarkebjarke.tally.domain.session.TotpAnswer
-import dk.bjarkebjarke.tally.domain.session.TotpCode
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import io.kotest.matchers.shouldBe

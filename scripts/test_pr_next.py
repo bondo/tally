@@ -55,6 +55,7 @@ def facts(**kw: Any) -> dict[str, Any]:
         "accepted": None,
         "disputed": 0,
         "held": {},
+        "refusals": {"content": [], "tasks": []},
     }
     return {**base, **kw}
 
@@ -317,6 +318,46 @@ class MainOnlyHeadTests(unittest.TestCase):
         out = self.step(above_nit=1, disputed=1, verdicts=["R:changes_requested"])
         self.assertIn("disputed", out)
         self.assertTrue(out.startswith("reviewer (full)"), out)
+
+
+class ContentRefusalTests(unittest.TestCase):
+    """M2-415 (3): what merge_ready.py's `general` content checks refuse is never a `general` merge."""
+
+    DRAFT = {"filename": "docs/milestones/M2.md"}
+    ROWS = {"filename": "docs/tasks.toml"}
+    CONTENT = {"content": ["docs/milestones/M2.md: the head has no working-draft status paragraph"], "tasks": []}
+    TASKS = {"content": [], "tasks": ["docs/tasks.toml: more than the `status` and `pr` lines changed"]}
+
+    # trace: M2-415
+    def test_a_content_refusal_goes_to_the_approver(self) -> None:
+        for files in ([self.DRAFT], [self.ROWS, self.DRAFT], [LOW_RISK_ONLY]):
+            out = pr_next.next_step(facts(files=files, refusals=self.CONTENT))
+            self.assertTrue(out.startswith("approver"), out)
+            self.assertIn("content checks refuse it", out)
+
+    # trace: M2-415
+    def test_a_tasks_toml_refusal_gets_the_owner_batch_record_route(self) -> None:
+        out = pr_next.next_step(facts(files=[self.ROWS], refusals=self.TASKS))
+        self.assertTrue(out.startswith("low-risk record"), out)
+        self.assertTrue(pr_next.next_step(facts(files=[self.ROWS], refusals=self.TASKS, labels=["risk:high"])).startswith("approver"))
+
+    # trace: M2-415
+    def test_a_record_for_the_head_merges_a_refused_pr_as_owner_batch(self) -> None:
+        for refusals in (self.CONTENT, self.TASKS, None):
+            out = pr_next.next_step(facts(files=[self.DRAFT], refusals=refusals, approvals=[{"id": 5, "head": HEAD[:7]}]))
+            self.assertEqual(out, f"merge: python3 -I scripts/merge_ready.py --wait --approval 5 7 {HEAD} owner-batch")
+
+    # trace: M2-415
+    def test_unread_content_checks_ask_for_a_rerun_never_an_agent_or_a_general_merge(self) -> None:
+        out = pr_next.next_step(facts(refusals=None))
+        self.assertTrue(out.startswith("rerun orch_wake.py"), out)
+        self.assertIn("content checks", out)
+
+    # trace: M2-415
+    def test_the_steps_before_the_merge_are_unchanged(self) -> None:
+        self.assertTrue(pr_next.next_step(facts(draft=True, refusals=self.CONTENT)).startswith("mark ready"))
+        self.assertTrue(pr_next.next_step(facts(ci="red", refusals=self.CONTENT)).startswith("ci-red-check"))
+        self.assertTrue(pr_next.next_step(facts(files=[self.DRAFT, RETAINED], refusals=self.CONTENT)).startswith("owner"))
 
 
 class ReadyTests(unittest.TestCase):
