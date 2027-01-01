@@ -29,6 +29,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import startup_measure as sm  # noqa: E402  # justified: must follow the sys.path insert above
 
 PKG = "dk.bjarkebjarke.tally"
+# `dumpsys activity activities` as far as it is read before an uninstall: its title, and the entry of the launcher's one activity.
+ACTIVITIES_TITLE = "ACTIVITY MANAGER ACTIVITIES (dumpsys activity activities)\n"
+LAUNCHER_ENTRY = "  * Hist  #0: ActivityRecord{154566a u0 com.android.launcher3/.uioverrides.QuickstepLauncher t7}\n"
+APP_ENTRY = f"  * Hist  #0: ActivityRecord{{f09ef35 u0 {PKG}/.MainActivity t51 f}}}}\n"
 
 
 class FakeSuite:
@@ -196,6 +200,8 @@ class FakeDevice:
             return 0, ""
         if "dumpsys input_method" in joined:
             return 0, input_method(self.keyboard_shown())
+        if "dumpsys activity activities" in joined:
+            return 0, ACTIVITIES_TITLE + LAUNCHER_ENTRY
         if "input text" in joined:
             self.fields[self.focus] = args[-1]
             return 0, ""
@@ -893,6 +899,115 @@ class OneSet(unittest.TestCase):
         device = FakeDevice(self.suite, drawn=[(99999, 99999)] + [(100, 200)] * 9)
         result = self.run_set(device)
         self.assertEqual(result["summary"]["fully_drawn_ms"], {"median": 200, "min": 200, "max": 200})
+
+
+class ClosingApp(FakeDevice):
+    """The app is in front, as an earlier set leaves it (run 53127585129). After a force-stop the system still holds its activity for
+    `closing` more reads (the close animation). An uninstall while it is held leaves a kill pending that ends the next start of the
+    app, so no dump finds a window from then on."""
+
+    def __init__(self, suite: FakeSuite, closing: int = 2) -> None:
+        super().__init__(suite)
+        self.held = True
+        self.stopped = False
+        self.closing = closing
+        self.doomed = False
+
+    def __call__(self, args: list[str]) -> tuple[int, str]:
+        joined = " ".join(args)
+        self.stopped = self.stopped or "force-stop" in joined
+        if "dumpsys activity activities" in joined:
+            self.calls.append(list(args))
+            if self.held and self.stopped:
+                self.held = self.closing > 0
+                self.closing -= 1
+            return 0, ACTIVITIES_TITLE + (APP_ENTRY if self.held else "") + LAUNCHER_ENTRY
+        if args[:1] == ["uninstall"]:
+            self.doomed, self.held = self.held, False
+        if self.doomed and "uiautomator" in args:
+            self.calls.append(list(args))
+            return NULL_ROOT
+        answer: tuple[int, str] = super().__call__(args)
+        return answer
+
+
+# trace: M2-408.1
+class UninstallAfterTheActivityIsGone(unittest.TestCase):
+    """#1204: uninstalling an app whose activity the system still holds makes the system kill the app's next start a second later."""
+
+    def setUp(self) -> None:
+        self.suite = FakeSuite()
+        self.addCleanup(self.suite.close)
+        self.emu = sm.Emulators(self.suite.url, self.suite.url, "demo-tally")
+        self.clock = Clock()
+
+    def run_set(self, device: sm.Runner) -> sm.Figures:
+        return sm.measure_set(sm.Adb(device), self.emu, "apk/benchmark.apk", PKG, "P", 2, self.clock.sleep, self.clock.time)
+
+    def answering(self, *answers: tuple[int, str]) -> tuple[FakeDevice, sm.Runner]:
+        """A device whose reads of the activities give these answers in turn, the last one from then on."""
+        device, left = FakeDevice(self.suite), list(answers)
+
+        def runner(args: list[str]) -> tuple[int, str]:
+            if "activities" in args:
+                device.calls.append(list(args))
+                return left.pop(0) if len(left) > 1 else left[0]
+            return device(args)
+
+        return device, runner
+
+    def before_uninstall(self, device: FakeDevice) -> list[str]:
+        calls = [" ".join(c) for c in device.calls]
+        return calls[: calls.index(f"uninstall {PKG}")]
+
+    def test_a_set_over_the_app_in_front_stops_it_and_waits_for_its_activity_to_go(self) -> None:
+        device = ClosingApp(self.suite)
+        self.assertEqual(self.run_set(device)["summary"]["failed_runs"], 0)
+        self.assertEqual(self.before_uninstall(device), [f"shell am force-stop {PKG}"] + ["shell dumpsys activity activities"] * 3)
+
+    def test_an_activity_that_stays_fails_the_set_without_an_uninstall(self) -> None:
+        device = ClosingApp(self.suite, closing=1000)
+        with self.assertRaises(sm.MeasureError) as ctx:
+            self.run_set(device)
+        message = str(ctx.exception)
+        self.assertIn(f"{PKG} was not uninstalled", message)
+        self.assertIn(APP_ENTRY.strip(), message)
+        self.assertNotIn("\n", message)
+        self.assertEqual(self.clock.now, sm.SCREEN_WAIT_S)
+        self.assertFalse(device.has("install"))  # "uninstall" holds it too
+        self.assertEqual(self.suite.users, {})
+
+    def test_an_answer_that_could_not_be_read_is_not_taken_for_no_activity(self) -> None:
+        for answer in (
+            (255, "adb: device offline\n"),
+            (0, ""),
+            (0, ACTIVITIES_TITLE + "*** SERVICE 'activity' DUMP TIMEOUT (10000ms) EXPIRED ***\n"),
+            (0, "Can't find service: activity\n"),
+        ):
+            with self.subTest(answer=answer):
+                device, runner = self.answering(answer)
+                with self.assertRaises(sm.MeasureError) as ctx:
+                    self.run_set(runner)
+                self.assertIn("could not be read", str(ctx.exception))
+                self.assertFalse(device.has("install"))
+
+    def test_a_read_that_fails_once_is_read_again(self) -> None:
+        device, runner = self.answering((255, "adb: device offline\n"), (0, ACTIVITIES_TITLE + LAUNCHER_ENTRY))
+        self.run_set(runner)
+        self.assertEqual(self.before_uninstall(device)[1:], ["shell dumpsys activity activities"] * 2)
+
+    def test_an_activity_the_system_no_longer_holds_is_not_waited_for(self) -> None:
+        # Named only outside the `Hist` entries (the source of an old rotation), removed from its task (t-1), or the test module's.
+        dump = (
+            ACTIVITIES_TITLE
+            + f"      mLastPausedActivity: ActivityRecord{{cc u0 {PKG}/.MainActivity t9}}\n"
+            + f"        source=ActivityRecord{{dd u0 {PKG}/.MainActivity t8}} SCREEN_ORIENTATION_UNSPECIFIED\n"
+            + f"  * Hist  #1: ActivityRecord{{bb u0 {PKG}/.MainActivity t-1 f}}\n"
+            + f"  * Hist  #2: ActivityRecord{{aa u0 {PKG}.processdeath/.Runner t1}}\n"
+        )
+        device, runner = self.answering((0, dump))
+        self.run_set(runner)
+        self.assertEqual(self.before_uninstall(device)[1:], ["shell dumpsys activity activities"])
 
 
 class Cli(unittest.TestCase):
