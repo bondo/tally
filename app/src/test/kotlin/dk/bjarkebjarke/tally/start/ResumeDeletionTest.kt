@@ -9,6 +9,7 @@ import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
 import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
 import dk.bjarkebjarke.tally.domain.account.DeletionPhone
+import dk.bjarkebjarke.tally.domain.account.OwnLists
 import dk.bjarkebjarke.tally.domain.account.Reauthentication
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
@@ -48,6 +49,8 @@ private class Server :
     var facts: HouseholdFacts? = HouseholdFacts.NoHousehold
     var othersStay: Boolean? = false
     var authAnswer = DeletionAnswer.Done
+    var ownLists = OwnLists.Gone
+    var ownListsRuns = 0
 
     /** What happens while the Auth user is deleted (Firebase signs out then). */
     var duringAuthDelete = {}
@@ -103,7 +106,7 @@ private class Server :
         householdId: String,
     ) = true
 
-    override suspend fun deleteOwnLists(uid: String) = true
+    override suspend fun deleteOwnLists(uid: String) = ownLists.also { ownListsRuns++ }
 
     override suspend fun deleteUserDoc(uid: String): Boolean {
         steps += "deleteUserDoc"
@@ -198,6 +201,30 @@ class ResumeDeletionTest {
         server.authAnswer = needsSignIn
         resume().state() shouldBe blocked(DeleteAccountUiState(step = DeleteAccountStep.Password, required = true))
         marker.saved shouldBe ME
+    }
+
+    // trace: M3-13.3 AUTH-04.5
+
+    /** Till it has its own dialog (M3-13.3.1) it shows as a failed run: each start goes on, as Try again does. */
+    @Test
+    fun aHistoryTooLongForOneDayGoesOnAtEachStartTillTheListsAreGone() {
+        server.ownLists = OwnLists.Waiting
+        val failed =
+            blocked(
+                DeleteAccountUiState(error = DeleteAccountError.Failed, finishesAtNextStart = true, required = true),
+            )
+        repeat(2) {
+            val resume = resume()
+            resume.state() shouldBe failed
+            resume.dismissed() // Try again
+            resume.state() shouldBe failed
+        }
+        server.ownListsRuns shouldBe 4 // each start and each Try again
+        server.steps shouldBe emptyList()
+        marker.saved shouldBe ME
+        server.ownLists = OwnLists.Gone
+        resume().state() shouldBe ResumeState.Done()
+        server.steps shouldBe listOf("deleteUserDoc", "deleteAuthUser")
     }
 
     @Test
