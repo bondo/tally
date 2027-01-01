@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 661/693 (95%) | 32 |
+| M2 | Inventory lists | 662/694 (95%) | 32 |
 | M3 | Undo, redo and a log of changes | 100/122 (81%) | 22 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 661/693 done (95%), 32 open.
+**Progress:** 662/694 done (95%), 32 open.
 
 ### Tasks
 
@@ -933,8 +933,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-412.1 | UI&#58; the Offline bar lies over the bottom of the open list, and no row moves | done | M2-412, M2-O11 | implementer |  |
 | M2-412.2 | UI&#58; the Offline bar lies over the bottom of the log of changes | done | M2-412.1, M2-412.5 | implementer |  |
 | M2-412.2.1 | UI&#58; the Offline bar lies over the bottom of Lists and Archived lists | done | M2-412.2 | implementer |  |
-| M2-412.3 | UI&#58; the waiting icon in the top bar, in place of the bar while online | in progress | M2-412.2, M2-412.2.1, M2-411 | implementer | [#1969](https://github.com/bondo/tally/issues/1969) |
-| M2-412.4 | The waiting icon and the Offline bar are approved and built&#58; their proposed marks go (docs) | blocked | M2-412.3, M2-412.5 | implementer |  |
+| M2-412.3 | UI&#58; the waiting icon in the top bar, in place of the bar while online | done | M2-412.2, M2-412.2.1, M2-411 | implementer |  |
+| M2-412.3.1 | UI&#58; TalkBack says the waiting icon once per wait | ready | M2-412.3 | implementer |  |
+| M2-412.4 | The waiting icon and the Offline bar are approved and built&#58; their proposed marks go (docs) | blocked | M2-412.3, M2-412.3.1, M2-412.5 | implementer |  |
 | M2-412.5 | UI&#58; on the open list, a row that is focused or dragged is not left under the Offline bar | done | M2-412.1 | implementer |  |
 | M2-403 | UI&#58; a tap anywhere at the end of a row opens the menu of the move handle | done | M2-270.9.2 | implementer |  |
 | M2-383 | The keyboard's Done key on New list closes the keyboard and makes no list | done | none | implementer |  |
@@ -1095,7 +1096,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-127.4 | Dependency bump left out of M2-127&#58; compose-rules detekt 0.7.0 with a matching detekt | blocked | M2-127.1, M2-382.8.3 | implementer |  |
 | M2-127.5 | Dependency bump left out of M2-127&#58; Hilt 2.61 | done | none | implementer |  |
 | M2-127.6 | Weekly grouped dependency bumps (Dependabot #1869 to #1877) | done | none | implementer |  |
-| M2-127.7 | Dependency bump left out of M2-127.6&#58; fast-check 5.0.1 | ready | none | implementer |  |
+| M2-127.7 | Dependency bump left out of M2-127.6&#58; fast-check 5.0.1 | in progress | none | implementer | [#1972](https://github.com/bondo/tally/issues/1972) |
 | M2-127.8 | Dependency bump left out of M2-127.6&#58; mypy 2.5.0 | done | none | implementer |  |
 | M2-127.9 | Dependency bump left out of M2-127.6&#58; firebase-tools 16.0.1 | blocked | M2-O9 | implementer |  |
 | M2-107 | Diagnostics&#58; a timed-out step wait names the wait and the screen it saw (#1141) | done | none | implementer |  |
@@ -1219,7 +1220,7 @@ flowchart LR
     n15["M2-382.8.2 Lint: convert the strings that StringSh… (ready)"]:::ready
     n16["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n17["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n18["M2-412.3 UI: the waiting icon in the top bar, i… (in progress)"]:::progress
+    n18["M2-412.3.1 UI: TalkBack says the waiting icon onc… (ready)"]:::ready
     n19["M2-412.4 The waiting icon and the Offline bar a… (blocked)"]:::blocked
     n20["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n21["M2-414 The waiting bar also counts a pin or a… (ready)"]:::ready
@@ -1227,7 +1228,7 @@ flowchart LR
     n23["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
     n24["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n25["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n26["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n26["M2-127.7 Dependency bump left out of M2-127.6:… (in progress)"]:::progress
     n27["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
     n28["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
     n29["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
@@ -1344,7 +1345,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-12.1.2 | Data&#58; deleting the logs of a list keeps to a daily budget and goes on the next day | done | M3-12.1.2.1 | implementer |  |
 | M3-12.1.2.2 | Data and app&#58; a list delete that waits for the next day's budget starts again on that day, not bef… | done | M3-12.1.2 | implementer |  |
 | M3-12.1.2.1 | Data&#58; the count of the history entries that one phone deletes a day | done | M3-12.1.3.1 | implementer |  |
-| M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | in progress | M3-12.1.2, M3-O4, M2-377, M2-385 | implementer | [#1971](https://github.com/bondo/tally/issues/1971) |
+| M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | ready | M3-12.1.2, M3-O4, M2-377, M2-385 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
 | M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | done | M3-14, M3-O10 | implementer |  |
 | M3-15 | Data&#58; the builders of the history&#58; its start, a log and its entries | done | M3-10, M3-10.1, M3-12, M3-08.1.2 | implementer |  |
@@ -1421,7 +1422,7 @@ flowchart LR
     n3["M3-11.1.3.1.2 Domain: the edits of two phones: equa… (ready)"]:::ready
     n4["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
     n5["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
-    n6["M3-13 Data: a person who leaves, is removed… (in progress)"]:::progress
+    n6["M3-13 Data: a person who leaves, is removed… (ready)"]:::ready
     n7["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
     n8["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
     n9["M3-17 Data: Undo and Redo act on my log (blocked)"]:::blocked
@@ -1829,7 +1830,7 @@ flowchart LR
 | Milestone | Traced | Charter-only | Untraced | Name |
 |---|---|---|---|---|
 | M1 | 73 | 6 | 0 | Accounts and households |
-| M2 | 139 | 0 | 11 | Inventory lists |
+| M2 | 140 | 0 | 10 | Inventory lists |
 | M3 | 36 | 0 | 1 | Undo, redo and a log of changes |
 | M4 | 2 | 0 | 20 | Packing lists and trips |
 
@@ -1838,7 +1839,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 188 | 39 |
-| Class B | 158 | 17 |
+| Class B | 159 | 17 |
 | Class C | 118 | 156 |
 
 Apart, in no slice: 474 done rows without a class, 25 docs-only rows.
@@ -1877,7 +1878,7 @@ Apart, in no slice: 474 done rows without a class, 25 docs-only rows.
 - **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +21
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
-- **task** M2-412.4: waits on M2-412.3
+- **task** M2-412.4: waits on M2-412.3.1
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
 - **task** M2-127.9: waits on M2-O9
 - **task** M2-128.4.2.2.8: waits on M2-128.4.2.2.2
