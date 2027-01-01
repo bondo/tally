@@ -106,7 +106,8 @@ class WaitingSignTest {
 
     private fun tip() = compose.onNodeWithText(WAITING)
 
-    private fun signWhileOnlineOnly() {
+    private fun signWhileOnlineOnly(row: String? = null) {
+        row?.let { name -> stays { row(name) } }
         sign().assertDoesNotExist()
         becomes(BannerState.Waiting)
         sign().assertHasClickAction().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
@@ -130,22 +131,19 @@ class WaitingSignTest {
     @Test
     fun `Lists has the sign and no bar while online, and no row moves`() {
         lists()
-        stays { row("Christmas") }
-        signWhileOnlineOnly()
+        signWhileOnlineOnly("Christmas")
     }
 
     @Test
     fun `Archived lists has the sign and no bar while online, and no row moves`() {
         archived()
-        stays { row("Christmas") }
-        signWhileOnlineOnly()
+        signWhileOnlineOnly("Christmas")
     }
 
     @Test
     fun `the open list has the sign and no bar while online, and no row moves`() {
         openList()
-        stays { row("Bell") }
-        signWhileOnlineOnly()
+        signWhileOnlineOnly("Bell")
     }
 
     @Test
@@ -161,12 +159,15 @@ class WaitingSignTest {
     }
 
     @Test
-    fun `a tap shows the text, and no timer takes it away`() {
+    fun `a tap shows the text, no timer takes it away, and it goes with the sign for good`() {
         openList()
         tapped()
-        tip().assertExists()
         compose.mainClock.advanceTimeBy(60_000)
         tip().assertExists()
+        becomes(BannerState.None)
+        tip().assertDoesNotExist()
+        becomes(BannerState.Waiting)
+        tip().assertDoesNotExist()
     }
 
     @Test
@@ -190,16 +191,6 @@ class WaitingSignTest {
             outside.recycle()
         }
         compose.waitForIdle()
-        tip().assertDoesNotExist()
-    }
-
-    @Test
-    fun `the text goes with the sign and does not come back with the next one`() {
-        openList()
-        tapped()
-        becomes(BannerState.None)
-        tip().assertDoesNotExist()
-        becomes(BannerState.Waiting)
         tip().assertDoesNotExist()
     }
 
