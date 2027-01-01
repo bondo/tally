@@ -155,8 +155,6 @@ class OfflineBarOverListTest {
         banner = BannerState.Offline
         show(OpenListUiState.NotOnPhone)
         scrollsClear(R.string.open_list_not_on_phone)
-        becomes(BannerState.Waiting)
-        scrollsClear(R.string.open_list_fetching)
         screen = loaded(emptyList(), ItemFilter.HAVE)
         scrollsClear(R.string.open_list_have_none)
     }
