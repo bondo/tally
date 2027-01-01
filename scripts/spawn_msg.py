@@ -49,7 +49,8 @@ Usage:
                   (notes or PR label), else implementer-sonnet; tooling after a failed review round stays a pick by hand), the environment (a task's
                   notes naming tooling, or a changed path under the guard's PROTECTED list: --pr, --offline, or --changed-path P, repeatable) and the
                   §2.1 tags; approver: approver-sonnet only when docs/tasks.toml is the only
-                  owner-only path of every PR (--pr repeats for a batch)
+                  owner-only path of every PR (--pr repeats for a batch) and merge_ready.py's general content checks refuse none of its files
+                  (they read the base and head text of a working draft or res XML file; --offline takes it from DIR/contents.json, {"path@ref": text})
   --doc FILE      the file that holds section 8 (default docs/ORCHESTRATION.md; tests)
   --short         print a spawn prompt of a few lines instead (M2-237.1, owner decision 8034374024), plus the profile line: the worker runs the printed command,
                   which prints the full message from origin/main (not from its own branch), pinned with --expect-head (the PR head; a moved head stops the
@@ -66,6 +67,7 @@ Exit status: 0 printed the message, 1 a problem, 2 bad usage.
 from __future__ import annotations
 
 import argparse
+import base64
 import contextlib
 import json
 import re
@@ -110,6 +112,7 @@ NEGATED_RE = re.compile(
 )
 # M1-269: notes that record screenshot goldens get the section 8.2 golden block; the label name, idioms and a negation ("no goldens") do not
 GOLDEN_NOTES_RE = re.compile(r"(?<!\bno )(?<!\bnot )(?<!\bnever )(?<!\bwithout )\bgoldens?\b(?!-|\s+(?:path|master|guard|label))", re.I)
+HUNK_ID_RE = re.compile(r'@@ [^@]*@@ id = "([^"]+)"')
 NOTES_PROFILE_RE = re.compile(r"\bProfile (implementer-sonnet|implementer)\b")
 HANDLE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}")
 SHA_RE = re.compile(r"[0-9a-f]{40}")
@@ -246,31 +249,40 @@ def deferral_records(pr: Mapping[str, Any], comments: list[Any], history: list[f
     return "; ".join(records) or "none"
 
 
-def tasks_from_patch(files: Sequence[Any]) -> tuple[list[str] | None, bool]:
-    """(ids this PR marks done, whether its docs/tasks.toml diff changes more than status lines). (None, True): GitHub gives no patch for a move of
-    finished rows to docs/tasks-done/, which is large, so the ids are unread (M2-303.1.2)."""
+def tasks_from_patch(files: Sequence[Any]) -> tuple[list[str] | None, bool, str]:
+    """(ids this PR marks done, whether its docs/tasks.toml diff changes more than status lines, why the ids are unread or ""). The ids are None, never
+    a guess, when GitHub gives no patch for a move of finished rows to docs/tasks-done/, which is large (M2-303.1.2), or when a flipped status has its
+    row's id neither among the lines of its hunk nor on the hunk's @@ line (M2-415): an id of an earlier hunk is another row's."""
     for f in files:
         if isinstance(f, dict) and f.get("filename") == "docs/tasks.toml":
             patch = f.get("patch")
             if not isinstance(patch, str) or not patch.strip():
                 if any(isinstance(x, dict) and str(x.get("filename")).startswith(merge_ready.TASKS_DONE) for x in files):
-                    return None, True
+                    return None, True, "GitHub gives no patch for docs/tasks.toml: read its diff"
                 raise Problem("files.json: docs/tasks.toml has no patch (too large for the API?); cannot tell its tasks")
-            done, row_id, other = [], None, False
+            done, row_id, other, unread = [], None, False, ""
             for line in patch.split("\n"):
-                body = line[1:]
-                m = re.match(r'id = "([^"]+)"', body)
-                if m:
-                    row_id = m.group(1)
-                if line.startswith(("+++", "---", "@@")) or not line.startswith(("+", "-")):
+                if line.startswith("@@"):  # git puts the last line before the hunk that starts with a letter on it: the id, when that is the row's
+                    m = HUNK_ID_RE.match(line)
+                    row_id = m.group(1) if m else None
                     continue
-                if re.match(r"status = ", body):
-                    if line.startswith("+") and re.match(r'status = "done"', body) and row_id:
-                        done.append(row_id)
-                else:
+                body = line[1:]
+                if not line.startswith("-"):  # a removed line is the old row's
+                    if body.startswith("[[task]]"):
+                        row_id = None
+                    elif m := re.match(r'id = "([^"]+)"', body):
+                        row_id = m.group(1)
+                if line.startswith(("+++", "---")) or not line.startswith(("+", "-")):
+                    continue
+                if not re.match(r"status = ", body):
                     other = True
-            return list(dict.fromkeys(done)), other
-    return [], False
+                elif line.startswith("+") and re.match(r'status = "done"', body):
+                    if row_id:
+                        done.append(row_id)
+                    else:
+                        unread = "the docs/tasks.toml patch does not show the id of every finished row: read its diff"
+            return (None if unread else list(dict.fromkeys(done))), other, unread
+    return [], False, ""
 
 
 def collaborator_text(pr: Mapping[str, Any], collab: str | None) -> str:
@@ -392,7 +404,7 @@ def build(role: str, dest: Path | None, a: argparse.Namespace) -> dict[str, str]
         comments = comments_of(a, dest)
         history = findings.rounds(comments)
         base = field(findings.read_json(dest, "compare.json"), "merge_base_commit.sha", "compare.json", SHA_RE)
-        done, more = tasks_from_patch(findings.read_json(dest, "files.json", need_list=True))
+        done, more, unread = tasks_from_patch(findings.read_json(dest, "files.json", need_list=True))
         latest = findings.latest_findings(history)
         if history and history[-1].head is None:
             raise Problem(f"comments.json: round {history[-1].round} has no readable reviewed_range head (never fall back to an older round)")
@@ -414,7 +426,7 @@ def build(role: str, dest: Path | None, a: argparse.Namespace) -> dict[str, str]
             "batch round": str(batch_round(a, history, comments)),
             "reviewed_through": since,
             "ids with one line each": still_open,
-            "task ids": "unread (GitHub gives no patch for docs/tasks.toml: read its diff)" if done is None else ", ".join(done) or "none",
+            "task ids": f"unread ({unread})" if done is None else ", ".join(done) or "none",
         }
         if more:
             values["task rows"] = ""
@@ -622,6 +634,37 @@ def approver_profile(paths_per_pr: Sequence[Iterable[str]]) -> str:
     return "approver-sonnet" if only_tasks else "approver"
 
 
+class SavedContents:
+    """merge_ready's content reads from DIR/contents.json ({"path@ref": text}), as --offline reads no network; a missing entry fails as gh does."""
+
+    def __init__(self, dest: Path) -> None:
+        self.texts: dict[str, Any] = findings.read_json(dest, "contents.json") if (dest / "contents.json").is_file() else {}
+
+    def get(self, path: str) -> dict[str, str]:
+        m = re.search(r"/contents/(.+)\?ref=(.+)", path)
+        text = self.texts.get(f"{m[1]}@{m[2]}") if m else None
+        if not isinstance(text, str):
+            raise merge_ready.ApiError(f"contents.json has no {path}")
+        return {"content": base64.b64encode(text.encode()).decode()}
+
+
+def content_refused(a: argparse.Namespace, dest: Path) -> bool:
+    """Whether merge_ready.py's `general` content checks refuse a file of the PR (M2-415): such a file is owner-only whatever its path says. A file
+    they cannot read is refused (fail closed), and so is a --changed-path besides the task rows when the dir has no files.json to judge it by."""
+    if not (dest / "files.json").is_file():
+        return any(p != merge_ready.TASKS_TOML for p in a.changed_path or [])
+    files = findings.read_json(dest, "files.json", need_list=True)
+    pr = findings.read_json(dest, "pr.json")
+    sha = field(pr, "head.sha", "pr.json", SHA_RE)
+    base = field(pr, "base.ref", "pr.json", SAFE_RE)
+    api = SavedContents(dest) if a.offline is not None else merge_ready.GhApi()
+    repo = "offline" if a.offline is not None else repo_slug.resolve()
+    try:
+        return bool(merge_ready.general_content_problems(api, repo, base, sha, files))
+    except (merge_ready.ApiError, KeyError, TypeError, ValueError, AttributeError):
+        return True
+
+
 def changed_paths(dest: Path) -> list[str]:
     """The paths (a rename's old name too) of dest/files.json."""
     files = findings.read_json(dest, "files.json", need_list=True)
@@ -701,6 +744,8 @@ def approver_profile_line(a: argparse.Namespace, dests: list[Path]) -> str:
     """The profile line of an approver message for one PR or a batch (--pr repeats): the batch decides sonnet, not one PR."""
     paths = [list(a.changed_path)] if a.changed_path else [changed_paths(d) for d in dests]
     name = approver_profile(paths)
+    if name == "approver-sonnet" and any(content_refused(a, d) for d in dests):
+        name = "approver"
     spec = read_profile(a, name)
     tags = [*milestone_tags(pr_done_ids(dests), {}), "role:approver", *(f"pr:{n}" for n in pr_numbers(a, dests))]
     return f"profile: {name} model={spec['model']} effort={spec['effort']} environment=normal tags={','.join(tags)}\n"

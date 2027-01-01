@@ -4,6 +4,7 @@ The digest starts tasks.py, state_body.py and collab_inbox.py as processes. Here
 were most of this file's time); RealScriptTests and every test with a tasks.py of its own still start them for real.
 """
 
+import base64
 import io
 import itertools
 import json
@@ -1816,7 +1817,7 @@ class ResultsLineTests(unittest.TestCase):
 
 # --- M1-263.1: one NEXT line per open PR, from pr_next.py ---
 
-DOCS = {"filename": "docs/PLAN.md", "additions": 3, "deletions": 1}
+DOCS = {"filename": "docs/RESEARCH.md", "additions": 3, "deletions": 1}  # no working draft, so no content to read
 
 
 class FakeApi:
@@ -2046,6 +2047,26 @@ class SlowJobCiTests(unittest.TestCase):
 SLOW_OK = tuple({"name": n, "status": "completed", "conclusion": "success"} for n in merge_ready.SLOW_JOBS)
 
 
+class ContentsApi(FakeApi):
+    """FakeApi that also serves the contents of {(path, "base"|"head"|"main"): text}, "base" being the merge base (and main's tip when no "main" text
+    is given); another contents read fails as gh does."""
+
+    def __init__(self, files, texts):
+        super().__init__(files, compare={"merge_base_commit": {"sha": "f" * 40}})
+        self.texts, self.reads = texts, []
+
+    def get(self, path):
+        if "/contents/" not in path:
+            return super().get(path)
+        self.reads.append(path)
+        name, ref = path.split("/contents/")[1].split("?ref=")
+        where = "head" if ref == HEAD12 else "main" if ref == "main" and (name, "main") in self.texts else "base"
+        text = self.texts.get((name, where))
+        if text is None:
+            raise merge_ready.ApiError("HTTP 502")
+        return {"content": base64.b64encode(text.encode()).decode()}
+
+
 class PrNextSectionTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -2095,6 +2116,63 @@ class PrNextSectionTests(unittest.TestCase):
 
     def test_a_draft_is_marked_ready(self):
         self.assertTrue(self.one([self.clean()], pr=acc.pr(12), api=FakeApi()).startswith("mark ready: scripts/mark-ready.sh 12"))
+
+    # trace: M2-415
+    def test_a_milestone_file_is_judged_by_merge_readys_content_checks(self):
+        draft = {"filename": "docs/milestones/M2.md", "status": "modified", "patch": "@@ -9 +9 @@\n-a\n+b\n"}
+        passing = "# M2\n\nStatus: working draft, not owner-approved (see issue #15).\n"
+        failing = "# M2\n\nStatus: reworded, not owner-approved.\n"
+        for head, want in ((passing, "merge: "), (failing, "approver: "), (None, "rerun orch_wake.py")):
+            texts = {(draft["filename"], "base"): passing, (draft["filename"], "head"): head}
+            out = self.one([self.clean()], api=ContentsApi([draft], texts))
+            self.assertTrue(out.startswith(want), (head, out))
+
+    # trace: M2-415
+    def test_a_tasks_toml_diff_is_judged_by_tasks_problems(self):
+        tasks = {"filename": "docs/tasks.toml", "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+b\n"}
+        row = '[[task]]\nid = "M1-1"\nassignee = "implementer"\nstatus = "todo"\nnotes = "n"\n'
+        flipped = row.replace('"todo"', '"done"')
+        for head, want in (
+            (flipped, "merge: "),
+            (row.replace('"n"', '"edited"'), "low-risk record: "),
+            (row + row.replace("M1-1", "M1-2"), "low-risk record: "),
+            (None, "rerun orch_wake.py"),
+        ):
+            texts = {("docs/tasks.toml", "base"): row, ("docs/tasks.toml", "head"): head}
+            out = self.one([self.clean()], api=ContentsApi([tasks], texts))
+            self.assertTrue(out.startswith(want), (head, out))
+        # another PR's row on main since the merge base is not this PR's change
+        texts = {("docs/tasks.toml", "base"): row, ("docs/tasks.toml", "head"): flipped}
+        texts[("docs/tasks.toml", "main")] = row + row.replace("M1-1", "M1-3")
+        out = self.one([self.clean()], api=ContentsApi([tasks], texts))
+        self.assertTrue(out.startswith("merge: "), out)
+
+    # trace: M2-415
+    def test_a_failed_compare_asks_for_a_rerun_not_a_verdict_against_mains_tip(self):
+        tasks = {"filename": "docs/tasks.toml", "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+b\n"}
+        row = '[[task]]\nid = "M1-1"\nassignee = "implementer"\nstatus = "todo"\n'
+        api = ContentsApi([tasks], {("docs/tasks.toml", "base"): row, ("docs/tasks.toml", "head"): row})
+        api.compare = merge_ready.ApiError("HTTP 502")
+        out = self.one([self.clean()], api=api)
+        self.assertTrue(out.startswith("rerun orch_wake.py"), out)
+
+    # trace: M2-415
+    def test_content_is_read_only_for_a_ready_pr_with_green_ci(self):
+        draft = {"filename": "docs/milestones/M2.md", "status": "modified", "patch": "@@ -9 +9 @@\n-a\n+b\n"}
+        text = "# M2\n\nStatus: working draft, not owner-approved (see issue #15).\n"
+        texts = {(draft["filename"], "base"): text, (draft["filename"], "head"): text}
+        failed = ({"status": "completed", "conclusion": "failure"},)
+        pending = ({"status": "in_progress", "conclusion": None},)
+        for name, kw, read in (
+            ("ready and green", {}, True),
+            ("draft", {"pr": acc.pr(12)}, False),
+            ("red CI", {"runs": failed}, False),
+            ("pending CI", {"runs": pending}, False),
+        ):
+            with self.subTest(name):
+                api = ContentsApi([draft], texts)
+                self.one([self.clean()], api=api, **kw)
+                self.assertEqual(bool(api.reads), read, api.reads)
 
     def test_without_the_follow_api_the_file_list_is_unknown_so_a_full_reviewer(self):
         self.assertIn("file list is unavailable", self.one([self.clean()]))
