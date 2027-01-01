@@ -7019,7 +7019,7 @@ assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M2-382.8.2"]
-notes = "With compose-rules 0.6.10; alpha.8 and compose-rules 0.7.0 stay with M2-127.4. Needed before the Gradle 10 wrapper update. :app:detektBenchmark then raises no artifact transform warning. Seen with alpha.7: testDetektRules fails (violating-typed misses InjectDispatcher, LongParameterList, UnusedPrivateFunction, UnusedPrivateProperty) and :app:detektDebug uses the output of kspDebugKotlin without declaring it. Update gradle/verification-metadata.xml and docs/adr/0001-detekt-version.md. Environment: normal unless it touches a path in PROTECTED"
+notes = "With compose-rules 0.6.10; alpha.8 and compose-rules 0.7.0 stay with M2-127.4. Needed before the Gradle 10 wrapper update. :app:detektBenchmark then raises no artifact transform warning. Seen with alpha.7: testDetektRules fails (violating-typed misses InjectDispatcher, LongParameterList, UnusedPrivateFunction, UnusedPrivateProperty) and :app:detektDebug uses the output of kspDebugKotlin without declaring it. Update gradle/verification-metadata.xml and docs/adr/0001-detekt-version.md. Also 7 UseEmptyCounterpart findings with alpha.7 on main at e43bdecb (ChangeLogLines.kt, SkippedStepsEmulatorTest.kt, MoveStepsTest.kt, SkippedStepsTest.kt): fix them first. Environment: normal unless it touches a path in PROTECTED"
 
 [[task]]
 id = "M2-382.9"
