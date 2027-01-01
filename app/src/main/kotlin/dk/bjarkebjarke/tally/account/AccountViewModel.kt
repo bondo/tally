@@ -10,12 +10,16 @@ import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignOutResult
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The Account screen's state (wireframe 18): who is signed in, and "Sign out" (AUTH-03)
@@ -44,6 +48,14 @@ class AccountViewModel
 
         init {
             opened()
+            // M2-381.2: made while another Account's sign-out still runs (its activity is gone): this one follows it.
+            // Before the session is watched, so that nobody signed in frees "Sign out" again.
+            signOutSteps.running?.let { run ->
+                begin(ran = signOutSteps.runningFor) { onClearing ->
+                    onClearing()
+                    run.await()
+                }
+            }
             // Nobody signed in, by the session: the question and messages go, and "Sign out" is free.
             viewModelScope.launch {
                 session.signedIn().collect { signedIn ->
@@ -73,7 +85,7 @@ class AccountViewModel
         }
 
         /** "Sign out": with an unfinished deletion it asks first, as signing out cancels it (M2-133). */
-        fun signOut(): Unit = begin { if (deletion.isUnfinished()) null else signOutSteps() }
+        fun signOut(): Unit = begin { onClearing -> if (deletion.isUnfinished()) null else signOutSteps(onClearing) }
 
         /**
          * "Sign out anyway": whatever was not sent yet is lost. In the question of an unfinished deletion it answers
@@ -81,7 +93,14 @@ class AccountViewModel
          */
         fun signOutAnyway() {
             val aboutDeletion = state.value.question == SignOutQuestion.DeletionUnfinished
-            begin { if (aboutDeletion) signOutSteps() else signOutSteps.discardingUnsentChanges() }
+            begin { onClearing ->
+                if (aboutDeletion) {
+                    signOutSteps(onClearing)
+                } else {
+                    onClearing()
+                    signOutSteps.discardingUnsentChanges()
+                }
+            }
         }
 
         /**
@@ -110,37 +129,49 @@ class AccountViewModel
         fun twoStepMessageShown() = state.update { it.copy(twoStepMessage = null) }
 
         /** Runs [step] once at a time; its null is the question of an unfinished deletion, with nothing run. */
-        private fun begin(step: suspend () -> SignOutResult?) {
+        private fun begin(
+            ran: Duration = Duration.ZERO,
+            step: suspend (onClearing: () -> Unit) -> SignOutResult?,
+        ) {
             if (state.value.signingOut) return
             state.update { it.copy(signingOut = true, question = null, failed = false) }
             val asked = signOuts
             val cancelled = cancels
             viewModelScope.launch {
-                val result = step()
+                // M2-381.1: a connect that hangs can hold the clear for about a minute, so the row says so.
+                // Not while it only waits for unsent changes: that wait ends in the question after the same 5 s.
+                val clearing = CompletableDeferred<Unit>()
+                val slow =
+                    launch {
+                        delay(TAKING_LONG_AFTER_MS.milliseconds - ran)
+                        clearing.await()
+                        if (asked == signOuts) state.update { it.copy(takingLong = true) }
+                    }
+                val result = step { clearing.complete(Unit) }
+                slow.cancel()
                 val sending = crashReports.isSending()
                 if (asked != signOuts) return@launch
                 val left = cancelled != cancels
                 state.update {
+                    val ended = it.copy(signingOut = false, takingLong = false)
                     when (result) {
                         null -> {
-                            it.copy(
-                                signingOut = false,
+                            ended.copy(
                                 question = SignOutQuestion.DeletionUnfinished.takeUnless { left },
                             )
                         }
 
                         SignOutResult.SignedOut -> {
-                            it.copy(signingOut = false)
+                            ended
                         }
 
                         SignOutResult.Failed -> {
                             // M2-132: the failed clear turned "Send crash reports" off already.
-                            it.copy(signingOut = false, failed = true, sendCrashReports = sending)
+                            ended.copy(failed = true, sendCrashReports = sending)
                         }
 
                         is SignOutResult.ConfirmUnsentChanges -> {
-                            it.copy(
-                                signingOut = false,
+                            ended.copy(
                                 question = result.question().takeUnless { left },
                             )
                         }
@@ -150,6 +181,9 @@ class AccountViewModel
         }
     }
 
+/** How long a sign-out runs before Account says that it is still going on (M2-O7). */
+private const val TAKING_LONG_AFTER_MS = 5_000L
+
 private fun SignOutResult.ConfirmUnsentChanges.question(): SignOutQuestion =
     if (unsentChangesSeen) SignOutQuestion.NotSentYet else SignOutQuestion.MayNotBeSent
 
@@ -157,6 +191,8 @@ data class AccountUiState(
     val profile: AccountProfile,
     /** Sign-out is running: "Sign out" waits. */
     val signingOut: Boolean = false,
+    /** The sign-out has run for 5 s (M2-381.1): the row says that it is still going on. */
+    val takingLong: Boolean = false,
     val question: SignOutQuestion? = null,
     /** The copy on the phone could not be deleted, so the user is still signed in. */
     val failed: Boolean = false,

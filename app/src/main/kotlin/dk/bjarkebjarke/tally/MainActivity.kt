@@ -9,6 +9,7 @@ import androidx.activity.viewModels
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,6 +36,7 @@ import dk.bjarkebjarke.tally.home.CreateListRoute
 import dk.bjarkebjarke.tally.home.CreateListViewModel
 import dk.bjarkebjarke.tally.home.ListsViewModel
 import dk.bjarkebjarke.tally.home.listsActions
+import dk.bjarkebjarke.tally.home.nameOf
 import dk.bjarkebjarke.tally.household.HouseholdRoute
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
@@ -48,8 +50,10 @@ import dk.bjarkebjarke.tally.openlist.OpenListRoute
 import dk.bjarkebjarke.tally.openlist.OpenListViewModel
 import dk.bjarkebjarke.tally.openlist.RenameListRoute
 import dk.bjarkebjarke.tally.openlist.RenameListViewModel
+import dk.bjarkebjarke.tally.openlist.ShareKind
 import dk.bjarkebjarke.tally.openlist.ShareListRoute
 import dk.bjarkebjarke.tally.openlist.ShareListViewModel
+import dk.bjarkebjarke.tally.openlist.deleteEnded
 import dk.bjarkebjarke.tally.openlist.showsShared
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorHost
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorRoute
@@ -211,6 +215,7 @@ class MainActivity : ComponentActivity() {
             val draft = createListModel.uiState.collectAsStateWithLifecycle()
             val creating by remember { derivedStateOf { draft.value != null } }
             val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
+            TellOfDeletesEndedAway()
             TallyApp(
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
@@ -224,6 +229,8 @@ class MainActivity : ComponentActivity() {
                 },
                 homeNotice = homeNotice.takeIf { !creating }, // it would run out behind the dialog
                 openList = { id, onBack, onShowLists -> OpenListContent(id, onBack, onShowLists, banner) },
+                // a shared list, as its delete is sent
+                onListLeft = { id -> if (deleteListModel.left(id)) deletedHere(id) },
                 pendingInvite = invite,
                 join = { code, onClose -> JoinRoute(joinModel, code, onClose) },
                 onInviteClose = { closeInvite(joinModel, pendingInvite) },
@@ -245,6 +252,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The home tells of the deletes that ended after their list was left (LIST-04.3). */
+    @Composable
+    private fun TellOfDeletesEndedAway() {
+        val ended by deleteListModel.endedAway.collectAsStateWithLifecycle()
+        SideEffect(ended) {
+            ended.filter(deleteListModel::takeAway).forEach(openListModel.elsewhere::deleteEnded)
+        }
+    }
+
     /** The open list with the screens it opens over itself: rename, delete and share (M2-30, M2-34). */
     @Composable
     private fun OpenListContent(
@@ -260,36 +276,41 @@ class MainActivity : ComponentActivity() {
             shareListModel.uiState
                 .collectAsStateWithLifecycle()
                 .value.ask != null
+        val changes by shareListModel.changing.collectAsStateWithLifecycle()
         val elsewhere = openListModel.elsewhere
-        val deletedHere = {
-            elsewhere.deletedHere(id)
-            listsModel.deletedHere(id)
-        }
+        val lists = listsModel.uiState.collectAsStateWithLifecycle()
+        val listName by remember(id) { derivedStateOf { lists.value.nameOf(id) } }
         OpenListRoute(
             openListModel,
             id,
             itemSheetModel,
-            onBack = {
-                if (deleteListModel.left(id)) deletedHere() // a shared list, as its delete is sent
-                onBack()
-            },
+            onBack = onBack,
             onRename = { renameListModel.open(id, it) },
             onDelete = { name, count -> deleteListModel.open(id, name, count) },
             banner = banner,
             // the open animation: the rows keep their order until it has finished (M2-92, #956)
             transitionRunning = isTransitioning(),
-            onShare = { kind, household -> shareListModel.open(id, kind, household) },
+            onShare =
+                { kind: ShareKind, household: String -> shareListModel.open(id, kind, household) }
+                    .takeIf { id !in changes.onTheirWay },
             snackbar = snackbar,
             covered = renaming || deleting || sharing,
             onShowLists = onShowLists,
+            listName = listName,
         )
         RenameListRoute(renameListModel, id)
         val onSending = { sent: Boolean -> if (sent) elsewhere.deletedHere(id, open = true) else elsewhere.opened(id) }
         DeleteListRoute(deleteListModel, id, snackbar, openListModel::showsShared, onSending) {
-            deletedHere()
+            deletedHere(id)
             onBack()
         }
         ShareListRoute(shareListModel, id, snackbar)
+    }
+
+    /** The user deleted the list [id] on its own screen: its loss is not told of, and the kept rows drop it. */
+    private fun deletedHere(id: String) {
+        openListModel.elsewhere.deletedHere(id)
+        listsModel.deletedHere(id)
     }
 
     @Composable

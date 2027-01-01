@@ -6,6 +6,8 @@ import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.data.list.FirestoreArchivedLists
 import dk.bjarkebjarke.tally.data.list.FirestoreItems
 import dk.bjarkebjarke.tally.data.list.FirestorePinnedLists
+import dk.bjarkebjarke.tally.data.shape.HistoryPayloads
+import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.OrderPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
@@ -17,6 +19,10 @@ import dk.bjarkebjarke.tally.domain.household.Invites
 import dk.bjarkebjarke.tally.domain.household.Leaving
 import dk.bjarkebjarke.tally.domain.household.Transfer
 import dk.bjarkebjarke.tally.domain.list.Archiving
+import dk.bjarkebjarke.tally.domain.list.HistoryChange
+import dk.bjarkebjarke.tally.domain.list.ItemBatch
+import dk.bjarkebjarke.tally.domain.list.ItemChange
+import dk.bjarkebjarke.tally.domain.list.ItemWrite
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.Pinning
 import kotlinx.coroutines.flow.first
@@ -28,6 +34,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -255,6 +262,57 @@ class OldShapesEmulatorTest {
             assertEquals(listOf(two + one, emptyMap<String, Any>()), fields(order.path, "start", "placed"))
         }
 
+    // trace: M3-15.3.2
+    @Test
+    fun aListWithoutAHistoryOpensAndTakesItsStartALogAndATickWithItsEntry() =
+        fixture {
+            val ann = signIn("Ann")
+            val listId = hid()
+            val milk = hid()
+            listWithoutHistory(listId, ann, milk).seed()
+
+            suspend fun haves() =
+                FirestoreItems(session, auth)
+                    .open(listId)
+                    .first { it != OpenList.Loading }
+                    .let { list -> (list as OpenList.Open).items.associate { it.id to it.have } }
+            assertEquals(mapOf(milk to false), haves())
+
+            // Three writes, in the order M3-15.1 sends them (M3.md H7).
+            val db = session.firestore()
+            val list = db.document("lists/$listId")
+            assertEquals(listOf(null), fields(list.path, "historyFrom"))
+            list.update(ListPayloads.historyStarted().toFirestore()).await()
+            val log = list.collection("history").document()
+            log.set(HistoryPayloads.log(ann).toFirestore()).await()
+            val item = db.document("lists/$listId/items/$milk")
+            val entry = log.collection("changes").document()
+            val seen = Instant.ofEpochMilli(checkNotNull(read(item.path).getDate("updatedAt")).time)
+            val tick = ItemBatch(ItemChange.SetHave(milk, true), ItemWrite.Update, 0, 1)
+            db
+                .batch()
+                .update(item, (ItemPayloads.have(true) + ItemPayloads.stamp(ann)).toFirestore())
+                .update(list, ItemPayloads.counts(tick, milk).toFirestore())
+                .set(entry, HistoryPayloads.entry(milk, HistoryChange.SetHave(true), "Milk", seen).toFirestore())
+                .commit()
+                .await()
+
+            assertEquals(mapOf(milk to true), haves())
+            val started = read(list.path)
+            assertEquals(1L, started["haveCount"])
+            val mine = read(log.path)
+            assertEquals(ann, mine["uid"])
+            assertTrue(checkNotNull(mine.getDate("since")) >= checkNotNull(started.getDate("historyFrom")))
+            assertEquals(
+                listOf(milk, mapOf("have" to false), mapOf("have" to true), "Milk"),
+                fields(entry.path, "item", "before", "after", "name"),
+            )
+            // One batch, one time, and what the phone had seen before it.
+            val stored = read(entry.path)
+            assertEquals(read(item.path)["updatedAt"], stored["at"])
+            assertEquals(seen.toEpochMilli(), stored.getDate("base")?.time)
+        }
+
     @Test
     fun everyCatalogueShapeListsItsDocsAndHasAUniqueId() {
         val shapes =
@@ -270,6 +328,7 @@ class OldShapesEmulatorTest {
                 userWithoutPinned("a"),
                 userWithoutArchived("a", "b"),
                 listWithoutSort("l", "a", "i"),
+                listWithoutHistory("l", "a", "i"),
             )
         assertEquals(shapes.size, shapes.map { it.id }.toSet().size)
         assertTrue(shapes.all { it.docs.isNotEmpty() && it.since.isNotBlank() })

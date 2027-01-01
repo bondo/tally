@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.data.TestSessions
 import dk.bjarkebjarke.tally.domain.session.GoogleSignInResult
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.testing.android.AuthDropReport
@@ -33,6 +34,7 @@ import java.util.UUID
 class SameAccountEmulatorTest {
     private lateinit var auth: FirebaseAuth
     private lateinit var session: FirestoreSession
+    private val sessions = TestSessions()
     private lateinit var google: FirebaseAuthentication
     private lateinit var password: FirebasePasswordAuthentication
 
@@ -45,12 +47,12 @@ class SameAccountEmulatorTest {
         google = FirebaseAuthentication(auth)
         password = FirebasePasswordAuthentication(auth)
         google.signOut()
-        session = FirestoreSession { FirebaseEmulator.firestore(app) }
+        session = sessions.session(app)
     }
 
     @After
     fun tearDown() {
-        if (::session.isInitialized) emulatorTest { session.clear() }
+        if (::session.isInitialized) emulatorTest { sessions.retire() }
         if (::google.isInitialized) google.signOut()
     }
 

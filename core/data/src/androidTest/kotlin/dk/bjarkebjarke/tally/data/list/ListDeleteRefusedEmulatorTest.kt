@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.Source
@@ -14,6 +15,7 @@ import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListRename
 import dk.bjarkebjarke.tally.domain.list.ListSchema
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
@@ -37,6 +39,7 @@ import org.junit.runner.RunWith
 
 // trace: M2-324 SYNC-02.6 LIST-04.1 LIST-01.8
 // trace: M2-371 SYNC-02.6 LIST-04.1
+// trace: M2-330.1 LIST-04.3 SYNC-02.6
 
 /**
  * Finding 7 of the review of refused changes, on the emulators: Ann deletes a list offline, rules that refuse it are
@@ -95,6 +98,34 @@ class ListDeleteRefusedEmulatorTest {
             assertEquals(false, EmulatorAdminReads.exists("lists/$id"))
         }
 
+    // trace: M2-372.2 SYNC-01.5
+    @Test
+    fun aRefusedDeleteIsNotSentAgainButToldOfOnAFullPhone() =
+        offline { id ->
+            val refuse = atStep
+            atStep = { step, times ->
+                if (step == PassStep.REFUSED) on.sessions.freeSpace = { 0 } else refuse(step, times)
+            }
+            assertEquals(ListDeletion.Failed, deleted(id))
+            assertEquals(listOf(PassStep.FLAG, PassStep.REFUSED), steps)
+            assertEquals(listOf(ItemDenial.noRoom(id, null)), told)
+            assertEquals(null, on.read("lists/$id").getBoolean("deleting"))
+            on.sessions.freeSpace = { Long.MAX_VALUE } // the server answers the overview only then (M2-372.3)
+            assertEquals(true, shows(id))
+        }
+
+    // trace: M2-372.2 SYNC-01.5
+    @Test // the flag of a shared list is a transaction, never queued, but the pages that follow it are queued writes
+    fun aDeleteOfASharedListIsRefusedAndToldOfOnAFullPhone() =
+        offline(asMember = true) { id ->
+            FirebaseEmulator.restoreProjectRules()
+            on.sessions.freeSpace = { 0 }
+            assertEquals(ListDeletion.Failed, deleted(id))
+            assertEquals(emptyList<PassStep>(), steps)
+            assertEquals(listOf(ItemDenial.noRoom(id, null)), told)
+            assertEquals(null, on.read("lists/$id").getBoolean("deleting"))
+        }
+
     // R1-01 of #1623: what the user changed on the list in that time would be lost with the second send.
     @Test
     fun theListIsNotShownBetweenTheRefusalsOfItsDelete() = hiddenBetweenTheRefusals(asMember = false)
@@ -110,6 +141,77 @@ class ListDeleteRefusedEmulatorTest {
             assertEquals(ListDeletion.Failed, deleted(id))
             assertEquals(listOf(false, false), shown)
             assertEquals(true, shows(id))
+            assertEquals(listOf(ItemDenial(id, null, DeniedWrite.Rejected)), told)
+        }
+
+    @Test // M2-330.1: a shared list's delete does not wait for the connection to be sent again
+    fun aRefusedDeleteOfASharedListNeedsAConnectionWhenThatIsLostDuringTheCheck() =
+        offline(asMember = true) { id ->
+            assertEquals(ListDeletion.NeedsConnection, deletedReading(id, shared = true) { failed() })
+            assertEquals(emptyList<PassStep>(), steps)
+            assertEquals(emptyList<ItemDenial>(), told)
+            assertEquals(1, reads)
+            assertEquals(true, shows(id))
+        }
+
+    @Test // M2-330.1
+    fun aDeleteOfASharedListRefusedOnceIsSentAgainAndDeletesTheListUntold() =
+        offline(asMember = true) { id ->
+            atStep = { step, _ -> if (step == PassStep.REFUSED) FirebaseEmulator.restoreProjectRules() }
+            assertEquals(ListDeletion.Deleted, deleted(id))
+            assertEquals(listOf(PassStep.REFUSED, PassStep.FLAG, PassStep.READ), steps)
+            assertEquals(emptyList<ItemDenial>(), told)
+            assertEquals(false, EmulatorAdminReads.exists("lists/$id"))
+        }
+
+    @Test // M2-330.1: the one sent again is still of the list as it was at the first
+    fun aDeleteOfASharedListChangedAfterItsRefusalIsNotSentAgainButToldOf() =
+        offline(asMember = true) { id ->
+            val changed = JSONObject().put("timestampValue", "2026-01-01T00:00:00Z")
+            atStep = { step, times ->
+                if (step == PassStep.REFUSED && times == 1) {
+                    EmulatorRest.commitAsAdmin(update("lists/$id", "updatedAt" to changed))
+                    FirebaseEmulator.restoreProjectRules()
+                }
+            }
+            assertEquals(ListDeletion.Failed, deleted(id))
+            assertEquals(listOf(PassStep.REFUSED, PassStep.REFUSED), steps)
+            assertEquals(listOf(ItemDenial(id, null, DeniedWrite.Rejected)), told)
+            assertEquals(null, on.read("lists/$id").getBoolean("deleting"))
+        }
+
+    @Test // M2-330.1
+    fun aRefusedDeleteOfASharedListIsNotToldOfToAUserSignedOutDuringTheCheck() =
+        offline(asMember = true) { id ->
+            val ended = deletedReading(id, shared = true) { failed().also { on.auth.signOut() } }
+            assertEquals(ListDeletion.Failed, ended)
+            assertEquals(emptyList<PassStep>() to emptyList<ItemDenial>(), steps to told)
+        }
+
+    @Test // M2-330.1: the list is still there, so what was refused of it before is told of too
+    fun aRefusedRenameIsToldOfThoughTheSharedListWasThenDeletedInVain() =
+        offline(asMember = true) { id ->
+            assertEquals(ListRename.Renamed, lists.rename(id, "Movies"))
+            assertEquals(ListDeletion.Failed, deleted(id))
+            followed()
+            assertEquals(List(2) { ItemDenial(id, null, DeniedWrite.Rejected) }, told)
+        }
+
+    @Test // M2-330.1
+    fun aRefusedRenameOfASharedListDeletedSinceIsNotToldOf() =
+        offline(asMember = true) { id ->
+            FirebaseEmulator.loadShortListNameRules()
+            val ended = TaskCompletionSource<Unit>()
+            val commits =
+                ListCommits(on.session, on.auth, {}) { store, list ->
+                    ended.task.onSuccessTask { _ -> on.session.serverList(store, list) }
+                }
+            val lists = FirestoreLists(on.session, on.auth, FirestoreCurrentMembership(on.session, on.auth), commits) {}
+            assertEquals(ListRename.Renamed, lists.rename(id, "M".repeat(FirebaseEmulator.SHORT_ITEM_NAME + 1)))
+            assertEquals(ListDeletion.Deleted, withTimeout(WAIT_MS) { lists.delete(id) })
+            ended.setResult(Unit)
+            followed()
+            assertEquals(emptyList<ItemDenial>(), told)
         }
 
     @Test
@@ -232,12 +334,14 @@ class ListDeleteRefusedEmulatorTest {
     /** As [deleted], but the [reads]th read of the list after a denial answers what [answer] says, if not null. */
     private suspend fun deletedReading(
         id: String,
+        shared: Boolean = false,
         answer: (Int) -> Task<DocumentSnapshot>?,
     ): ListDeletion {
         val list = on.session.list(id)
         val read = { answer(++reads) ?: list.get(Source.SERVER) }
         val uid = checkNotNull(on.auth.currentUser).uid
-        return withTimeout(WAIT_MS) { ListDelete(list, uid, on.session, on.auth, after, read).run() }.also { yield() }
+        val delete = ListDelete(list, uid, on.session, on.auth, after, read)
+        return withTimeout(WAIT_MS) { delete.run(if (shared) on.read("lists/$id") else null) }.also { yield() }
     }
 
     /** A read that failed as with no connection. */
@@ -254,12 +358,15 @@ class ListDeleteRefusedEmulatorTest {
     private suspend fun shows(id: String): Boolean =
         withTimeout(WAIT_MS) { lists.overview().filterNotNull().first { it.answered } }.lists.any { it.id == id }
 
+    /** What was refused is followed, and [told] of. */
+    private suspend fun followed() = withTimeout(WAIT_MS) { on.session.awaitRefusedChanges() }.also { yield() }
+
     /** How the delete of [id] ended, once [told] has what was told of it: the collector is next on this event loop. */
     private suspend fun deleted(id: String) = withTimeout(WAIT_MS) { lists.delete(id) }.also { yield() }
 
     /**
      * [block] with Ann offline and her empty list, which the server holds; back online under rules without writes.
-     * [asMember]: she shared the list, and it is Bob who is offline.
+     * [asMember]: she shared the list, and it is Bob who deletes it: online, as that needs a connection (M2-330.1).
      */
     private fun offline(
         asMember: Boolean = false,
@@ -276,11 +383,15 @@ class ListDeleteRefusedEmulatorTest {
             assertEquals(true, shows(id)) // also in his phone's copy, for the delete
         }
         val job = launch(start = CoroutineStart.UNDISPATCHED) { on.session.told.collect { told += it } }
-        db.disableNetwork().await()
-        atStep = { step, times ->
-            if (step == PassStep.FLAG && times == 1) {
-                FirebaseEmulator.loadWritesDeniedRules()
-                db.enableNetwork().await()
+        if (asMember) {
+            FirebaseEmulator.loadWritesDeniedRules()
+        } else {
+            db.disableNetwork().await()
+            atStep = { step, times ->
+                if (step == PassStep.FLAG && times == 1) {
+                    FirebaseEmulator.loadWritesDeniedRules()
+                    db.enableNetwork().await()
+                }
             }
         }
         block(id) // a failure cancels the job too

@@ -8,6 +8,7 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.list.cacheUnshared
 import dk.bjarkebjarke.tally.data.list.unshareListsInTries
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.startedWithRoom
 import dk.bjarkebjarke.tally.data.shape.HouseholdPayloads
 import dk.bjarkebjarke.tally.data.shape.UserPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
@@ -79,7 +80,7 @@ internal class FirestoreDeleteHousehold(
     ): Boolean =
         try {
             val db = session.firestore()
-            cleanUpTombstone(db, householdId)
+            session.cleanUpTombstone(db, householdId)
             unshareListsInTries(db, uid, householdId)
             val user = db.document("users/$uid")
             sendIfStillMeant(db, inNoOtherHousehold(uid, householdId)) {
@@ -98,7 +99,7 @@ internal class FirestoreDeleteHousehold(
  * markers, then its members, the owner's own included. Nothing new can be written under a tombstone, so one pass
  * empties it. Throws the first failure; the pages already deleted stay deleted, and a run again deletes the rest.
  */
-internal suspend fun cleanUpTombstone(
+internal suspend fun FirestoreSession.cleanUpTombstone(
     db: FirebaseFirestore,
     householdId: String,
 ) {
@@ -109,14 +110,15 @@ internal suspend fun cleanUpTombstone(
 
 /**
  * The docs of [query] listed from the server and deleted in plain batches of up to [INVITE_PAGE] (ADR 0002 (e)): a
- * delete queued when the connection drops lands later and deletes what is already gone.
+ * delete queued when the connection drops lands later and deletes what is already gone. With too little free space
+ * on the phone the next page is not sent ([startedWithRoom]).
  */
-internal suspend fun deletePaged(
+internal suspend fun FirestoreSession.deletePaged(
     db: FirebaseFirestore,
     query: () -> Query,
 ) {
     val listed = started { query().get(Source.SERVER) }.await()
     for (page in listed.documents.chunked(INVITE_PAGE)) {
-        started { db.batch().apply { page.forEach { delete(it.reference) } }.commit() }.await()
+        startedWithRoom { db.batch().apply { page.forEach { delete(it.reference) } }.commit() }.await()
     }
 }

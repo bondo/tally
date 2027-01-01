@@ -83,6 +83,7 @@ private class Server(
     var ownLists = true
     var refused = emptySet<String>()
     var readCount = 0
+    var fullPhone = false
 
     private fun write(
         name: String,
@@ -139,6 +140,7 @@ private class Server(
 
     override suspend fun leave(householdId: String): Leaving =
         when {
+            fullPhone -> Leaving.NoRoom
             transferOnLeave -> Leaving.Owner.also { owner = ME }
             householdId != HOME || stuck || deleted || ME !in members -> Leaving.NotMember
             owner == ME -> Leaving.Owner
@@ -151,6 +153,7 @@ private class Server(
      * cleanup, unshare or clear is still Deleted.
      */
     override suspend fun deleteHousehold(householdId: String): Deletion {
+        if (fullPhone) return Deletion.NoRoom
         if (deletedElsewhere) deleted = true
         val softDeleted = householdId == HOME && !deleted && owner == ME && write("softDelete") { deleted = true }
         if (softDeleted && write("cleanUp") { members.clear() } && write("unshare")) {
@@ -499,6 +502,22 @@ class DeleteAccountTest :
                 phone.delete(PASSWORD) shouldBe nothingWritten(Failed)
                 phone.steps shouldBe SIGNED_IN
                 phone.server.members shouldBe setOf(ME, OTHER)
+            }
+        }
+
+        // trace: M2-372.1.2
+        // trace: M2-372.1.2.1
+        for (who in listOf("the last member", "a plain member")) {
+            test("on a full phone the deletion of $who fails at once with the account kept; with room it finishes") {
+                runTest {
+                    val server = scenarios.getValue(who).first().apply { fullPhone = true }
+                    val full = DeletingPhone(server, backgroundScope)
+                    full.delete(PASSWORD) shouldBe DeleteAccountRun(Failed, wrote = true, resumes = true)
+                    server.readCount shouldBe 1 // no further try
+                    server.steps.filter { it in GONE } shouldBe emptyList()
+                    server.fullPhone = false
+                    DeletingPhone(server, backgroundScope, marker = full.marker).delete.resume() shouldBe DELETED
+                }
             }
         }
 

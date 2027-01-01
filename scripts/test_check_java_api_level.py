@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from collections.abc import Sequence
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ci_jobs  # noqa: E402  # justified: must follow the sys.path insert above
@@ -195,21 +196,28 @@ API = """<?xml version="1.0" encoding="utf-8"?>
 """
 
 
-def run(*args):
+def run(*args: str) -> tuple[int, str]:
     r = subprocess.run([sys.executable, "-I", CHECKER, *args], capture_output=True, text=True, timeout=60)  # a hang is a failure
     return r.returncode, r.stdout + r.stderr
 
 
-def synthetic_class(code=b"\xb1", catch_type=0, extra_pool=(), attributes=(), code_attributes=(), code_tail=b""):
+def synthetic_class(
+    code: bytes = b"\xb1",
+    catch_type: int = 0,
+    extra_pool: Sequence[bytes] = (),
+    attributes: Sequence[tuple[int, bytes]] = (),
+    code_attributes: Sequence[tuple[int, bytes]] = (),
+    code_tail: bytes = b"",
+) -> bytes:
     """A minimal class file `Synth` whose static method f()V has the given bytecode (and one catch handler of catch_type over it).
 
     extra_pool entries are raw constant pool entries numbered from 8; attributes and code_attributes are (name pool index, body) pairs
     on the class and on the Code attribute; code_tail is appended to the Code attribute after its attribute table."""
 
-    def utf8(text):
+    def utf8(text: str) -> bytes:
         return b"\x01" + len(text).to_bytes(2, "big") + text.encode()
 
-    def table_of(pairs):
+    def table_of(pairs: Sequence[tuple[int, bytes]]) -> bytes:
         return len(pairs).to_bytes(2, "big") + b"".join(idx.to_bytes(2, "big") + len(data).to_bytes(4, "big") + data for idx, data in pairs)
 
     pool = [utf8("Synth"), b"\x07\x00\x01", utf8("java/lang/Object"), b"\x07\x00\x03", utf8("f"), utf8("()V"), utf8("Code"), *extra_pool]
@@ -226,7 +234,7 @@ def synthetic_class(code=b"\xb1", catch_type=0, extra_pool=(), attributes=(), co
     )
 
 
-def utf8_entry(text):
+def utf8_entry(text: str) -> bytes:
     return b"\x01" + len(text).to_bytes(2, "big") + text.encode()
 
 
@@ -268,8 +276,13 @@ TARGETS = {
 
 
 class CheckerTest(unittest.TestCase):
+    tmp: tempfile.TemporaryDirectory[str]
+    src: str
+    out: str
+    api: str
+
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(cls) -> None:
         cls.tmp = tempfile.TemporaryDirectory()
         cls.src, cls.out = (os.path.join(cls.tmp.name, d) for d in ("src", "classes"))
         os.makedirs(cls.src)
@@ -288,81 +301,81 @@ class CheckerTest(unittest.TestCase):
             f.write(API)
 
     @classmethod
-    def tearDownClass(cls):
+    def tearDownClass(cls) -> None:
         cls.tmp.cleanup()
 
-    def check(self, name, min_sdk="26", api=None):
+    def check(self, name: str, min_sdk: str = "26", api: str | None = None) -> tuple[int, str]:
         return run("--api-versions", api or self.api, "--min-sdk", min_sdk, os.path.join(self.out, name + ".class"))
 
-    def test_stream_to_list_fails(self):
+    def test_stream_to_list_fails(self) -> None:
         rc, out = self.check("StreamToList")
         self.assertEqual(rc, 1, out)
         self.assertIn("java/util/stream/Stream.toList()Ljava/util/List;", out)
         self.assertIn("API 34", out)
 
-    def test_require_non_null_else_fails(self):
+    def test_require_non_null_else_fails(self) -> None:
         rc, out = self.check("NonNullElse")
         self.assertEqual(rc, 1, out)
         self.assertIn("java/util/Objects.requireNonNullElse", out)
         self.assertIn("API 30", out)
 
-    def test_api_26_calls_pass_lambda_and_string_concat_included(self):
+    def test_api_26_calls_pass_lambda_and_string_concat_included(self) -> None:
         # The class has an invokedynamic lambda and string concatenation: their bootstrap methods are desugared by D8, not checked.
         rc, out = self.check("Api26")
         self.assertEqual(rc, 0, out)
 
-    def test_the_same_call_passes_when_min_sdk_is_high_enough(self):
+    def test_the_same_call_passes_when_min_sdk_is_high_enough(self) -> None:
         self.assertEqual(self.check("StreamToList", min_sdk="34")[0], 0)
         self.assertEqual(self.check("StreamToList", min_sdk="33")[0], 1)
         self.assertEqual(self.check("NonNullElse", min_sdk="30")[0], 0)
         self.assertEqual(self.check("NonNullElse", min_sdk="29")[0], 1)
 
-    def test_member_inherited_from_an_older_interface_passes(self):
+    def test_member_inherited_from_an_older_interface_passes(self) -> None:
         self.assertEqual(self.check("InheritedOld")[0], 0)
 
-    def test_member_inherited_from_a_newer_interface_member_fails(self):
+    def test_member_inherited_from_a_newer_interface_member_fails(self) -> None:
         rc, out = self.check("InheritedNew")
         self.assertEqual(rc, 1, out)
         self.assertIn("toArray", out)
         self.assertIn("API 33", out)
 
-    def test_field_newer_than_min_sdk_fails(self):
+    def test_field_newer_than_min_sdk_fails(self) -> None:
         rc, out = self.check("NewField")
         self.assertEqual(rc, 1, out)
         self.assertIn("java/lang/System.out", out)
         self.assertIn("API 30", out)
 
-    def test_jdk_class_missing_from_the_android_api_fails(self):
+    def test_jdk_class_missing_from_the_android_api_fails(self) -> None:
         rc, out = self.check("NotInApi")
         self.assertEqual(rc, 1, out)
         self.assertIn("java/net/http/HttpClient", out)
         self.assertIn("not in the Android API", out)
 
-    def test_member_missing_from_a_known_class_fails(self):
+    def test_member_missing_from_a_known_class_fails(self) -> None:
         rc, out = self.check("NoSuchMember")
         self.assertEqual(rc, 1, out)
         self.assertIn("describeConstable", out)
         self.assertIn("not in the Android API", out)
 
-    def test_implemented_interface_missing_from_the_android_api_fails(self):
+    def test_implemented_interface_missing_from_the_android_api_fails(self) -> None:
         rc, out = self.check("NewInterface")
         self.assertEqual(rc, 1, out)
         self.assertIn("java/util/random/RandomGenerator", out)
 
-    def test_member_inherited_through_a_project_class_is_resolved(self):
+    def test_member_inherited_through_a_project_class_is_resolved(self) -> None:
         rc, out = run("--api-versions", self.api, "--min-sdk", "26", os.path.join(self.out, "InheritedProject.class"), os.path.join(self.out, "MyList.class"))
         self.assertEqual(rc, 1, out)
         self.assertIn("toArray", out)
         self.assertNotIn("stream", out)  # Collection.stream is API 24
 
-    def test_member_removed_in_a_later_api_fails(self):
+    def test_member_removed_in_a_later_api_fails(self) -> None:
         # Android 16 removed Thread.suspend: the call compiles against JDK 17 and then throws NoSuchMethodError on API 36 and up.
         rc, out = self.check("Removed")
         self.assertEqual(rc, 1, out)
         self.assertIn("java/lang/Thread.suspend()V", out)
         self.assertIn("removed in API 36", out)
 
-    def test_class_and_parent_edge_removed_in_a_later_api_fail(self):
+    def test_class_and_parent_edge_removed_in_a_later_api_fail(self) -> None:
         for label, old, new, fixture in (
             ("class", '<class name="java/time/LocalDate" since="26">', '<class name="java/time/LocalDate" since="26" removed="30">', "Api26"),
             ("edge", '<implements name="java/util/Collection"/>', '<implements name="java/util/Collection" removed="30"/>', "InheritedOld"),
@@ -376,7 +389,7 @@ class CheckerTest(unittest.TestCase):
                 self.assertEqual(rc, 1, out)
                 self.assertIn("removed in API 30", out)
 
-    def test_an_unreadable_removed_fails_closed(self):
+    def test_an_unreadable_removed_fails_closed(self) -> None:
         api = os.path.join(self.tmp.name, "api-bad-removed.xml")
         with open(api, "w", encoding="utf-8") as f:
             f.write(API.replace('removed="36"', 'removed="later"'))
@@ -384,17 +397,17 @@ class CheckerTest(unittest.TestCase):
         self.assertEqual(rc, 2, out)
         self.assertIn("removed", out)
 
-    def test_array_clone_is_not_an_unknown_class(self):
+    def test_array_clone_is_not_an_unknown_class(self) -> None:
         self.assertEqual(self.check("ArrayClone")[0], 0)
 
-    def test_a_directory_is_scanned_recursively_and_reports_every_class(self):
+    def test_a_directory_is_scanned_recursively_and_reports_every_class(self) -> None:
         rc, out = run("--api-versions", self.api, "--min-sdk", "26", self.out)
         self.assertEqual(rc, 1, out)
         for needle in ("Stream.toList", "requireNonNullElse", "HttpClient"):
             self.assertIn(needle, out)
         self.assertNotIn("Api26.f", out)
 
-    def test_whole_number_levels_with_a_minor_part(self):
+    def test_whole_number_levels_with_a_minor_part(self) -> None:
         for since, expected in (("26", 0), ("27", 1), ("26.1", 1), ("37.0", 1), ("25.9", 0)):
             with self.subTest(since=since):
                 api = os.path.join(self.tmp.name, f"api-{since}.xml")
@@ -407,7 +420,7 @@ class CheckerTest(unittest.TestCase):
                     )
                 self.assertEqual(self.check("NonNullElse", api=api)[0], expected)
 
-    def test_an_unreadable_since_fails_closed(self):
+    def test_an_unreadable_since_fails_closed(self) -> None:
         api = os.path.join(self.tmp.name, "api-bad-since.xml")
         with open(api, "w", encoding="utf-8") as f:
             f.write(API.replace('since="30"/>\n\t</class>\n\t<class name="java/util/stream', 'since="soon"/>\n\t</class>\n\t<class name="java/util/stream'))
@@ -415,12 +428,12 @@ class CheckerTest(unittest.TestCase):
         self.assertEqual(rc, 2, out)
         self.assertIn("since", out)
 
-    def test_missing_api_versions_file_fails_closed(self):
+    def test_missing_api_versions_file_fails_closed(self) -> None:
         rc, out = self.check("Api26", api=os.path.join(self.tmp.name, "nope", "api-versions.xml"))
         self.assertEqual(rc, 2, out)
         self.assertIn("api-versions.xml", out)
 
-    def test_empty_malformed_or_truncated_api_versions_file_fails_closed(self):
+    def test_empty_malformed_or_truncated_api_versions_file_fails_closed(self) -> None:
         for label, text in (
             ("empty", ""),
             ("not-xml", "this is not xml"),
@@ -435,7 +448,7 @@ class CheckerTest(unittest.TestCase):
                 rc, out = self.check("Api26", api=api)
                 self.assertEqual(rc, 2, out)
 
-    def test_no_class_files_fails_closed(self):
+    def test_no_class_files_fails_closed(self) -> None:
         empty = os.path.join(self.tmp.name, "empty-dir")
         os.makedirs(empty, exist_ok=True)
         rc, out = run("--api-versions", self.api, "--min-sdk", "26", empty)
@@ -444,7 +457,7 @@ class CheckerTest(unittest.TestCase):
         rc, out = run("--api-versions", self.api, "--min-sdk", "26", os.path.join(self.tmp.name, "does-not-exist"))
         self.assertEqual(rc, 2, out)
 
-    def test_corrupt_class_file_fails_closed(self):
+    def test_corrupt_class_file_fails_closed(self) -> None:
         with open(os.path.join(self.out, "Api26.class"), "rb") as f:
             good = f.read()
         for label, data in (("bad-magic", b"NOTACLASS" * 8), ("truncated", good[:60])):
@@ -455,42 +468,42 @@ class CheckerTest(unittest.TestCase):
                 rc, out = run("--api-versions", self.api, "--min-sdk", "26", bad)
                 self.assertEqual(rc, 2, out)
 
-    def assert_class_violation(self, name, cls="java/util/HexFormat", api="API 34", min_sdk="26"):
+    def assert_class_violation(self, name: str, cls: str = "java/util/HexFormat", api: str = "API 34", min_sdk: str = "26") -> str:
         rc, out = self.check(name, min_sdk=min_sdk)
         self.assertEqual(rc, 1, out)
         self.assertIn(cls, out)
         self.assertIn(api, out)
         return out
 
-    def test_class_only_used_as_a_class_literal_fails(self):
+    def test_class_only_used_as_a_class_literal_fails(self) -> None:
         out = self.assert_class_violation("ClassLiteralNew")
         self.assertIn("ClassLiteralNew: class java/util/HexFormat requires API 34 (minSdk 26)", out)
 
-    def test_class_literal_of_a_class_missing_from_the_android_api_fails(self):
+    def test_class_literal_of_a_class_missing_from_the_android_api_fails(self) -> None:
         self.assert_class_violation("ClassLiteralNotInApi", cls="java/net/http/HttpClient", api="not in the Android API")
 
-    def test_checkcast_instanceof_and_catch_targets_fail(self):
+    def test_checkcast_instanceof_and_catch_targets_fail(self) -> None:
         for name in ("CheckcastNew", "InstanceofNew"):
             with self.subTest(name=name):
                 self.assert_class_violation(name)
         self.assert_class_violation("CatchNew", cls="java/io/UncheckedIOException")
 
-    def test_array_element_types_are_looked_up(self):
+    def test_array_element_types_are_looked_up(self) -> None:
         for name in ("AnewarrayNew", "CheckcastArrayNew", "MultiNew"):  # anewarray, checkcast [[Ljava/util/HexFormat;, multianewarray
             with self.subTest(name=name):
                 self.assert_class_violation(name)
 
-    def test_annotation_types_fail(self):
+    def test_annotation_types_fail(self) -> None:
         self.assert_class_violation("AnnotationNew", cls="java/lang/FunctionalInterface")
 
-    def test_class_values_inside_annotations_fail_in_every_position(self):
+    def test_class_values_inside_annotations_fail_in_every_position(self) -> None:
         # Holder has class retention (RuntimeInvisibleAnnotations); the class value is a descriptor, not a constant pool Class entry.
         names = ("AnnotationOnClass", "AnnotationOnField", "AnnotationOnMethod", "AnnotationOnParameter", "AnnotationNested", "AnnotationArray")
         for name in (*names, "AnnotationDefault", "ParamVisible"):
             with self.subTest(name=name):
                 self.assert_class_violation(name)
 
-    def test_enum_type_of_an_annotation_value_is_looked_up(self):
+    def test_enum_type_of_an_annotation_value_is_looked_up(self) -> None:
         api = os.path.join(self.tmp.name, "api-state.xml")
         with open(api, "w", encoding="utf-8") as f:
             f.write(API.replace('<class name="java/lang/Thread$State" since="1">', '<class name="java/lang/Thread$State" since="30">'))
@@ -498,19 +511,19 @@ class CheckerTest(unittest.TestCase):
         self.assertEqual(rc, 1, out)
         self.assertIn("java/lang/Thread$State requires API 30", out)
 
-    def test_old_classes_in_every_position_pass(self):
+    def test_old_classes_in_every_position_pass(self) -> None:
         for name in ("ClassRefsOld", "AnnotationOldTypes", "AnnotationEnumValue", "Api26", "Holder", "VisibleHolder"):
             with self.subTest(name=name):
                 rc, out = self.check(name)
                 self.assertEqual(rc, 0, out)
 
-    def test_class_references_pass_when_min_sdk_is_high_enough(self):
+    def test_class_references_pass_when_min_sdk_is_high_enough(self) -> None:
         names = ("ClassLiteralNew", "CheckcastNew", "InstanceofNew", "CatchNew", "AnewarrayNew", "CheckcastArrayNew")
         for name in (*names, "AnnotationNew", "AnnotationOnParameter", "ParamVisible", "MultiNew"):
             with self.subTest(name=name):
                 self.assertEqual(self.check(name, min_sdk="34")[0], 0)
 
-    def test_class_removed_in_a_later_api_fails_as_a_missing_class(self):
+    def test_class_removed_in_a_later_api_fails_as_a_missing_class(self) -> None:
         api = os.path.join(self.tmp.name, "api-class-removed.xml")
         with open(api, "w", encoding="utf-8") as f:
             f.write(API.replace('<class name="java/util/HexFormat" since="34">', '<class name="java/util/HexFormat" since="34" removed="36">'))
@@ -519,13 +532,13 @@ class CheckerTest(unittest.TestCase):
         self.assertIn("class java/util/HexFormat was removed in API 36", out)
         self.assertIn("NoClassDefFoundError", out)
 
-    def test_the_bytecode_walk_steps_over_switches_wide_and_ldc_w(self):
+    def test_the_bytecode_walk_steps_over_switches_wide_and_ldc_w(self) -> None:
         names = [f"Switch{kind}{pad}" for kind in ("Table", "Lookup") for pad in range(4)] + ["WideLocals", "WideIncrement", "LdcWide"]
         for name in names:
             with self.subTest(name=name):
                 self.assert_class_violation(name)
 
-    def test_bytecode_that_cannot_be_walked_fails_closed(self):
+    def test_bytecode_that_cannot_be_walked_fails_closed(self) -> None:
         for label, code in (
             ("unknown-opcode", b"\xca\xb1"),
             ("truncated-operand", b"\x12"),
@@ -543,7 +556,7 @@ class CheckerTest(unittest.TestCase):
                 rc, out = run("--api-versions", self.api, "--min-sdk", "26", path)
                 self.assertEqual(rc, 2, out)
 
-    def test_a_name_index_that_is_not_a_utf8_entry_fails_closed(self):
+    def test_a_name_index_that_is_not_a_utf8_entry_fails_closed(self) -> None:
         # Constant pool #8 is a Class entry pointing at #2 (a Class, not a Utf8): every use of it as a name must exit 2, not crash.
         deep = b"\x00\x09\x00\x00"  # annotation of type #9 ("LA;") without pairs
         for _ in range(2000):
@@ -566,7 +579,7 @@ class CheckerTest(unittest.TestCase):
                 self.assertEqual(rc, 2, out)
                 self.assertNotIn("Traceback", out)
 
-    def test_an_instruction_or_catch_type_naming_a_constant_that_is_not_a_class_fails_closed(self):
+    def test_an_instruction_or_catch_type_naming_a_constant_that_is_not_a_class_fails_closed(self) -> None:
         # Constant pool #8 is a String entry (a Utf8 index, like a class name): reading it as a class would pass corrupt bytecode.
         string_entry = b"\x08\x00\x01"
         cases = {
@@ -582,7 +595,20 @@ class CheckerTest(unittest.TestCase):
                 self.assertEqual(rc, 2, out)
                 self.assertIn("not a class", out)
 
-    def test_a_minimal_synthetic_class_with_a_class_handler_passes(self):
+    def test_a_member_reference_without_a_class_fails_closed(self) -> None:
+        # A Fieldref, Methodref or InterfaceMethodref with class index 0 names no owner: exit 2, not a crash that reads as a violation.
+        name_and_type = b"\x0c\x00\x05\x00\x06"  # pool #9: the name #5 "f" and the descriptor #6 "()V"
+        for tag in (9, 10, 11):
+            with self.subTest(tag=tag):
+                path = os.path.join(self.tmp.name, f"no-owner-{tag}.class")
+                with open(path, "wb") as f:
+                    f.write(synthetic_class(extra_pool=[bytes([tag]) + b"\x00\x00\x00\x09", name_and_type]))
+                rc, out = run("--api-versions", self.api, "--min-sdk", "26", path)
+                self.assertEqual(rc, 2, out)
+                self.assertNotIn("Traceback", out)
+                self.assertIn("names no class", out)
+
+    def test_a_minimal_synthetic_class_with_a_class_handler_passes(self) -> None:
         # ldc of the class constant #2 (Synth itself) then return: nothing above minSdk, so the walk above fails only for its own reason.
         path = os.path.join(self.tmp.name, "minimal.class")
         with open(path, "wb") as f:
@@ -590,33 +616,33 @@ class CheckerTest(unittest.TestCase):
         rc, out = run("--api-versions", self.api, "--min-sdk", "26", path)
         self.assertEqual(rc, 0, out)
 
-    def run_class(self, label, data):
+    def run_class(self, label: str, data: bytes) -> tuple[int, str]:
         path = os.path.join(self.tmp.name, f"synthetic-{label}.class")
         with open(path, "wb") as f:
             f.write(data)
         return run("--api-versions", self.api, "--min-sdk", "26", path)
 
-    def test_classes_named_only_in_descriptors_fail(self):
+    def test_classes_named_only_in_descriptors_fail(self) -> None:
         names = ("DescriptorField", "DescriptorArrayField", "DescriptorParameter", "DescriptorReturn", "DescriptorMethodRef", "DescriptorFieldRef")
         for name in names:
             with self.subTest(name=name):
                 self.assert_class_violation(name)
 
-    def test_classes_named_only_in_signatures_fail(self):
+    def test_classes_named_only_in_signatures_fail(self) -> None:
         names = ("SignatureField", "SignatureSuperclass", "SignatureBound", "SignatureInterfaceBound", "SignatureWildcard", "SignatureInner")
         for name in names:
             with self.subTest(name=name):
                 self.assert_class_violation(name)
 
-    def test_class_named_only_in_a_throws_clause_fails(self):
+    def test_class_named_only_in_a_throws_clause_fails(self) -> None:
         self.assert_class_violation("ThrowsClause", cls="java/io/UncheckedIOException")
 
-    def test_class_values_of_type_annotations_fail_on_fields_methods_and_code(self):
+    def test_class_values_of_type_annotations_fail_on_fields_methods_and_code(self) -> None:
         for name in ("TypeAnnotationField", "TypeAnnotationMethod", "TypeAnnotationCode"):
             with self.subTest(name=name):
                 self.assert_class_violation(name)
 
-    def test_old_types_in_descriptors_signatures_throws_and_type_annotations_pass(self):
+    def test_old_types_in_descriptors_signatures_throws_and_type_annotations_pass(self) -> None:
         for name in ("SignaturesOld", "TypeAnnotationsOld", "TypeUse", "Outer", "Outer$In"):
             with self.subTest(name=name):
                 rc, out = self.check(name)
@@ -626,7 +652,7 @@ class CheckerTest(unittest.TestCase):
             with self.subTest(name=name, min_sdk="34"):
                 self.assertEqual(self.check(name, min_sdk="34")[0], 0)
 
-    def test_signatures_name_classes_in_every_grammar_position(self):
+    def test_signatures_name_classes_in_every_grammar_position(self) -> None:
         # The class attribute Signature is #9; the checker reads it whatever the attribute's owner, so one slot covers every grammar rule.
         hex_format, missing = "class java/util/HexFormat requires API 34", "is not in the Android API (api-versions.xml lists no such class)"
         for sig, expected in (
@@ -646,7 +672,7 @@ class CheckerTest(unittest.TestCase):
                 if expected:
                     self.assertIn(f"Synth: {expected}", out)
 
-    def test_an_unreadable_signature_fails_closed(self):
+    def test_an_unreadable_signature_fails_closed(self) -> None:
         for sig in (
             "",
             "Ljava/util/HexFormat",
@@ -680,7 +706,7 @@ class CheckerTest(unittest.TestCase):
         ("invokedynamic", b"\x12\x00\x00\x00\x0a"),
     )
 
-    def test_classes_named_in_reference_method_type_and_call_site_descriptors_fail(self):
+    def test_classes_named_in_reference_method_type_and_call_site_descriptors_fail(self) -> None:
         for kind, entry in self.DESCRIPTOR_ENTRIES:
             for desc in ("Ljava/util/HexFormat;", "(I[Ljava/util/HexFormat;)V"):
                 with self.subTest(kind=kind, desc=desc):
@@ -689,7 +715,7 @@ class CheckerTest(unittest.TestCase):
                     self.assertEqual(rc, 1, out)
                     self.assertIn("Synth: class java/util/HexFormat requires API 34", out)
 
-    def test_an_unreadable_descriptor_fails_closed(self):
+    def test_an_unreadable_descriptor_fails_closed(self) -> None:
         for desc in ("", "Lbad", "L;", "Ljava/util/List<TT;>;", "TT;", "V", "II", "(V)V", "()", "(I", "[", "Q"):
             for kind, entry in self.DESCRIPTOR_ENTRIES:
                 with self.subTest(desc=desc, kind=kind):
@@ -699,7 +725,7 @@ class CheckerTest(unittest.TestCase):
                     self.assertIn("descriptor", out)
                     self.assertNotIn("Traceback", out)
 
-    def test_an_attribute_with_bytes_left_over_fails_closed(self):
+    def test_an_attribute_with_bytes_left_over_fails_closed(self) -> None:
         # Each attribute the checker reads must end where its length says: left-over bytes mean a misread, which could hide a class.
         for label, data in (
             ("signature", synthetic_class(extra_pool=[utf8_entry("Signature"), utf8_entry("Ljava/lang/Object;")], attributes=[(8, b"\x00\x09\x00")])),
@@ -720,17 +746,17 @@ class CheckerTest(unittest.TestCase):
                 self.assertEqual(rc, 2, out)
                 self.assertIn("left over", out)
 
-    def test_a_throws_entry_that_is_not_a_class_fails_closed(self):
+    def test_a_throws_entry_that_is_not_a_class_fails_closed(self) -> None:
         data = synthetic_class(extra_pool=[utf8_entry("Exceptions"), b"\x08\x00\x01"], attributes=[(8, b"\x00\x01\x00\x09")])
         rc, out = self.run_class("throws-not-a-class", data)
         self.assertEqual(rc, 2, out)
         self.assertIn("not a class", out)
 
-    def stack_map(self, *frames):
+    def stack_map(self, *frames: bytes) -> bytes:
         table = len(frames).to_bytes(2, "big") + b"".join(frames)
         return synthetic_class(extra_pool=STACK_MAP_POOL, code_attributes=[(8, table)])
 
-    def test_classes_in_stack_map_frames_fail_in_every_frame_type(self):
+    def test_classes_in_stack_map_frames_fail_in_every_frame_type(self) -> None:
         rc, out = self.run_class("stack-map-plain", self.stack_map(*PLAIN_FRAMES))
         self.assertEqual(rc, 0, out)
         for label, frame in (
@@ -751,7 +777,7 @@ class CheckerTest(unittest.TestCase):
                 self.assertEqual(rc, 1, out)
                 self.assertIn("class java/util/HexFormat requires API 34", out)
 
-    def test_a_stack_map_that_cannot_be_read_fails_closed(self):
+    def test_a_stack_map_that_cannot_be_read_fails_closed(self) -> None:
         for label, frames in (
             ("reserved-frame-type", [b"\x80"]),
             ("last-reserved-frame-type", [b"\xf6"]),
@@ -769,11 +795,11 @@ class CheckerTest(unittest.TestCase):
         truncated = synthetic_class(extra_pool=STACK_MAP_POOL, code_attributes=[(8, b"\x00\x02\x00")])  # two frames, one present
         self.assertEqual(self.run_class("stack-map-short", truncated)[0], 2)
 
-    def type_annotations(self, name, *entries):
+    def type_annotations(self, name: str, *entries: bytes) -> bytes:
         pool = [utf8_entry(name), utf8_entry("Ljava/util/HexFormat;"), utf8_entry("Ljava/lang/Object;")]
         return synthetic_class(extra_pool=pool, attributes=[(8, len(entries).to_bytes(2, "big") + b"".join(entries))])
 
-    def test_type_annotations_are_read_for_every_target_type(self):
+    def test_type_annotations_are_read_for_every_target_type(self) -> None:
         # The target under test (with a two-step type path) comes first and names Object; a field annotation naming HexFormat follows,
         # so a wrong target_info length misreads the second one.
         for name in ("RuntimeVisibleTypeAnnotations", "RuntimeInvisibleTypeAnnotations"):
@@ -786,7 +812,7 @@ class CheckerTest(unittest.TestCase):
                     old = self.type_annotations(name, first)
                     self.assertEqual(self.run_class("type-annotation-old", old)[0], 0)
 
-    def test_a_type_annotation_that_cannot_be_read_fails_closed(self):
+    def test_a_type_annotation_that_cannot_be_read_fails_closed(self) -> None:
         for label, entry in (
             ("unknown-target-type", b"\x18\x00\x00\x0a\x00\x00"),
             ("unknown-code-target-type", b"\x4c\x00\x00\x00\x00\x0a\x00\x00"),
@@ -799,14 +825,14 @@ class CheckerTest(unittest.TestCase):
                 self.assertEqual(rc, 2, out)
                 self.assertNotIn("Traceback", out)
 
-    def test_usage_errors_fail_closed(self):
+    def test_usage_errors_fail_closed(self) -> None:
         self.assertEqual(run("--api-versions", self.api, self.out)[0], 2)  # no --min-sdk
         self.assertEqual(run("--min-sdk", "26", self.out)[0], 2)  # no --api-versions
         self.assertEqual(run("--api-versions", self.api, "--min-sdk", "twenty-six", self.out)[0], 2)
         self.assertEqual(run("--api-versions", self.api, "--min-sdk", "26")[0], 2)  # no paths
 
 
-def read(*parts):
+def read(*parts: str) -> str:
     with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
         return f.read()
 
@@ -814,7 +840,7 @@ def read(*parts):
 class WiringTest(unittest.TestCase):
     """Without this wiring a green verify.sh or CI would not mean the check ran."""
 
-    def test_verify_sh_runs_the_unit_tests_and_the_gradle_check(self):
+    def test_verify_sh_runs_the_unit_tests_and_the_gradle_check(self) -> None:
         verify = read("scripts", "verify.sh")
         for line in (
             r"step java-api-level-tests python3 -I scripts/test_check_java_api_level\.py",
@@ -822,19 +848,19 @@ class WiringTest(unittest.TestCase):
         ):
             self.assertRegex(verify, rf"(?m)^{line}\s*$")
 
-    def test_ci_runs_the_unit_tests_and_the_gradle_check(self):
+    def test_ci_runs_the_unit_tests_and_the_gradle_check(self) -> None:
         ci = ci_jobs.expand(read(".github", "workflows", "ci.yml"))
         self.assertRegex(ci, r"(?m)^\s*run: python3 -I scripts/test_check_java_api_level\.py\s*$")
         self.assertRegex(ci, r"(?m)^\s*run: \./gradlew -q --console=plain checkJavaApiLevel\s*$")
 
-    def test_the_gradle_gate_self_test_runs_when_its_inputs_change(self):
+    def test_the_gradle_gate_self_test_runs_when_its_inputs_change(self) -> None:
         scope = read("scripts", "ci_scope.py")
         self.assertRegex(scope, r"SELFTESTS = \([^)]*scripts/test_java_api_level_gate\.py")
         self.assertRegex(scope, r"RUN_FILES = \{[^}]*scripts/test_java_api_level_gate\.py")
         self.assertRegex(scope, r"RUN_FILES = \{[^}]*scripts/check_java_api_level\.py")
         self.assertIn("test_java_api_level_gate.py", read("scripts", "verify.sh"))
 
-    def test_the_gradle_task_checks_the_jvm_modules_against_min_sdk_from_the_app(self):
+    def test_the_gradle_task_checks_the_jvm_modules_against_min_sdk_from_the_app(self) -> None:
         # M1-68 part B3: each JVM library module's own task (build-logic), fed by the app through a consumable configuration.
         checks = re.sub(r"(?m)^\s*//.*$", "", read("build-logic", "src", "main", "kotlin", "ModuleChecks.kt"))
         self.assertRegex(checks, r'tasks\.register<Exec>\("checkJavaApiLevel"\)')

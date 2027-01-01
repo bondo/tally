@@ -29,7 +29,7 @@ M2-382). A local run takes the `java` on `PATH`; the Nix shell holds no JDK.
 | Compatibility | `minSdk`/`targetSdk` and the Java API level check (`checkJavaApiLevel`); Firebase SDK on the emulator suite | component, system |
 | Interaction capability (usability, accessibility) | ATF checks in the `ui` job; goldens light/dark × en/da and Danish 200 %; `HardcodedText`, `MissingTranslation`, plurals per locale; rubric (R9, R12, R10) | component, system, acceptance |
 | Reliability | offline and sync: the multi-replica simulation (M2-06), counted writes and races on the emulator (M2-20), the two-client test (M2-36), denied-write handling; resumable deletes | component, integration, system |
-| Security | rules allow/deny matrix (REVIEW item 13), the rules fuzzer and mutants (M1-06, M2-17), the counts equal a recount after random runs of item batches (M2-17, #207), `email_verified` on every rule, gitleaks, zizmor, CodeQL | integration |
+| Security | rules allow/deny matrix (REVIEW item 13), the rules fuzzer and mutants (M1-06, M2-17), the counts equal a recount after random runs of item batches (M2-17, #207), random histories of a list keep its log's promises (M3-10), `email_verified` on every rule, gitleaks, zizmor, CodeQL | integration |
 | Maintainability | detekt, spotless, Android Lint, Kover floors, PIT floor, ruff, mypy | static, component |
 | Flexibility (installability, adaptability) | the release APK installs and starts (M2-54); `LocaleConfig`; screen sizes in charters | system, acceptance |
 | Safety | not applicable: the app controls nothing physical | |
@@ -243,7 +243,8 @@ The write shapes are built by `core/data/src/main/kotlin/dk/bjarkebjarke/tally/d
 `WriteShapes` (a scan, `InlinePayloadTest`, checks that no payload is built at a call site). A shape change in what it covers makes `:core:data:testDebugUnitTest` fail naming the write and the field; the change then ships a new
 fixture, `TALLY_WRITE_FIXTURE=compat-2 ./gradlew :core:data:testDebugUnitTest --rerun` (it writes the next compat-N file in `firebase/test/compat` from the builders), and keeps
 `compat-1.json` as it was. The path templates in `WriteShapes` are listed by hand, not read from the call sites. A field name with a dot, such as
-`placed.{itemId}`, is a path of an `update()`: only that place changes (M2-270.6).
+`placed.{itemId}`, is a path of an `update()`: only that place changes (M2-270.6). One with a slash, such as `after/name`, is a field
+inside a map, which is sent whole (M3-15.3.1); inside `after` the run sends what the item's write of the same batch sends, so a form gives the item's value alone.
 
 **`schemaVersion` policy: read-only** (owner decision 7578582042, from the options in PR #776). An app that meets a list
 whose `schemaVersion` is newer than it knows opens it read-only, with "Update the app to edit this list" and a Play link,
@@ -281,3 +282,20 @@ and writes nothing in the newer shape; the data layer refuses such a write too. 
 * **V4 A rejected queued write shows one short message**, and the app checks the gate again, so a too-old app lands on
   "Update the app" (M2-79). Weighed: a silent drop (the user believes the change was saved). The message wording comes to
   the owner as a new SYNC-02 line in M2-79's PR.
+
+## 12. Calls to outside libraries (M2-398, owner decision 8150265873 on #1704)
+
+Every call to an outside library succeeds at least once in a test with the real library. A fake that accepts everything, and
+a test of the refusal only, show nothing about that: two-step verification ended the app at its first real success (#1819).
+
+* **Real library** means the shipped library's code runs through to the call's success, and the test asserts it. What is
+  behind it may be an emulator or a faked server (`TotpEnrolSdkTest`). A fake or stub of our port, or of the library's own
+  classes, does not count, and neither do the rules tests in `firebase/test`, which do not run our calls.
+* **Outside library** means a dependency shipped in the APK that does work for us (Firebase, Google sign-in, ZXing,
+  DataStore). The Android platform and the libraries the app is built on (Compose, Hilt, Navigation and the like) are not
+  meant.
+* **Where no such test is possible** (it needs the real project, Play or a real account), the PR that adds or changes the call
+  says so clearly in its description, naming the call, before the owner is asked to try it.
+* The calls and their tests are listed in [`docs/OUTSIDE-CALLS.md`](OUTSIDE-CALLS.md), kept up to date by the PRs that change
+  either. No check enforces the rule itself; the implementer and reviewer prompts and `REVIEW.md`
+  item 17 carry it.

@@ -4,7 +4,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.data.SecondPhone
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
+import dk.bjarkebjarke.tally.data.household.FirestoreHouseholds
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.household.inviteCode
 import dk.bjarkebjarke.tally.domain.NameError
@@ -360,9 +362,15 @@ class ListsEmulatorTest {
         }
 
     // trace: M2-76
+
+    /**
+     * Bob has a phone of his own, which stays signed in: the emulator can answer Ann's stop with an error, though it
+     * made it, when it has to tell a listener whose Firestore was just ended (R2-01 of #1803).
+     */
     @Test
     fun theCreatorSharesWithTheirHouseholdOnlineAndStopsSharingAndAMembersStopIsRefusedBeforeAnyWrite() =
         fixture {
+            on.signIn("Bob") // makes his account
             on.signIn("Ann")
             val id = (lists.create(ListKind.PLAIN, "Films") as ListCreation.Created).id
             synced() // the server has the list: a share that overtakes a create is refused
@@ -373,16 +381,22 @@ class ListsEmulatorTest {
             db.disableNetwork().await()
             assertEquals(ListSharing.Failed, lists.share(id)) // needs a connection (SYNC-03): nothing queued
             db.enableNetwork().await()
-            assertEquals(ListSharing.Failed, lists.stopSharing(id)) // private already
+            assertEquals(ListSharing.Done, lists.stopSharing(id)) // private already (M2-335)
             assertEquals(ListSharing.Done, lists.share(id))
             assertEquals(home, on.read("lists/$id").getString("sharedWith"))
             assertEquals(ListSharing.Failed, lists.share("noSuchList0000000000"))
 
-            on.signIn("Bob")
-            on.households.join(code)
-            assertEquals(ListSharing.Failed, lists.stopSharing(id)) // only the creator; the rules deny it too (M2-08)
-            on.signIn("Ann")
-            assertEquals(ListSharing.Done, lists.stopSharing(id))
+            val phone2 = SecondPhone(on)
+            try {
+                phone2.signIn("Bob")
+                on.member(FirestoreHouseholds(phone2.session, phone2.auth, on.names).join(code))
+                val member = FirestoreCurrentMembership(phone2.session, phone2.auth)
+                val bobs = FirestoreLists(phone2.session, phone2.auth, member)
+                assertEquals(ListSharing.Failed, bobs.stopSharing(id)) // only the creator (rules: M2-08)
+                assertEquals(ListSharing.Done, lists.stopSharing(id))
+            } finally {
+                phone2.auth.signOut()
+            }
             assertNull(on.read("lists/$id").getString("sharedWith"))
         }
 

@@ -1,11 +1,14 @@
 # Privacy in Tally
 
-> Approved by the owner (task MO-O2, OQ-30; changes to sections 2, 3, 5 and 7 approved 2026-12-22, to section
-> 5 again 2026-12-23 and to section 2 again 2026-12-24, the words on archived lists in it (the stored ids and
-> the export; task MO-O35) approved 2026-12-24, the words on My order in it (task M2-O5) approved 2026-12-25,
-> the words in it on the note that you were signed out (task MO-O37) approved 2026-12-27, and the words on the
-> history of a list in sections 2, 3 and 7 (task M3-O10) approved 2026-12-27), except section 10, a draft
-> awaiting approval (task MO-04).
+> Approved by the owner (task MO-O2, OQ-30; changes to sections 2, 3, 5 and 7 approved 2026-12-22, to section 5 again
+> 2026-12-23 and to section 2 again 2026-12-24, the words on archived lists in it (the stored ids and the export; task
+> MO-O35) approved 2026-12-24, the words on My order in it (task M2-O5) approved 2026-12-25, the words in it on the
+> note that you were signed out (task MO-O37) approved 2026-12-27, the words on the history of a list in sections 2, 3
+> and 7 (task M3-O10) approved 2026-12-27, the changes of task M2-O8 to sections 2, 3 and 7 approved 2026-12-27,
+> comment 8114890318 on issue 1704, and the words in section 2 on a refused change in the record the phone keeps (task
+> MO-O36) approved 2026-12-27, comment 8133226336 on issue 1704), and section 10, Tally is for adults (task MO-O15),
+> approved 2026-12-27, comment 8133330537 on issue 1704.
+> Section 2 on the history lines deleted in a day (task M3-12.1.2): approved 2026-12-31, comment 8250996018, issue 1841.
 > Not legal advice, and not a claim that the app meets any law. Text in
 > `[To confirm ...]` is still to be confirmed. The Danish text is
 > `privacy-da.md`; both have the same sections.
@@ -35,6 +38,7 @@ what data the app collects and is responsible for it. Questions go to the contac
 - the name you choose for yourself ("Your name"). Your household sees this name, never your email address;
 - your household: its name, its members' names and roles, and invite links (each holds the household's name) until
   they are used or revoked, or cleaned up after they expire (an invite expires after 7 days);
+- about your household's invites, so that nobody can make too many: how many were made in the latest period of 24 hours, when that period began, and a fingerprint of the latest invite's code (a number worked out from the code, which cannot be turned back into it). This stays when the invites themselves are gone;
 - about your place in the household: when you joined and, if you joined with an invite, that invite's code;
 - if you are removed from a household: a short note with your random account id and the time, kept until the
   owner's app has finished removing you;
@@ -62,8 +66,8 @@ what data the app collects and is responsible for it. Questions go to the contac
 
 **Export:** in Account you can choose **Export lists** to save your lists as a JSON or CSV file in a place you pick
 on your phone. The app reads all lists you can see, archived ones too, and their items once to make the file (it
-needs a connection); the file holds list names, list types, whether a list is shared, and each item's name, "I have
-it" and years. It leaves the history out. It holds no account ids and no email addresses. Tally does not keep a copy and sends the file
+needs a connection); the file holds list names, list types and each item's name, "I have it" and years; the JSON file also says
+whether a list is shared. It leaves the history out. It holds no account ids and no email addresses. Tally does not keep a copy and sends the file
 nowhere; what you do with it is up to you.
 
 **On your phone:** a copy of your lists, and of the parts of their history that the app has read, so the app also works
@@ -74,20 +78,28 @@ Tally's data on the phone for your account). This also happens when Firebase sig
 when it next renews your sign-in on this phone (within about an hour while Tally is open and online) after the account
 was deleted or its password changed elsewhere.
 The phone also remembers the Missing or Have filter chosen on each list; it is removed in the same way.
+It also remembers how you sort the Lists screen and which type of list it shows. These two choices are not tied to your account, so they stay on the phone when you sign out or delete your account; they go when the app is uninstalled.
 So that the app can tell you if a change could not be saved, also after a restart, the phone keeps a short record of the
 changes to your items, your new lists and new list names that are not yet settled: a random id for the change, the random
 ids of the list and the item, and what the change should lead to (that the list or item is there, or that the item is
 removed, whether "I have it" is set and, for a new name or new years, when it was last changed before that, if the app
 knows it). The record holds no names, years or account ids, and the app does not send it anywhere. It keeps only the
 latest change of each list or item, until the app has finished with it: usually when it has been saved, is no longer
-wanted or you have been told it could not be saved. The whole record is removed in the same way as the other data when
-you sign out.
+wanted or you have been told it could not be saved. One exception: if a change was refused while the app was running
+and the app is to tell you so, it is marked as refused and stays, also beside a later change of the same list or item,
+until that message has been shown to you or you delete the list. The whole record is removed in the same way
+as the other data when you sign out.
 
 So that the sign-in screen can tell you that you were signed out, the phone also keeps one short note: that someone is
 signed in, or that they were signed out without having signed out themselves or deleted the account on this phone, and
 whether some of their changes had not yet been confirmed as saved, so may be lost. The note holds nothing about the
 account or the lists, and the app does not send it anywhere. Signing out or deleting your account on this phone
 removes it; if you are signed out in any other way, it stays until someone signs in on this phone.
+
+So that a long history is deleted a part at a time, the phone also keeps the last day on which it deleted lines from
+the history of a deleted list, and how many it deleted that day, or that it is to delete no more that day. This says
+nothing about you, your account or the lists, and the app does not send it anywhere. It stays on the phone when you
+sign out or delete your account; it goes when the app is uninstalled.
 
 Tally has no ads and **no usage analytics**: the app does not collect statistics about what you do in it. If you turn
 crash reports on, Google is also told when you use the app (section 5).
@@ -98,6 +110,7 @@ crash reports on, Google is also told when you use the app (section 5).
 - **Your household** sees the lists you share with it, your name and whether you are the owner. It never sees your
   email address. Members of your household can also read when you joined, the code of the invite you used and your
   random account id; the app does not show these.
+- **Someone who has an invite link** to your household and is signed in to Tally can read the household's name, the random account id of the member who made the invite, and when it was made and expires, without joining. That ends when the invite is used, revoked or cleaned up after it has expired. The app shows them only the household's name.
 - **The history of a shared list:** every member of your household, also one who joins later, can read who changed what
   since the list was last shared: what someone added, renamed (with the old name), checked, unchecked and removed, which
   years they changed, what they renamed the list to and from, whether they did it with Undo or Redo, and so also when
@@ -170,8 +183,9 @@ Firebase. Tally uses the result only for this check.
 - What you did on other people's lists **stays in their history, without your name, also after you delete your
   account**, until the list is deleted. The same happens when you leave the household, are removed, or a list stops
   being shared with you. Your name is gone from the log at once. When you delete your account in the app, the app
-  removes your random account id from the logs on the lists you can still see. Otherwise it is removed at the latest
-  when someone who can see the list next opens it, so on a list that nobody opens, it stays. If you join again, or the
+  removes your random account id from the logs on the lists you can still see. Otherwise the app starts to remove it at the
+  latest when someone who can see the list next opens it, and on a long list that can take some minutes. On a list
+  that nobody opens, it stays. If you join again, or the
   list is shared with you again, before that has happened, it stays until you open the list yourself, or until you are
   gone again and someone else opens it. Your earlier changes do not get your name back.
 - Without names, the changes of one former person are still tied to each other under a random number, and what is stored
@@ -179,11 +193,10 @@ Firebase. Tally uses the result only for this check.
   whose changes they were.
 - Items you added to other people's lists stay in those lists, and your random account id is removed from them.
   If you had already left the household, were removed or the list stopped being shared with you, your random account
-  id may stay on such an item until someone who can see the list next opens it; the app then removes it. Items do not hold
-  your name or email address.
-- A deleted household is kept as an empty record that still holds the random account id of its last owner (it is needed
-  to clean the household up). Other ids of people who are no longer members are removed from it when the household is
-  deleted, and from items on lists when someone who can see the list next opens it. Your own name and email address are not kept with these ids.
+  id may stay on such an item until someone who can see the list next opens it; the app then starts to remove it. On a long
+  list that can take some minutes; if the app is closed before it is done, it goes on when someone who can see the list
+  next opens it. Items do not hold your name or email address.
+- A deleted household is kept as a record without its name and its members. It still holds the random account id of its last owner (it is needed to clean the household up), when the household was made and, if it had invites, what section 2 says is kept about them. Other ids of people who are no longer members are removed from it when the household is deleted, and the app starts to remove them from items on lists when someone who can see the list next opens it. Your own name and email address are not kept with these ids.
 - When a household is deleted, its invites are deleted too. If that is interrupted, the app finishes it the next
   time the person who was its owner opens the app.
 
@@ -210,27 +223,11 @@ Why Tally handles your data: to provide the app you asked for (a contract), and,
 
 Questions about your data or this text: `tally@bjarkebjarke.dk`.
 
-## 10. If you are 13 to 17
+## 10. Tally is for adults
 
-`[To approve (MO-04, owner decision 7486787483): this section is a draft for the owner to approve, like the rest of
-this text (MO-O2).]`
+Tally is meant for people aged **18 and older** who live in the EU or the EEA (the target age in Google Play is 18+).
+This text makes no statement about the rules of other countries. If you are under 18, you are asked not to use the
+app. Tally does not check anyone's age, so it relies on you to follow this.
 
-Tally is meant for people aged **13 and older** who live in the EU or the EEA (the target age in Google Play is 13+).
-This text makes no statement about the rules of other countries. If you are under 13, you are asked not to use the app.
-Tally does not check anyone's age, so it relies on you to follow this.
-
-- **What Tally collects: the same as for everyone.** Tally collects the same data from every user and handles it the
-  same way (sections 2 to 6). There is no separate collection, profile or setting for users under 18, and no ads or
-  usage analytics for anyone.
-- **Crash reports.** They are off until you turn them on (the switch in Account, section 5). In Denmark you can consent
-  to online services yourself from 13; in some other EU countries the age is higher, 14, 15 or 16. To keep it simple, if you are under 16, turn crash reports on only with a parent's
-  or guardian's OK. Tally does not check that OK; it relies on you.
-- **A parent or guardian can ask for deletion.** You can delete your account yourself in the app (section 7). A parent
-  or guardian can also write to `tally@bjarkebjarke.dk` (section 9) and ask for the account and its data to be
-  deleted; they can also ask to use the rights in section 9 (access, correction, deletion, complaint) on your behalf. Before acting,
-  the person responsible asks for a way to check that the request comes from the parent or guardian of the account
-  holder, and tells the account holder by email about the request.
-  `[To confirm (MO-04): what exactly the check is, and what the account holder is told; whether the consent age covers crash reports, and
-  whether the contract basis holds for users under 18.]`
-
-_Sections 1 to 9 approved 2026-12-06; changes to sections 2, 3, 5 and 7 approved 2026-12-22, to section 5 again 2026-12-23 and to section 2 again 2026-12-24; the words on archived lists in section 2 (the stored ids and the export; task MO-O35) approved 2026-12-24. The words on My order in section 2 (task M2-O5) approved 2026-12-25. The words in section 2 on the note that you were signed out (task MO-O37) approved 2026-12-27. The words on the history of a list in sections 2, 3 and 7 (task M3-O10) approved 2026-12-27. Section 10 awaits approval._
+_Sections 1 to 9 approved 2026-12-06; changes to sections 2, 3, 5 and 7 approved 2026-12-22, to section 5 again 2026-12-23 and to section 2 again 2026-12-24; the words on archived lists in section 2 (the stored ids and the export; task MO-O35) approved 2026-12-24. The words on My order in section 2 (task M2-O5) approved 2026-12-25. The words in section 2 on the note that you were signed out (task MO-O37) approved 2026-12-27. The words on the history of a list in sections 2, 3 and 7 (task M3-O10) approved 2026-12-27. The changes of task M2-O8 to sections 2, 3 and 7 approved 2026-12-27 (comment 8114890318 on #1704). The words in section 2 on a refused change in the record the phone keeps (task MO-O36) approved 2026-12-27 (comment 8133226336 on #1704). Section 10, Tally is for adults (task MO-O15), approved 2026-12-27 (comment 8133330537 on #1704)._
+_The words in section 2 on the history lines deleted in a day (task M3-12.1.2) approved 2026-12-31 (comment 8250996018 on #1841)._

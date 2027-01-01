@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ItemFilter
 import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
+import dk.bjarkebjarke.tally.domain.list.MoveStep
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotice
 import dk.bjarkebjarke.tally.home.Heard
 import dk.bjarkebjarke.tally.home.HomeScreen
@@ -20,6 +21,7 @@ import dk.bjarkebjarke.tally.home.ListsUiState
 import dk.bjarkebjarke.tally.household.HouseholdActions
 import dk.bjarkebjarke.tally.household.ManageActions
 import dk.bjarkebjarke.tally.openlist.HomeNotice
+import dk.bjarkebjarke.tally.openlist.Moved
 import dk.bjarkebjarke.tally.openlist.OpenListNotice
 import dk.bjarkebjarke.tally.openlist.OpenListScreen
 import dk.bjarkebjarke.tally.openlist.OpenListUiState
@@ -67,7 +69,7 @@ fun OpenListScreenNoOps(
     onFilter: (ItemFilter) -> Unit = {},
     onRename: (String) -> Unit = {},
     onDelete: (String, Int) -> Unit = { _, _ -> },
-    onShare: (ShareKind, String) -> Unit = { _, _ -> },
+    onShare: ((ShareKind, String) -> Unit)? = { _, _ -> },
     onPin: (Boolean) -> Unit = {},
     onArchive: (Boolean) -> Unit = {},
     onUndo: () -> Unit = {},
@@ -76,6 +78,11 @@ fun OpenListScreenNoOps(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     notice: OpenListNotice? = null,
     onStep: (Boolean) -> Unit = {},
+    onSort: () -> Unit = {},
+    fetching: Boolean = false,
+    listName: String? = null,
+    onMove: (String, MoveStep) -> Unit = { _, _ -> },
+    moved: Moved? = null,
 ) = OpenListScreen(
     state,
     onBack,
@@ -91,10 +98,15 @@ fun OpenListScreenNoOps(
     onUndo,
     onDismissNotice,
     onStep,
+    onSort,
+    onMove,
     modifier,
     banner,
     snackbar,
     notice,
+    fetching = fetching,
+    listName = listName,
+    moved = moved,
 )
 
 @Composable
@@ -155,6 +167,7 @@ fun TallyAppNoOps(
 ) = TallyApp(
     state,
     onInviteClose = onInviteClose,
+    onListLeft = {},
     onAcknowledgeNotice = onAcknowledgeNotice,
     finishActions = finishActions,
     onDismissTransferFirst = onDismissTransferFirst,
@@ -221,6 +234,7 @@ fun TallyAppNoOps(
 ) = TallyApp(
     viewModel,
     onInviteClose = {},
+    onListLeft = {},
     listsActions = ListsActions({}, {}, {}, {}, {}),
     modifier = modifier,
     signIn = signIn,

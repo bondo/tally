@@ -6,6 +6,7 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.Input
@@ -15,6 +16,7 @@ import org.gradle.api.tasks.JavaExec
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.register
 import org.gradle.process.CommandLineArgumentProvider
@@ -49,13 +51,16 @@ private const val PART_PROPERTY = "tally.pitest.part"
 
 /**
  * Part [part] (`i/n`, i from 1 to n) of the classes under [classDirs] that [globs] match, as PIT class globs: each
- * outer class and its nested classes. A class goes to the part its outer name hashes to, so the n parts share no class
- * and miss none, and a new class moves no other one. Java specifies String.hashCode: every runner makes the same parts.
+ * outer class and its nested classes. The classes [weights] names are dealt first, heaviest first, each to the
+ * part with the least weight so far (M2-390); every other class goes to the part its outer name hashes to, so a new
+ * class without a weight moves no other one. The n parts share no class and miss none. Java specifies
+ * String.hashCode: every runner makes the same parts.
  */
 private fun classesOfPart(
     part: String,
     classDirs: Iterable<File>,
     globs: List<String>,
+    weights: Map<String, Int>,
 ): List<String> {
     val numbers = Regex("([0-9]{1,3})/([0-9]{1,3})").matchEntire(part)?.destructured
     val (index, count) = numbers?.let { (i, n) -> i.toInt() to n.toInt() } ?: (0 to 0)
@@ -77,11 +82,34 @@ private fun classesOfPart(
             }.filter { name -> wanted.any { it.matches(name) } }
             .map { it.substringBefore('$') }
             .toSortedSet()
-            .filter { it.hashCode().mod(count) == index - 1 }
+            .let { outer ->
+                val dealt = dealByWeight(outer, weights, count)
+                outer.filter { (dealt[it] ?: it.hashCode().mod(count)) == index - 1 }
+            }
     require(
         names.isNotEmpty(),
     ) { "$PART_PROPERTY=$part has no class to mutate: PIT would pass without testing anything" }
     return names.flatMap { listOf(it, "$it$*") }
+}
+
+/** The part (from 0) of each weighted class of [names]: heaviest first (ties by name) to the lightest part so far. */
+private fun dealByWeight(
+    names: Set<String>,
+    weights: Map<String, Int>,
+    count: Int,
+): Map<String, Int> {
+    require(weights.values.all { it > 0 }) { "partWeights: every weight must be positive, not $weights" }
+    // A warning, not a failure: a renamed class only unbalances the parts. println, as CI runs Gradle with -q.
+    (weights.keys - names).forEach { println("partWeights: no class $it") }
+    val load = LongArray(count)
+    return names
+        .filter { it in weights }
+        .sortedWith(compareByDescending<String> { weights.getValue(it) }.thenBy { it })
+        .associateWith { name ->
+            val lightest = load.indices.minBy { load[it] }
+            load[lightest] += weights.getValue(name).toLong()
+            lightest
+        }
 }
 
 private fun hasKindsInOrder(
@@ -105,6 +133,9 @@ private const val ID_RESULT = "ObjectOutputStreamHistory\$IdResult"
 /** The settings of the module's PIT run (same names the gradle-pitest-plugin block used, M1-05). */
 abstract class PitestExtension {
     abstract val targetClasses: ListProperty<String>
+
+    /** Measured costs of the slow classes (outer names), so that the parts of a split run take about as long. */
+    abstract val partWeights: MapProperty<String, Int>
     abstract val targetTests: ListProperty<String>
     abstract val mutators: ListProperty<String>
     abstract val mutationThreshold: Property<Int>
@@ -118,6 +149,8 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
 
     @get:Input @get:Optional
     abstract val part: Property<String>
+
+    @get:Input abstract val partWeights: MapProperty<String, Int>
 
     @get:Input abstract val targetTests: ListProperty<String>
 
@@ -153,28 +186,35 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
      */
     @get:Internal abstract val testClasses: ConfigurableFileCollection
 
+    /**
+     * Our own PIT plugin (M2-390.3). It decides which tests run and how long each may take, so a history is read
+     * only while its classes and service file are those of that run too.
+     */
+    @get:Internal abstract val ownPlugin: ConfigurableFileCollection
+
     private var historyInput: File? = null
 
     /** First action: decides which history PIT reads, and withdraws the trust in the file PIT is about to rewrite. */
     fun prepareHistory() {
         val file = historyFile.get().asFile
         val trust = trustFile(file)
-        val same = trust.isFile && trust.readText() == testClassesHash()
+        val same = trust.isFile && trust.readText() == trustHash()
         val trusted = reuseHistory.get() && same && looksLikePitHistory(file)
         historyInput = if (trusted) file else null
         trust.delete()
     }
 
-    /** Last action of the task, so only a run that passed makes its history trusted for the test classes it ran. */
+    /** Last action of the task: only a run that passed makes its history trusted, for its test classes and plugin. */
     fun trustHistory() {
-        trustFile(historyFile.get().asFile).writeText(testClassesHash())
+        trustFile(historyFile.get().asFile).writeText(trustHash())
     }
 
     private fun trustFile(history: File) = File(history.parentFile, "history.tests.sha256")
 
-    private fun testClassesHash(): String {
+    private fun trustHash(): String {
         val digest = MessageDigest.getInstance("SHA-256")
-        for (root in testClasses.files.sortedBy { it.path }.filter { it.isDirectory }) {
+        val roots = testClasses.files.sortedBy { it.path } + ownPlugin.files.sortedBy { it.path }
+        for (root in roots.filter { it.isDirectory }) {
             val files = root.walkTopDown().filter { it.isFile }
             for ((path, file) in files.associateBy { it.relativeTo(root).invariantSeparatorsPath }.toSortedMap()) {
                 digest.update(path.toByteArray())
@@ -198,18 +238,23 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
             "--mutationThreshold=${mutationThreshold.get()}",
             "--testPlugin=junit5",
             "--threads=$THREADS",
+            "--mutationUnitSize=$UNIT_SIZE",
             "--historyOutputLocation=${historyFile.get().asFile}",
         ) + historyInput()
 
     /** Every class of targetClasses, or one part of them ([PART_PROPERTY]). */
     private fun mutatedClasses(): List<String> =
-        part.orNull?.let { classesOfPart(it, mutableCode.files, targetClasses.get()) } ?: targetClasses.get()
+        part.orNull?.let { classesOfPart(it, mutableCode.files, targetClasses.get(), partWeights.get()) }
+            ?: targetClasses.get()
 
     /** The history prepareHistory chose, if any: on a pull request, tests unchanged, in the shape PIT reads. */
     private fun historyInput(): List<String> = historyInput?.let { listOf("--historyInputLocation=$it") }.orEmpty()
 
     private companion object {
         const val THREADS = 4
+
+        /** M2-390.1: PIT puts a whole class in one unit by default, so one thread ran all of the slowest. */
+        const val UNIT_SIZE = 20
     }
 }
 
@@ -219,7 +264,9 @@ internal abstract class PitestArguments : CommandLineArgumentProvider {
  * Gradle's isolated projects mode rejects (M1-98), and it has no switch for that. PIT itself (pitest-command-line and
  * the JUnit 5 plugin, in the version catalog) runs in its own JVM; the task fails the build when the mutation score
  * is below mutationThreshold. The module configures the `pitest { }` block; scripts/check_pit_config.py pins it.
+ * Each Kotest spec runs once per mutant (M2-390.3, build-logic/src/pitPlugin).
  * With -Ptally.pitest.part=i/n a run mutates one part of the classes and holds the threshold on that part (M2-309).
+ * The module's partWeights balance the parts (M2-390).
  * Tested by scripts/test_pit_task.py.
  */
 class PitestPlugin : Plugin<Project> {
@@ -237,14 +284,30 @@ class PitestPlugin : Plugin<Project> {
         tool.dependencies.add(target.dependencies.create(libs.findLibrary("pitest-junit5-plugin").get().get()))
         val sourceSets = target.extensions.getByType<JavaPluginExtension>().sourceSets
         val reportDir = target.layout.buildDirectory.dir("reports/pitest")
+        // M2-390.3: our own PIT plugin, compiled against PIT alone; not in a source set, so no coverage counts it.
+        val ownPlugin =
+            target.isolated.rootProject.projectDirectory
+                .dir("build-logic/src/pitPlugin")
+        val ownPluginClasses =
+            target.tasks.register<JavaCompile>("pitestPlugin") {
+                source(ownPlugin.dir("java"))
+                classpath = tool
+                destinationDirectory.set(target.layout.buildDirectory.dir("pitest-plugin"))
+            }
+        val ownPluginFiles =
+            target.files(
+                ownPluginClasses.flatMap { it.destinationDirectory },
+                ownPlugin.dir("resources"),
+            )
         target.tasks.register<JavaExec>("pitest") {
             group = "verification"
             description = "Runs PIT mutation testing on this module and fails below the mutation threshold"
-            classpath(tool)
+            classpath(tool, ownPluginFiles)
             mainClass.set("org.pitest.mutationtest.commandline.MutationCoverageReport")
             val arguments = target.objects.newInstance(PitestArguments::class.java)
             arguments.targetClasses.set(extension.targetClasses)
             arguments.part.set(target.providers.gradleProperty(PART_PROPERTY))
+            arguments.partWeights.set(extension.partWeights)
             arguments.targetTests.set(extension.targetTests)
             arguments.mutators.set(extension.mutators)
             arguments.mutationThreshold.set(extension.mutationThreshold)
@@ -256,6 +319,7 @@ class PitestPlugin : Plugin<Project> {
             arguments.reportDir.set(reportDir)
             arguments.historyFile.set(target.layout.buildDirectory.file("pit-history/history.bin"))
             arguments.testClasses.from(sourceSets.getByName("test").output.classesDirs)
+            arguments.ownPlugin.from(ownPluginFiles)
             // M1-213.4: CI sets GITHUB_EVENT_NAME; main (push) and local runs read no history: every mutant runs.
             val event = target.providers.environmentVariable("GITHUB_EVENT_NAME")
             arguments.reuseHistory.set(event.map { it == "pull_request" }.orElse(false))

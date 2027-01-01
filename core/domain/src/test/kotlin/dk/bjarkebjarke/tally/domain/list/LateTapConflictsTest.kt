@@ -66,7 +66,7 @@ H5: a late Undo of the add under two edits of mine: her name is shown, though I 
 H5: an Undo of the step of a late Undo that names no half shows hers too
   1 Milk>Mine; Anna Mine>Oat; 2 Mine>Milk U2; 4 Milk>Oat U4 => Oat | Mine
 H5: both my phones rename it unseen, one of them then shows her name: undoing all ends the same twice
-  Anna Milk>Oat; 1 Milk>B/1970; 1 Milk>Mine/1980; 3 B/1970>Oat/1970 U3 Other => B/1970, B | Mine/1980
+  Anna Milk>Oat; 1 Milk>B/1970; 1 Milk>Mine/1980; 3 B/1970>Oat/1970 U3 Other => Oat/1970, Milk | Mine/1980
 """
 
 /** A late Undo or Redo of mine that replaced something of the others unseen. */
@@ -149,7 +149,11 @@ class LateTapConflictsTest :
             steps() shouldBe before
             before.second.size shouldBe 2
         }
+    })
 
+/** Apart, so that PIT runs the quick tests above on a mutant without these random histories (#1770). */
+class LateTapRandomTest :
+    FunSpec({
         // My phone is offline from the start: its changes, Undos and Redos land in between Anna's. Her names are never
         // mine. World.tap checks that no step writes what she wrote since.
         test(
@@ -179,8 +183,11 @@ class LateTapConflictsTest :
                 withClue("${world.mine} ${world.annas}") {
                     val names = world.all()
                     if (lost != null) names shouldContain lost.also { shown++ }
+                    val first = world.state()
                     world.all(undo = false)
                     if (stacks.redo.isEmpty()) world.state() shouldBe last
+                    world.all()
+                    world.state() shouldBe first
                 }
             }
             shown shouldBeGreaterThan 100

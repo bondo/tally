@@ -3,11 +3,13 @@ package dk.bjarkebjarke.tally.data.session
 import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import dk.bjarkebjarke.tally.data.list.DeletePasses
 import dk.bjarkebjarke.tally.data.list.FormerMemberPasses
 import dk.bjarkebjarke.tally.data.list.HeldChange
 import dk.bjarkebjarke.tally.data.list.ListDelete
 import dk.bjarkebjarke.tally.data.list.UnansweredListens
 import dk.bjarkebjarke.tally.domain.list.DeniedLists
+import dk.bjarkebjarke.tally.domain.list.HistoryBudget
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.KeptLists
 import dk.bjarkebjarke.tally.domain.list.OpenHistories
@@ -24,6 +26,8 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
@@ -46,17 +50,30 @@ class FirestoreSession(
     internal val settling: CoroutineScope = CoroutineScope(SupervisorJob()),
     /** The unanswered writes, kept over a restart (M2-213); [clear] forgets them. Null: none are noted. */
     internal val queued: QueuedRecord? = null,
+    /**
+     * The bytes the app may still use where Firestore keeps its files, read before each change ([hasRoom]), and by the
+     * clean-up of former members at its start and before each page (M2-396); for listeners by [roomToListen], and for
+     * the household's changes, the rename and the self-heal's writes (M2-372.1.2, M2-372.1.2.1), and by the passes of a
+     * list's delete and the list steps of an account deletion (M2-372.4).
+     */
+    internal val freeSpace: () -> Long = { Long.MAX_VALUE },
+    /** The phone's, whoever is signed in (M3-12.1.2): [clear] leaves it as it is. */
+    internal val historyBudget: HistoryBudget = HistoryBudget(),
     private val newInstance: () -> FirebaseFirestore,
 ) : LocalUserData,
     UnsentUpdates {
     /** The app's holder (M1-88): the default Firebase app's Firestore, each instance on [emulator] if any (M2-42). */
     constructor(
         emulator: FirestoreEmulator? = null,
+        freeSpace: () -> Long = { Long.MAX_VALUE },
         settling: CoroutineScope = CoroutineScope(SupervisorJob()),
         queued: QueuedRecord? = null,
+        historyBudget: HistoryBudget = HistoryBudget(),
     ) : this(
         settling,
         queued,
+        freeSpace,
+        historyBudget,
         emulator?.let { e -> PointEachNew({ FirebaseFirestore.getInstance() }) { it.useEmulator(e.host, e.port) } }
             ?: { FirebaseFirestore.getInstance() },
     )
@@ -126,7 +143,7 @@ class FirestoreSession(
     internal val unsent = UnsentChanges()
 
     /** The open list's server listeners, also those left before an answer (M2-176.1); [clear] forgets them. */
-    @Volatile internal var unanswered = UnansweredListens(settling)
+    @Volatile internal var unanswered = UnansweredListens(settling) { it.leftWithRoom(this) }
         private set
 
     /** What takes former members' uids off the lists opened, also once they are left (M2-385); [clear] ends it. */
@@ -149,6 +166,10 @@ class FirestoreSession(
      */
     internal val deletes = MutableStateFlow<Set<String>>(emptySet())
 
+    /** One pass of a list's delete at a time (M3-12.1.1); [clear] ends every turn, the next instance has its own. */
+    @Volatile internal var deletePasses = DeletePasses()
+        private set
+
     /**
      * The lost changes the user is told of (SYNC-02), of every repository on this session (M2-128.3): `Items.denials`.
      * Never suspends nor fails an emit: past [DENIALS] not yet collected, the oldest is dropped.
@@ -160,8 +181,15 @@ class FirestoreSession(
 
     override fun unsentChangesSeen(): Boolean = unsent.seen
 
-    /** Whether a change is unsent, as it changes: the offline banner stays until it is sent (SYNC-01). */
+    /** Whether a change is unsent, as it changes: [overdue] dates it for the offline banner (SYNC-01). */
     override fun updates(): Flow<Boolean> = unsent.updates
+
+    /** One for all screens, so that a change of screen does not count the age of an unsent change anew (M2-411). */
+    override val changes: Flow<Any> get() = unsent.changes
+
+    override val overdue: Flow<Boolean> by lazy {
+        super<UnsentUpdates>.overdue.stateIn(settling, SharingStarted.Lazily, false)
+    }
 
     /** A listener is gone: its pending write counts as unsent until Firestore has sent it (M2-35.1, R1-01). */
     internal fun detachUnsent(listener: String) = unsent.detachUntilSent(listener, settling) { awaitPendingWrites() }
@@ -177,8 +205,10 @@ class FirestoreSession(
                 unsent.clear()
                 instance.terminate().await()
                 followUps.clear() // a terminated instance may never answer
+                deletePasses.clear() // nor may a pass on it
+                deletePasses = DeletePasses()
                 formerMembers.clear()
-                unanswered = UnansweredListens(settling)
+                unanswered = UnansweredListens(settling) { it.leftWithRoom(this@FirestoreSession) }
                 deniedLists = DeniedLists()
                 keptLists = KeptLists()
                 deletes.value = emptySet()

@@ -5,10 +5,14 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
 import dk.bjarkebjarke.tally.domain.session.GoogleSignInResult
+import dk.bjarkebjarke.tally.domain.session.SessionEnds
+import dk.bjarkebjarke.tally.domain.session.SessionNote
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -24,9 +28,14 @@ class SignInViewModel
     constructor(
         private val googleSignIn: GoogleSignIn,
         session: SessionState,
+        ends: SessionEnds,
     ) : ViewModel() {
         private val state = MutableStateFlow(SignInUiState())
         val uiState: StateFlow<SignInUiState> = state.asStateFlow()
+
+        /** How the last session ended, when nobody ended it on this phone, until someone signs in (AUTH-02.2). */
+        val sessionEnd: StateFlow<SessionNote?> =
+            ends.told().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         /** Bumped by [screenLeft]: a try that answers after it belongs to an earlier screen. */
         private var screen = 0
@@ -52,7 +61,10 @@ class SignInViewModel
             state.value = SignInUiState(busy = true)
             val startedOn = screen
             viewModelScope.launch {
-                val result = googleSignIn()
+                val result =
+                    googleSignIn(onPicked = {
+                        if (startedOn == screen) state.update { it.copy(signingIn = true) }
+                    })
                 val message =
                     when (result) {
                         GoogleSignInResult.NeedsConnection -> SignInMessage.NeedsConnection
@@ -72,6 +84,7 @@ class SignInViewModel
                 state.value =
                     SignInUiState(
                         busy = result == GoogleSignInResult.SignedIn,
+                        signingIn = result == GoogleSignInResult.SignedIn,
                         message = message,
                         secondFactorNeeded = result == GoogleSignInResult.SecondFactorNeeded,
                     )
@@ -104,6 +117,8 @@ class SignInViewModel
 data class SignInUiState(
     /** The picker or Firebase is working, or signed in and not left yet: the Google button waits. */
     val busy: Boolean = false,
+    /** An account is picked and the sign-in runs, or worked and the screen is not left yet (AUTH-07.6). */
+    val signingIn: Boolean = false,
     val message: SignInMessage? = null,
     /** Google was right and two-step verification is on: the code step follows (AUTH-09.3, wireframe 31). */
     val secondFactorNeeded: Boolean = false,

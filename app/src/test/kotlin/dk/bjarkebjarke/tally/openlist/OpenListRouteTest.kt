@@ -94,7 +94,7 @@ class OpenListRouteTest {
     private var told = 0
     private val pins = FakePinnedLists()
     private val archive = FakeArchivedLists(pins = pins)
-    private val work = OpenListWork(rechecks, lost = lost, pins = pins, archive = archive) { told++ }
+    private val work = OpenListWork(rechecks, lost = RestartLoss(lost) { told++ }, pins = pins, archive = archive)
     private val model = OpenListViewModel(items, opened, me, FakeHouseholdDetails(), work) { 9_000L }
 
     private val sheet = ItemSheetViewModel(items, { 9_000L }, SavedStateHandle())
@@ -519,7 +519,7 @@ class OpenListRouteTest {
         compose.waitForIdle()
         items.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.ListFull))
         compose.waitForIdle()
-        compose.onNodeWithText("This list is full").assertIsDisplayed()
+        compose.onNodeWithText("The list is full: 1 item was not added").assertIsDisplayed()
     }
 
     // M2-79 (V4): changes the live rules rejected again after their resend are told of in one message, and the update
@@ -558,6 +558,24 @@ class OpenListRouteTest {
         reads shouldBe 2
     }
 
+    // trace: M2-372 SYNC-01.5
+    // trace: M2-375 SYNC-01.6
+    // The server was not asked, so the app is not too old; and the gate's read would write to the phone that is full.
+    @Test
+    fun aChangeThePhoneHasNoRoomForIsToldOfButDoesNotReadTheUpdateGateAgain() {
+        var reads = 0
+        val gate = rechecks.rechecked { flow { emit(reads++ > 0) } }
+        val reading = CoroutineScope(UnconfinedTestDispatcher()).launch { gate.updateRequired().collect {} }
+        items.seed(list("l1"), listOf(item("1", "Milk")))
+        show()
+        compose.waitForIdle()
+        items.denials.tryEmit(ItemDenial.noRoom("l1", "1"))
+        compose.waitForIdle()
+        compose.onNodeWithText("Your phone is out of storage. The change was not saved.").assertIsDisplayed()
+        reading.cancel()
+        reads shouldBe 1 // the first read only
+    }
+
     // M2-79 (V4) negative case: only a rejected change may be an old app, so no other denial reads config/app again.
     @Test
     fun denialsThatAreNotRejectedDoNotReadTheUpdateGateAgain() {
@@ -593,6 +611,11 @@ class OpenListRouteTest {
         compose.mainClock.advanceTimeBy(20_000)
         told shouldBe 0
         covered = false
+        compose.onNodeWithContentDescription("List menu").performClick()
+        compose.onNodeWithText("Sort order").performClick()
+        compose.mainClock.advanceTimeBy(20_000)
+        told shouldBe 0 // the Sort order dialog is over the list too
+        compose.onNodeWithText("Cancel").performClick()
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(20_000)
         told shouldBe 2

@@ -66,6 +66,7 @@ private class OpenPhone(
                 is Add -> change.item
                 is Edit -> now!!.values.copy(fields = now.values.fields.with(change.fields, change.after))
                 is SetHave -> now!!.values.copy(have = change.have)
+                is HistoryChange.Move -> error("not here")
             }
         if (next != null) {
             val (name, release, reRelease) = next.fields
@@ -817,7 +818,11 @@ class OpenHistoryTest :
             phone.history.settled(add)
             phone.history.plan(phone.undo().first(), mine, null, 1) shouldBe StepPlan.ChangedSince
         }
+    })
 
+/** Apart, so that PIT runs the quick tests above on a mutant without these random histories (#1770). */
+class OpenHistoryRandomTest :
+    FunSpec({
         // OpenPhone.tap checks each write against the record of hers.
         test("random changes of two people, snapshots late: no step writes what she wrote since") {
             val plans = mutableListOf<StepPlan?>()
@@ -847,10 +852,10 @@ class OpenHistoryTest :
                     phone.random(if (rnd.nextInt(3) == 0) ANNA else ME, rnd)
                 }
                 val last = phone.state()
-                while (phone.tap() != null) Unit
+                untilOff { phone.tap() }
                 val alone = first.filterKeys { id -> id !in phone.denied && phone.hers.none { it.key.first == id } }
                 phone.state().filterKeys { it in alone } shouldBe alone
-                while (phone.tap(redo = true) != null) Unit
+                untilOff { phone.tap(redo = true) }
                 phone.state() shouldBe last
             }
         }

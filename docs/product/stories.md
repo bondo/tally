@@ -402,14 +402,15 @@ lists stay tidy.
 nothing is lost.
 * Given a list I can see, when I choose "Archive list" in its menu, then I am back on the Lists screen without it, a
   message says where it is, and nothing changes for the others; no confirmation is asked. <!-- ac: LIST-06.1 M2 -->
-* Given archived lists, then the last row of the Lists screen says "Archived" with their number, whatever type is chosen
-  (LIST-07), and opens all of them in the chosen order; without any there is no such row, and with all lists archived it
-  is the only row. <!-- ac: LIST-06.2 M2 -->
+* Given archived lists, then the last row of the Lists screen says "Archived" with their number and opens them in the
+  chosen order. With a type filter on (LIST-07), only those of that type are counted and shown, and the screen it opens
+  has the filter's chip on top (LIST-07.2). With none to count there is no such row, and with all lists archived it is
+  the only row (owner decision 8133499865). <!-- ac: LIST-06.2 M2 -->
 * Given an archived list, when I open it, then I can do everything I can on any list except pin it, and a change by
   someone else leaves it archived. <!-- ac: LIST-06.3 M2 -->
 * Given an archived list, when I choose "Bring back" in its menu, then I stay in the open list, a message confirms it,
-  and it is on the Lists screen again, not pinned (archiving removed the pin). When the Archived screen has no list left,
-  for whatever reason, it closes to the Lists screen. <!-- ac: LIST-06.4 M2 -->
+  and it is on the Lists screen again, not pinned (archiving removed the pin). When the Archived screen has no list of
+  the shown type left, for whatever reason, it closes to the Lists screen. <!-- ac: LIST-06.4 M2 -->
 * Given I export my lists, then the archived ones are in the file. <!-- ac: LIST-06.5 M2 -->
 * Given I archive or bring back a list, then, as for pins, it is there on another phone (LIST-05.4), works without a
   network and is sent later (LIST-05.5), and past 500 archived lists a message says that no more can be archived and
@@ -427,7 +428,7 @@ nothing is lost.
   screen. <!-- ac: LIST-07.5 M2 -->
 * Given the Lists screen, when I open the sort menu, then "Packing lists" and "Trips" are among the types to choose. <!-- ac: LIST-07.6 M4 -->
 
-**LIST-08 See what changed in a list** *(draft for M3, not owner-approved: M3-O9; docs/milestones/M3.md H17 to H22)*. As a user, I want to see who changed what in a list,
+**LIST-08 See what changed in a list** *(M3, owner-approved 2026-12-25: M3-O9; docs/milestones/M3.md H17 to H22)*. As a user, I want to see who changed what in a list,
 so that I know why something is there, gone or checked (owner, 8038637539).
 * Given a list I can see, when I open its log of changes, then I see its changes, newest first, each with who made it, what it was and when: an item added,
   renamed (with the old and the new name), changed in a year, checked, unchecked or removed, and the list renamed. An item moved in "My order" is not in the log. <!-- ac: LIST-08.1 M3 -->
@@ -518,7 +519,7 @@ so that I know at a glance what I have.
   too long, and no part is cut off (owner decision 7959970721). <!-- ac: ITEM-05.7 M2 -->
 * Given a list whose items are not on this phone yet, when I open it from the Lists screen, then its name shows at once. <!-- ac: ITEM-05.10 M2 -->
 * Given that and a connection, when the items have not come after a second, then the screen says "Fetching the items…" / "Henter tingene…" until they
-  show or the connection is lost (draft until M2-O8). <!-- ac: ITEM-05.11 M2 -->
+  show or the connection is lost. <!-- ac: ITEM-05.11 M2 -->
 
 **ITEM-06 Undo my changes** *(M3, owner-approved 2026-12-24, 8029096135; docs/milestones/M3.md)*. As a user, I want to take back my own changes in a
 list one at a time, so that a wrong tap or edit never costs me anything (owner, 7960339699 and 7960457991).
@@ -528,7 +529,7 @@ list one at a time, so that a wrong tap or edit never costs me anything (owner, 
   are taken back one at a time, newest first, with no limit on the number of steps. <!-- ac: ITEM-06.2 M3 -->
 * Given a shared list, when I tap "Undo", then only my own newest change is taken back, never someone else's. When someone else
   has since changed the same name, year or check, or an item I added, that part stays as it is. Changes of mine with nothing left to take back are passed over:
-  the same tap takes back the newest one that can be, and one message says both (owner, 8087500540; the words are a draft: M3-O13). Their change to another part does not stop my Undo. <!-- ac: ITEM-06.3 M3 -->
+  the same tap takes back the newest one that can be, and one message says both (owner, 8087500540; the words: M3-O13, 8103884923). Their change to another part does not stop my Undo. <!-- ac: ITEM-06.3 M3 -->
 * Given I have nothing to undo, then "Undo" is shown but off. <!-- ac: ITEM-06.4 M3 -->
 * Given there is no network, when I tap "Undo", then it works at once on the changes my phone holds, and it is sent when the
   network returns; when the phone cannot tell whether someone else changed the same thing, nothing changes and a message says it needs a connection. <!-- ac: ITEM-06.5 M3 -->
@@ -550,7 +551,7 @@ list one at a time, so that a wrong tap or edit never costs me anything (owner, 
   still redo mine. <!-- ac: ITEM-07.3 M3 -->
 * Given I have nothing to redo, then "Redo" is shown but off. <!-- ac: ITEM-07.4 M3 -->
 
-**ITEM-08 Put the items in my own order** *(draft, not owner-approved: M2-O5; docs/milestones/M2.md section 9; 8038637539 and 8046638875)*. As a household member, I want to arrange a list by hand,
+**ITEM-08 Put the items in my own order** *(owner-approved: M2-O5, 8062555976; docs/milestones/M2.md section 9; 8038637539 and 8046638875)*. As a household member, I want to arrange a list by hand,
 so that it follows the shop or our own ranking.
 * Given a list where nobody has chosen an order, then it is sorted by name, or by release year in a collection. <!-- ac: ITEM-08.1 M2 -->
 * Given any list, when someone who can change it chooses "My order" under "Sort order" in the list's menu, then everyone who can see it sees the items in My order, the first time in the order the list had just then, hidden items too. <!-- ac: ITEM-08.2 M2 -->
@@ -656,6 +657,11 @@ bad connection never stops me.
   lagerplads. Ændringen blev ikke gemt." <!-- ac: SYNC-01.6 M2 -->
 * Given the same, when I pin or archive a list, share it or stop sharing it, or save my name at the name step, then the app stays open
   too, nothing changes, and I see that message. <!-- ac: SYNC-01.7 M2 -->
+* Given I am online and a change of mine has waited to be sent past the limit, then the open list, Lists and Archived
+  lists show a small cloud icon in the top bar and no bar, and a tap on it, or TalkBack, gives "Changes are waiting to be
+  sent" / "Ændringer venter på at blive sendt" (proposed, M2-412; not owner-approved: M2-O11). <!-- ac: SYNC-01.8 M2 -->
+* Given that icon or the offline bar comes or goes, then the rows of the list on the screen do not move, also at
+  its end, and a centred message stands still (proposed, M2-412; not owner-approved: M2-O11). <!-- ac: SYNC-01.9 M2 -->
 
 **SYNC-02 See changes from others.** As a member of a shared list, I want changes from others to appear by themselves,
 so that we never work on an old copy.
@@ -686,7 +692,7 @@ so that we never work on an old copy.
   <!-- ac: SYNC-02.7 M2 -->
 * Given I added items without a network and the list became full meanwhile, when the network returns, then the message says how many of mine were
   not added, on the open list or, with the list's name, on the Lists screen: "The list is full: 6 items were not added" / "Listen er
-  fuld: 6 ting blev ikke tilføjet" (draft until M2-O8). <!-- ac: SYNC-02.9 M2 -->
+  fuld: 6 ting blev ikke tilføjet". <!-- ac: SYNC-02.9 M2 -->
 
 **SYNC-03 Actions that need the network.** As a user, I want a clear message when something needs a connection, so that
 I don't wait for nothing.
@@ -803,7 +809,7 @@ Answered by the owner on 2026-11-15 to 2026-11-19 (state issue #15); the stories
 | OQ-11 | **Decided (2026-11-18, issue #15 comment 6991876940):** two items in one list may have the same name; the app shows a quiet hint ("Already in this list") while typing but does not block; in collection lists the years tell them apart. | ITEM-01 |
 | OQ-12 | **Decided (2026-11-16):** only Android's per-app language setting in v1, no switch inside the app. | LANG-02 |
 | OQ-13 | **Decided (2026-11-17, see M1-14 in [M1](../milestones/M1.md)):** signing out removes the local copy of the user's data from the phone. | AUTH-03 |
-| OQ-14 | **Decided (2026-11-16):** a small banner shows the offline state and that changes wait to be sent. | SYNC-01 |
+| OQ-14 | **Decided (2026-11-16):** a small banner shows the offline state and that changes wait to be sent. **Proposed change (M2-412, issue #1942; not owner-approved: M2-O11):** online, a small icon in the top bar in place of the banner; the offline banner stays, where it moves no row. | SYNC-01 |
 | OQ-16 | **Confirmed (2026-11-18, issue #15 comment 6991888410):** a member who joins later sees all lists already shared with the household (sharing is per household, not per person). | VIS-02 |
 | OQ-17 | **Decided (2026-11-16):** when a household is deleted, its shared lists go back to being private to their creators; nothing is lost, creators are notified and may share again later. This is the one exception to the OQ-5 rule: a member who leaves, is removed or deletes their account still takes the lists they created with them. | AUTH-04, HH-05, HH-06 |
 | OQ-18 | **Decided (2026-11-18, issue #15 comment 6992089109):** an item belongs to the list it is in. (a) Items a person added to other people's lists stay there (shown as added by a former member); (b) items others added to that person's shared lists go with those lists. On account deletion the person's name on remaining items is removed (anonymised). **Added (2026-11-19, #15 comment 7000527780):** when another member removes an item and taps Undo, the item keeps its original adder, not the member who pressed Undo. **Decided (M2 planning, #640 comment 7459231100):** Q1 A, lazy anonymise of former members' uids when a member opens the list, and the soft delete nulls households.createdBy; Q2 A, v1 shows no adder. | AUTH-04, HH-05, HH-06 |

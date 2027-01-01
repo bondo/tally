@@ -120,7 +120,10 @@ class PayloadsTest {
         ListPayloads.listName(" New ") shouldBe mapOf("name" to "New", "updatedAt" to now)
         ListPayloads.sharedWith("h") shouldBe mapOf("sharedWith" to "h", "updatedAt" to now)
         ListPayloads.sharedWith(null) shouldBe mapOf("sharedWith" to null, "updatedAt" to now)
+        ListPayloads.sharedFromNow("h") shouldBe
+            mapOf("sharedWith" to "h", "updatedAt" to now, "historyFrom" to now, "historyPrivate" to true)
         ListPayloads.deleting() shouldBe mapOf("deleting" to true, "updatedAt" to now)
+        ListPayloads.historyCleared() shouldBe mapOf("historyCleared" to true, "updatedAt" to now)
     }
 
     @Test

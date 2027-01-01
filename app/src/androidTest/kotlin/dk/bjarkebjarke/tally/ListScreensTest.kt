@@ -230,9 +230,9 @@ class ListScreensTest {
             AdminReads.field("lists/$id", "sharedWith") !in
                 listOf(null, "null")
         }
-        network(on = false)
         compose.onNodeWithContentDescription(context.getString(R.string.open_list_menu)).performClick()
-        steps.awaitText(R.string.open_list_stop_sharing) // the screen knows that it is shared
+        steps.awaitText(R.string.open_list_stop_sharing) // the screen knows that it is shared, only from the server
+        network(on = false)
         steps.text(R.string.open_list_delete).performClick()
         steps.awaitText(R.string.delete_list_title)
         steps.text(R.string.delete_list_confirm).performClick()

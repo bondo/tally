@@ -30,7 +30,9 @@ interface Lists {
 
     /**
      * VIS-02: shares the caller's own private list [listId], read from the server, with their household, awaited.
-     * It needs a connection (SYNC-03): a screen runs it through `Connectivity.whenOnline`, as for `Households`.
+     * It needs a connection (SYNC-03): a screen runs it through `Connectivity.whenOnline`, as for `Households`. Its
+     * write is never queued (M2-333): one that loses the connection is [ListSharing.Failed] and is not sent later.
+     * A list that the server has as asked already is [ListSharing.Done] (M2-335, [isAsAsked]).
      */
     suspend fun share(listId: String): ListSharing
 
@@ -39,10 +41,12 @@ interface Lists {
 
     /**
      * LIST-04, PLAN 3.1 Delete list (M2.md L4): the `deleting` flag, queued at once also offline (the list leaves the
-     * overview), then once it is acknowledged the items read from the server, deleted in pages of 5, then the list.
+     * overview), then once it is acknowledged the items read from the server, deleted in pages of 5, then its history,
+     * then the list, which stays for its creator when only they can delete a part of that ([HistoryDelete]).
      * Returns when that pass ends (a caller that must not wait runs it in the application scope); [finishDeletes]
      * resumes it. The delete of a shared list needs a connection (LIST-04.3): a screen runs it through
-     * `Connectivity.whenOnline`, as for [share].
+     * `Connectivity.whenOnline`, as for [share]. Its flag is never queued (M2-330.1): it is sent only while the
+     * list is as the user saw it ([SeenList.isStill]), and once more when the rules refuse it.
      */
     suspend fun delete(listId: String): ListDeletion
 
@@ -52,7 +56,7 @@ interface Lists {
      * each, one by one; each list found with how its pass ended. A list flagged only by a write still queued here is
      * left to the call that queued it. Offline the wait never answers while a write is queued, nor the household's
      * read while the user's doc is not cached; else it finds nothing. M2-21.2 runs it in the app's scope, and again at
-     * a later start in the same process unless it was [FinishedDeletes.complete] (M2-173).
+     * a later start in the same process unless it was [FinishedDeletes.complete] that day (M2-173, M3-12.1.2.2).
      */
     suspend fun finishDeletes(): FinishedDeletes
 }
@@ -60,19 +64,22 @@ interface Lists {
 /**
  * How a [Lists.finishDeletes] ended: each of the [lists] it found with how its pass ended, and whether the server
  * [answered] the wait for the queued writes and every query it sent. A query the server denied is answered; the
- * household asked for is the one this phone knew, and a run that could not read the household is not answered.
+ * household asked for is the one this phone knew, and a run that could not read the household is not answered, nor is
+ * one that asked for nothing as the phone has too little free space ([FreeSpace], M2-372.4). [waiting]: those of
+ * [lists] that stopped only because today's [HistoryBudget] is used up, so that a run is of use on a later day only.
  */
 data class FinishedDeletes(
     val lists: Map<String, ListDeletion>,
     val answered: Boolean,
+    val waiting: Set<String> = emptySet(),
 ) {
-    /** Whether the run counts as the process's one: all answered, and no pass stopped in the middle. */
-    val complete: Boolean get() = answered && ListDeletion.Left !in lists.values
+    /** Whether the run counts as the process's one that day: all answered, and none stopped but the [waiting]. */
+    val complete: Boolean get() = answered && lists.none { (id, end) -> end == ListDeletion.Left && id !in waiting }
 }
 
 /** How a share or a stop sharing ended (VIS-02, VIS-04). */
 sealed interface ListSharing {
-    /** The server holds the list's new `sharedWith`. */
+    /** The server holds the list's `sharedWith` as asked, by this change or already before it (M2-335). */
     data object Done : ListSharing
 
     /** Share only: the caller is in no household (OQ-20). Nothing written. */
@@ -81,17 +88,25 @@ sealed interface ListSharing {
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
     data object ReadOnly : ListSharing
 
-    /** Signed out, not the caller's own list in the state needed (not deleting), offline, or refused. */
+    /** As [ListCreation.NoRoom], before the server is asked (M2-372.1). */
+    data object NoRoom : ListSharing
+
+    /** Signed out, not the caller's own list in the state needed (not deleting), offline, cut off, or refused. */
     data object Failed : ListSharing
 }
 
 /** How [Lists.delete] ended. */
 sealed interface ListDeletion {
-    /** List and items gone, or the list no longer readable: finished either way, no SYNC-02 message (PLAN 3.1). */
+    /**
+     * List and items gone, or the list no longer readable: finished either way, no SYNC-02 message (PLAN 3.1). Also
+     * when all that is left is a history from before the share, which only the list's creator can delete: the list
+     * stays hidden, and their app ends it at its next start (M3.md H11).
+     */
     data object Deleted : ListDeletion
 
     /**
-     * The flag is queued or written, but the pass stopped (offline server read, a sign-out); a later start ends it.
+     * The flag is queued or written, but the pass stopped (offline server read, a sign-out, too little free space on
+     * the phone); a later start ends it, on a later day when the day's [HistoryBudget] is used up (M3-12.1.2).
      * Also when a sign-out came while a refused flag was checked: the list is then back.
      */
     data object Left : ListDeletion
@@ -104,14 +119,15 @@ sealed interface ListDeletion {
 
     /**
      * Signed out, the list not one of the visible ones, or the server refused the flag, also when it was sent once
-     * more, or its check was never answered; the user is told of a refused one ([Items.denials], SYNC-02.6). Nothing
-     * deleted.
+     * more, or its check was never answered; the user is told of a refused one ([Items.denials], SYNC-02.6). So is a
+     * shared list that someone changed just before the flag came, and a flag that the phone has too little free space
+     * to send, or to send again ([FreeSpace], M2-372.2). Nothing deleted.
      */
     data object Failed : ListDeletion
 
     /**
-     * A shared list whose flag got no answer from the server, as the connection was lost: nothing is queued. The data
-     * layer still queues it, and answers this from M2-330.1 on.
+     * A shared list whose flag got no answer from the server, as the connection was lost: nothing is queued
+     * (M2-330.1). When only the answer was lost, the server holds the flag, and a later start finishes the delete.
      */
     data object NeedsConnection : ListDeletion
 }
@@ -127,6 +143,9 @@ sealed interface ListCreation {
 
     /** Nobody is signed in, or a sign-out is ending. Nothing written. */
     data object Failed : ListCreation
+
+    /** The phone has too little free space ([FreeSpace], M2-372.2): nothing written; told of on [Items.denials]. */
+    data object NoRoom : ListCreation
 }
 
 sealed interface ListRename {
@@ -141,4 +160,7 @@ sealed interface ListRename {
 
     /** Nobody is signed in, a sign-out is ending, or the list is not one of the visible ones. Nothing written. */
     data object Failed : ListRename
+
+    /** As [ListCreation.NoRoom]. */
+    data object NoRoom : ListRename
 }

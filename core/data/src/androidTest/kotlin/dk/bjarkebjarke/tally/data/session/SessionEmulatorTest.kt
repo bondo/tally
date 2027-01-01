@@ -9,6 +9,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
+import dk.bjarkebjarke.tally.data.TestSessions
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.CrashReports
 import dk.bjarkebjarke.tally.domain.account.CrashReportsLocalUserData
@@ -23,6 +24,7 @@ import dk.bjarkebjarke.tally.domain.session.SessionNote
 import dk.bjarkebjarke.tally.domain.session.SessionNoteLocalUserData
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignOutResult
+import dk.bjarkebjarke.tally.domain.session.SignOutTiming
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.FakeSessionNoteStore
@@ -30,6 +32,7 @@ import dk.bjarkebjarke.tally.testing.android.AuthDropReport
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import dk.bjarkebjarke.tally.testing.endAndAwait
+import dk.bjarkebjarke.tally.testing.sessionEnds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
@@ -61,6 +64,8 @@ import java.util.UUID
 // trace: M1-89 AUTH-03.5
 // trace: M2-132
 // trace: M2-374.1 AUTH-02.2 AUTH-02.3
+// trace: M2-374.3
+// trace: M2-411 SYNC-01.4
 
 /**
  * M1-67 against the Auth and Firestore emulators (`ui` job): Google sign-in with a Google-style credential, the session
@@ -74,6 +79,7 @@ class SessionEmulatorTest {
     private lateinit var auth: FirebaseAuth
     private lateinit var authentication: FirebaseAuthentication
     private lateinit var userData: FirestoreSession
+    private val sessions = TestSessions()
     private val credentials = FakeCredentialState()
     private val externalScope = CoroutineScope(SupervisorJob())
     private var rulesReplaced = false
@@ -85,7 +91,7 @@ class SessionEmulatorTest {
         auth = FirebaseAuth.getInstance(app)
         auth.signOut() // Firebase restores a user an earlier run left signed in
         authentication = FirebaseAuthentication(auth)
-        userData = FirestoreSession { FirebaseEmulator.firestore(app) }
+        userData = sessions.session(app)
         // The documents below are outside the project's rules: these tests are about the copy on the phone.
         rulesReplaced = true
         FirebaseEmulator.loadAllowAllRules()
@@ -98,6 +104,7 @@ class SessionEmulatorTest {
             // on and an empty cache, and no session.
             emulatorTest {
                 externalScope.endAndAwait() // a clear runs on after a cancel, on the same files (#1466)
+                sessions.retire()
                 val firestore = FirebaseEmulator.firestore(app)
                 firestore.terminate().await()
                 firestore.clearPersistence().await()
@@ -169,6 +176,27 @@ class SessionEmulatorTest {
             signIn(googleIdToken("next-${UUID.randomUUID()}@example.com"))
             assertTrue(states.receive())
             collecting.cancel()
+        }
+
+    // M2-411: the waits on the real write queue say when a change has grown old, and when it is sent; a second
+    // collector gets the age the first one saw, not a count of its own.
+    @Test
+    fun aChangeKeptFromTheServerTurnsOverdueAndIsNoLongerOnceItIsSent() =
+        emulatorTest {
+            signIn(googleIdToken("overdue-${UUID.randomUUID()}@example.com"))
+            val firestore = userData.firestore()
+            firestore.disableNetwork().await()
+            val write = firestore.document("overdue/${UUID.randomUUID()}").set(mapOf("sent" to false))
+            userData.unsent.report("test", true)
+
+            assertTrue(userData.overdue.first { it })
+            assertTrue(userData.overdue.first())
+
+            firestore.enableNetwork().await()
+            write.await()
+            // The flag is still up: it is the wait for the write that has answered, not the flag, that ends it.
+            assertFalse(userData.overdue.first { !it })
+            userData.unsent.report("test", false)
         }
 
     @Test
@@ -340,7 +368,7 @@ class SessionEmulatorTest {
                 .await()
             assertTrue(cacheHas(path))
             val watched = ReportedClears(userData)
-            SignedOutCleanup(authentication, watched, externalScope).start()
+            SignedOutCleanup(authentication, watched, externalScope, sessionEnds()).start()
 
             AuthEmulator.disableUser(user.uid)
             val refused =
@@ -364,7 +392,7 @@ class SessionEmulatorTest {
         emulatorTest {
             val notes = FakeSessionNoteStore()
             val queued = QueuedRecord(FakeQueuedChangeStore(), externalScope)
-            userData = FirestoreSession(queued = queued) { FirebaseEmulator.firestore(app) }
+            userData = sessions.session(app, queued)
             val watched = ReportedClears(SessionNoteLocalUserData(userData, notes))
             val ends = SessionEnds(notes, { false }, queued::unanswered)
             SignedOutCleanup(authentication, watched, externalScope, ends).start()
@@ -401,7 +429,7 @@ class SessionEmulatorTest {
             val user = checkNotNull(auth.currentUser)
             val choice = CrashReportsChoice(on = true)
             val watched = ReportedClears(CrashReportsLocalUserData(userData, choice))
-            SignedOutCleanup(authentication, watched, externalScope).start()
+            SignedOutCleanup(authentication, watched, externalScope, sessionEnds()).start()
             assertTrue(choice.isSending())
 
             AuthEmulator.disableUser(user.uid)
@@ -490,7 +518,7 @@ class SessionEmulatorTest {
             authentication = authentication,
             credentials = credentials,
             externalScope = externalScope,
-            pendingWritesTimeoutMs = PENDING_WRITES_TIMEOUT_MS,
+            timing = SignOutTiming(PENDING_WRITES_TIMEOUT_MS),
         )
 
     /** The Auth emulator takes strict JSON claims as a fake Google ID token; `sub` is the Google account id. */

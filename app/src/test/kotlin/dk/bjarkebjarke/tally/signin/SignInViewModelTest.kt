@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.signin
 
+import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.GoogleIdToken
 import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
@@ -9,6 +10,7 @@ import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import dk.bjarkebjarke.tally.testing.NothingToClear
+import dk.bjarkebjarke.tally.testing.sessionEnds
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.CompletableDeferred
@@ -40,7 +42,11 @@ class SignInViewModelTest {
     fun resetDispatcher() = Dispatchers.resetMain()
 
     private fun viewModel() =
-        SignInViewModel(GoogleSignIn(connectivity, credentials, authentication, NothingToClear), FakeSessionState())
+        SignInViewModel(
+            GoogleSignIn(connectivity, credentials, authentication, NothingToClear),
+            FakeSessionState(),
+            sessionEnds(),
+        )
 
     @Test
     fun startsWithNoMessageAndNothingRunning() {
@@ -51,7 +57,7 @@ class SignInViewModelTest {
     fun signedInShowsNothingAndSignsInWithThePickedToken() {
         val viewModel = viewModel()
         viewModel.continueWithGoogle()
-        viewModel.uiState.value shouldBe SignInUiState(busy = true)
+        viewModel.uiState.value shouldBe SignInUiState(busy = true, signingIn = true)
         authentication.googleIdTokens shouldBe listOf("fake-google-id-token")
     }
 
@@ -76,7 +82,7 @@ class SignInViewModelTest {
         viewModel.uiState.value shouldBe SignInUiState(message = SignInMessage.NeedsConnection)
         connectivity.online = true
         viewModel.continueWithGoogle()
-        viewModel.uiState.value shouldBe SignInUiState(busy = true)
+        viewModel.uiState.value shouldBe SignInUiState(busy = true, signingIn = true)
     }
 
     @Test
@@ -192,7 +198,7 @@ class SignInViewModelTest {
         viewModel.continueWithGoogle()
         connectivity.online = true
         viewModel.continueWithGoogle()
-        viewModel.uiState.value shouldBe SignInUiState(busy = true)
+        viewModel.uiState.value shouldBe SignInUiState(busy = true, signingIn = true)
     }
 
     /** R1-02: while the picker is open the screen is busy, a second tap opens no second picker, and busy ends after. */
@@ -201,13 +207,17 @@ class SignInViewModelTest {
         val gate = CompletableDeferred<GoogleIdToken>()
         val picker = GatedCredentials(gate)
         val viewModel =
-            SignInViewModel(GoogleSignIn(connectivity, picker, authentication, NothingToClear), FakeSessionState())
+            SignInViewModel(
+                GoogleSignIn(connectivity, picker, authentication, NothingToClear),
+                FakeSessionState(),
+                sessionEnds(),
+            )
         viewModel.continueWithGoogle()
         viewModel.uiState.value shouldBe SignInUiState(busy = true)
         viewModel.continueWithGoogle()
         picker.pickers shouldBe 1
         gate.complete(GoogleIdToken.Picked("t"))
-        viewModel.uiState.value shouldBe SignInUiState(busy = true)
+        viewModel.uiState.value shouldBe SignInUiState(busy = true, signingIn = true)
         authentication.googleIdTokens shouldBe listOf("t")
     }
 
@@ -219,11 +229,65 @@ class SignInViewModelTest {
             SignInViewModel(
                 GoogleSignIn(connectivity, GatedCredentials(gate), authentication, NothingToClear),
                 FakeSessionState(),
+                sessionEnds(),
             )
         viewModel.continueWithGoogle()
         viewModel.screenLeft()
         gate.complete(GoogleIdToken.Picked("t"))
         viewModel.uiState.value shouldBe SignInUiState()
+    }
+
+    // trace: M2-373 AUTH-07.6
+    @Test
+    fun signingInStartsWhenTheAccountIsPickedNotWhileThePickerIsOpen() {
+        val picked = CompletableDeferred<GoogleIdToken>()
+        val firebase = CompletableDeferred<GoogleSignInResult>()
+        val viewModel =
+            SignInViewModel(
+                GoogleSignIn(connectivity, GatedCredentials(picked), GatedAuthentication(firebase), NothingToClear),
+                FakeSessionState(),
+                sessionEnds(),
+            )
+        viewModel.continueWithGoogle()
+        viewModel.uiState.value shouldBe SignInUiState(busy = true)
+        picked.complete(GoogleIdToken.Picked("t"))
+        viewModel.uiState.value shouldBe SignInUiState(busy = true, signingIn = true)
+        firebase.complete(GoogleSignInResult.SignedIn)
+        viewModel.uiState.value shouldBe SignInUiState(busy = true, signingIn = true)
+    }
+
+    @Test
+    fun signingInEndsWithAnErrorOrTheCodeStep() {
+        for (result in listOf(GoogleSignInResult.Failed, GoogleSignInResult.SecondFactorNeeded)) {
+            authentication.googleResult = result
+            val viewModel = viewModel()
+            viewModel.continueWithGoogle()
+            viewModel.uiState.value.signingIn shouldBe false
+        }
+    }
+
+    @Test
+    fun aPickAfterTheScreenWasLeftSaysNothing() {
+        val picked = CompletableDeferred<GoogleIdToken>()
+        val firebase = CompletableDeferred<GoogleSignInResult>()
+        val viewModel =
+            SignInViewModel(
+                GoogleSignIn(connectivity, GatedCredentials(picked), GatedAuthentication(firebase), NothingToClear),
+                FakeSessionState(),
+                sessionEnds(),
+            )
+        viewModel.continueWithGoogle()
+        viewModel.screenLeft()
+        picked.complete(GoogleIdToken.Picked("t"))
+        viewModel.uiState.value shouldBe SignInUiState()
+    }
+
+    private class GatedAuthentication(
+        private val gate: CompletableDeferred<GoogleSignInResult>,
+    ) : Authentication {
+        override suspend fun signInWithGoogle(idToken: String) = gate.await()
+
+        override fun signOut() = Unit
     }
 
     private class GatedCredentials(

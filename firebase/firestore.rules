@@ -19,7 +19,8 @@ rules_version = '2';
 // their own invites under a tombstone (#281). M2-197: the pinned lists in the users doc; M2-199: the archived.
 // M2-270.2: a list's sort and its order document (My order); M2-270.2.1: the moves in it.
 // M3-08: the start of a list's history, and its logs; M3-08.1: who reads their entries; M3-08.1.1: writing them;
-// M3-08.1.1.1: those of an Undo or Redo.
+// M3-08.1.1.1: those of an Undo or Redo; M3-19: of the list's name; M3-09: the share of a list with a history, and closing a log;
+// M3-09.1: deleting a list with its logs.
 // Every later allow statement starts `if signedIn() && ...` (rules.test.ts checks it), and its
 // allow tests go through verifiedOnly (firebase/test/harness.ts), which fails unless an unverified
 // token is denied.
@@ -469,6 +470,12 @@ service cloud.firestore {
     // document there after the batch (the start, startsOrder); one that has it has the document too.
     // Shape (6), the start of the list's history (M3-08, M3.md H7, H13): historyFrom, at the request
     // time, and updatedAt, by the people of shape (1), once and never while the list is deleting.
+    // Shape (7), the share of a list with a history (M3-09, H10, H13), which shape (2) then refuses: as there,
+    // and historyFrom is set again, at the request time, with historyPrivate true after it, so that nobody but
+    // the creator reads what is older. An older version, which does not know the two keys, cannot share it.
+    // Shape (8), the end of a list's history (M3-09.1, H11): historyCleared set true and updatedAt, only while the list
+    // is deleting, by the people of shape (1), but with historyPrivate by the creator alone: only they read and
+    // delete what is older than the share. The rules cannot see whether entries are left, as with the items (deletesList).
     function updatesList(lid) {
       let before = resource.data;
       let after = request.resource.data;
@@ -477,6 +484,7 @@ service cloud.firestore {
         && ((changed.hasOnly(['name', 'updatedAt']) && validListName(after.name)
             && (before.createdBy == request.auth.uid || inLiveHousehold(before.sharedWith)))
           || (changed.hasOnly(['sharedWith', 'updatedAt']) && before.createdBy == request.auth.uid
+            && (after.sharedWith == null || !('historyFrom' in before))
             && (after.sharedWith == null
               || (before.sharedWith == null && inLiveHousehold(after.sharedWith))))
           || (changed.hasOnly(['sharedWith', 'updatedAt']) && after.sharedWith == null
@@ -491,7 +499,14 @@ service cloud.firestore {
             && ('sort' in before || existsAfter(orderDoc(lid))) && followsList(before))
           || (changed.hasOnly(['historyFrom', 'updatedAt'])
             && !(deleting(before) || 'historyFrom' in before)
-            && after.historyFrom == request.time && followsList(before)));
+            && after.historyFrom == request.time && followsList(before))
+          || (changed.hasOnly(['sharedWith', 'historyFrom', 'historyPrivate', 'updatedAt'])
+            && before.createdBy == request.auth.uid && before.sharedWith == null && 'historyFrom' in before
+            && after.historyFrom == request.time && after.historyPrivate == true
+            && inLiveHousehold(after.sharedWith))
+          || (changed.hasOnly(['historyCleared', 'updatedAt']) && after.historyCleared == true
+            && deleting(before) && (!('historyPrivate' in before) || before.createdBy == request.auth.uid)
+            && followsList(before)));
     }
 
     // The owner's unshare in Remove member (PLAN 3.1 Remove member, OQ-5; M2-14): sharedWith from
@@ -513,9 +528,11 @@ service cloud.firestore {
     }
 
     // Delete list (PLAN 3.1 Delete list, items): only while it is deleting, by the people of Update
-    // list. Rules cannot see whether items are left (the accepted residual of L4).
+    // list. Rules cannot see whether items are left (the accepted residual of L4). One with a history needs
+    // historyCleared too (M3-09.1, M3.md H11), so an older version, which knows no history, leaves none behind.
     function deletesList() {
-      return deleting(resource.data) && followsList(resource.data);
+      return deleting(resource.data) && (!('historyFrom' in resource.data)
+          || resource.data.get('historyCleared', false) == true) && followsList(resource.data);
     }
 
     // The counter write's count (M2 plan L2, #207): `item`, the list's countedItem, changes in the
@@ -742,25 +759,61 @@ service cloud.firestore {
       return resource.data.since >= list.createdAt && followsList(list);
     }
 
+    // Close a log (M3-09, M3.md H9): the uid goes and until comes, at the request time, and nothing else changes.
+    // Once closed, nobody writes into it or changes it again, as its uid is nobody's. Makes no call.
+    function closesLog(before, after) {
+      return after.diff(before).affectedKeys().hasOnly(['uid', 'until'])
+        && after.uid == null && after.until == request.time;
+    }
+
+    // Close another's log: by the people of Update list once its writer is a former member (formerUid), so never the
+    // creator's; on a list that is not shared the creator any but their own. Four calls, one for a private list.
+    function closesOthersLog(uid, list) {
+      return formerUid(uid, list) && followsList(list);
+    }
+
     // Read the entries of a log that is not one's own open one (M3-08.1, M3.md H10), also a closed one: the
     // list's creator from its createdAt on, so all but those left behind under the id of a deleted list; a member
     // from historyFrom on, which each share sets again from M3-09 on, so nothing from before it. Rules are not
     // filters: a query must start there or later. With the log's document two calls for the creator, four for a member.
     function readsEntries(list) {
-      let start = list.createdBy == request.auth.uid ? list.createdAt : list.historyFrom;
-      return resource.data.at >= start && followsList(list);
+      return resource.data.at >= historyStart(list) && followsList(list);
+    }
+
+    // From when on the caller reads others' entries and deletes the history: its creator all of the list's. Makes no call.
+    function historyStart(list) {
+      return list.createdBy == request.auth.uid ? list.createdAt : list.historyFrom;
+    }
+
+    // Delete an entry or a log's document (M3-09.1, M3.md H11, H15), `time` the key of its time, at or since: only while
+    // the list is deleting, by the people of Delete list, and only what they can read (historyStart): the creator all
+    // of it, a member nothing from before the share; also one that is gone already, as with an item. So nobody opens
+    // entries they could not read by deleting their log and making it again. Accepted (S1-01 on #1656): who could read
+    // them can leave them behind without their log. One call, three for a member.
+    function deletesHistory(list, time) {
+      return deleting(list) && (resource == null || resource.data[time] >= historyStart(list))
+        && followsList(list);
     }
 
     // Write an entry with its change (M3-08.1.1, M3.md H7 to H9, H18): in one's own log that counts, now, on a list
     // with a history that is not deleting. Five calls: the log's document, the list, a member's two, the item after
     // the batch; an Undo or Redo one more. Accepted: before, base and name are the writer's word, so a removal's entry
-    // of a gone item passes.
+    // of a gone item passes. One whose item is null is of the list's name (M3-19), its fifth call the list after the batch.
+    // One with the mark move is of a move in My order (M3-25.1, M2.md K16), its fifth call the order after the batch.
     function createsEntry(lid, log, cid) {
       let entry = request.resource.data;
-      return cid.matches('^[A-Za-z0-9]{20}$') && entry.at == request.time && validEntry(entry)
-        && takesEntries(get(logDoc(lid, log)).data, get(listDoc(lid)).data)
-        && followsStep(lid, log, entry)
-        && (entry.after == null ? !existsAfter(itemDoc(lid, entry.item))
+      return cid.matches('^[A-Za-z0-9]{20}$') && entry.at == request.time
+        && ('move' in entry ? validMove(entry)
+          : entry.item == null ? validNameEntry(entry) : validEntry(entry))
+        && entersLog(lid, log, entry, get(listDoc(lid)).data);
+    }
+
+    // The part of it that reads: `list` is the list before the batch, read once, in the argument.
+    function entersLog(lid, log, entry, list) {
+      return takesEntries(get(logDoc(lid, log)).data, list) && followsStep(lid, log, entry)
+        && ('move' in entry ? movedTo(entry, getAfter(orderDoc(lid)).data.placed)
+          : entry.item == null ? renamedTo(entry.after.name, list, getAfter(listDoc(lid)).data)
+          : entry.after == null ? !existsAfter(itemDoc(lid, entry.item))
           : leftAs(entry, getAfter(itemDoc(lid, entry.item)).data));
     }
 
@@ -778,8 +831,8 @@ service cloud.firestore {
     // An entry's keys, types and lengths, so it stores no more than a change needs and no account id (H8). before
     // is null for an add, after for a removal, and the other then holds the whole item; else both hold what
     // changed. name, the item's on the writer's screen, is there when neither tells it (H18), and never compared
-    // with the item: a tick made offline after an unseen rename would be refused. step: the half of a conflict that an
-    // Undo or Redo is about (H5). Makes no call.
+    // with the item: a tick made offline after an unseen rename would be refused. step: validStep.
+    // Makes no call.
     function validEntry(entry) {
       let edit = entry.before != null && entry.after != null;
       return entry.keys().hasOnly(['item', 'before', 'after', 'at', 'base', 'name', 'undoes', 'redoes', 'step', 'mine'])
@@ -788,9 +841,45 @@ service cloud.firestore {
           : validFields(entry.before == null ? entry.after : entry.before, true))
         && (entry.base == null || entry.base is timestamp)
         && ('name' in entry) == (edit && !('name' in entry.after)) && validItemName(entry.get('name', '-'))
-        && (!('step' in entry)
-          || (entry.step in ['other', 'before'] && entry.keys().hasAny(['undoes', 'redoes'])))
+        && validStep(entry)
         && (!('mine' in entry) || (entry.mine == true && entry.after == null));
+    }
+
+    // The half of a conflict (H5), only beside undoes or redoes, on an entry of an item or of the list's name; late, only
+    // beside undoes: the Undo or Redo it names had replaced something unseen. Accepted: that it had, and that it is no
+    // plain change, is the writer's word. Makes no call.
+    function validStep(entry) {
+      return !('step' in entry)
+        || (entry.step == 'late' && 'undoes' in entry)
+        || (entry.step in ['other', 'before'] && entry.keys().hasAny(['undoes', 'redoes']));
+    }
+
+    // The keys and types of an entry of the list's name (M3-19, H12, H18): before and after hold a list name each and
+    // nothing else, before as its writer saw it. No name or mine: those are of an item. Makes no call.
+    function validNameEntry(entry) {
+      return entry.keys().hasOnly(['item', 'before', 'after', 'at', 'base', 'undoes', 'redoes', 'step'])
+        && (entry.base == null || entry.base is timestamp) && validStep(entry)
+        && nameAlone(entry.before) && nameAlone(entry.after);
+    }
+
+    function nameAlone(fields) {
+      return fields.keys().hasOnly(['name']) && validListName(fields.name);
+    }
+
+    // The keys and types of an entry of a move in My order (M3-25.1, M2.md K16, H12, H18), its Undo or Redo: the mark, the
+    // item's name on the writer's screen, no base, and before and after with the item's place alone, or empty: it had or
+    // has none of its own. No step or mine: a move has no other version to show, and brings no item back. Makes no call.
+    function validMove(entry) {
+      return entry.keys().hasOnly(['item', 'before', 'after', 'at', 'base', 'name', 'move', 'undoes', 'redoes'])
+        && entry.move == true && entry.item.matches('^[A-Za-z0-9]{20}$')
+        && placeAlone(entry.before) && placeAlone(entry.after)
+        && entry.base == null && validItemName(entry.name);
+    }
+
+    // A place as validPlaces has it, or none.
+    function placeAlone(fields) {
+      return fields.keys().hasOnly(['place'])
+        && fields.get('place', 'V').matches('^[0-9A-Za-z]{0,49}[1-9A-Za-z]$');
     }
 
     // The fields of an item in before or after, each as on an item; `whole`: an add's or a removal's.
@@ -818,6 +907,23 @@ service cloud.firestore {
         && item.diff(entry.after).unchangedKeys().hasAll(entry.after.keys())
         && (entry.before == null
           || !item.keys().hasAny(entry.before.keys().removeAll(entry.after.keys())));
+    }
+
+    // The list after the batch: its update there is a rename to `name` (shape 1 of updatesList), also to the name it had.
+    // Any other update leaves the name as it is, so without the check of the keys an entry would pass beside a tick.
+    // Makes no call.
+    function renamedTo(name, before, list) {
+      return list.name == name && list.updatedAt == request.time
+        && list.diff(before).affectedKeys().hasOnly(['updatedAt', 'name']);
+    }
+
+    // The places of the order document after the batch: the item's is the one in `after`, none when that is empty. Accepted:
+    // an entry of the place the item has already passes without a move, as the document has no time of its last one, and
+    // must when two phones, both offline, make the same move. So it is the writer's word that the batch moves the item, as
+    // are before, that it changes no item, and that an empty after is of an Undo. Whether the item is there is not
+    // asked: one removed meanwhile keeps its place (M2.md K12). Makes no call.
+    function movedTo(entry, placed) {
+      return placed.get(entry.item, null) == entry.after.get('place', null);
     }
 
     match /users/{uid} {
@@ -909,19 +1015,25 @@ service cloud.firestore {
 
       // The history's logs (M3-08), one a person or more: whose it is, is only in the document. One's own are
       // found by uid, with no call and no start (a phone leaves its unsent ones out of a query with one),
-      // also after leaving. No update or delete until M3-09.
+      // also after leaving. An update closes one (M3-09): one's own on its document alone, asked first, no call.
+      // Deleted only with the list (M3-09.1); the app deletes its entries first.
       match /history/{log} {
         allow get, list: if signedIn()
           && (resource.data.uid == request.auth.uid || findsLogs(get(listDoc(lid)).data));
         allow create: if signedIn() && makesLog(log, get(listDoc(lid)).data);
+        allow update: if signedIn() && closesLog(resource.data, request.resource.data)
+          && (resource.data.uid == request.auth.uid
+            || closesOthersLog(resource.data.uid, get(listDoc(lid)).data));
+        allow delete: if signedIn() && deletesHistory(get(listDoc(lid)).data, 'since');
 
         // The entries of a log (M3-08.1). One's own open log is asked first and read whole, on its document alone,
         // one call: a phone leaves its unsent entries out of a query with a start; so also after leaving. Written
-        // with their change (M3-08.1.1), never changed.
+        // with their change (M3-08.1.1), never changed, deleted only with the list (M3-09.1).
         match /changes/{cid} {
           allow get, list: if signedIn() && (get(logDoc(lid, log)).data.uid == request.auth.uid
             || readsEntries(get(listDoc(lid)).data));
           allow create: if signedIn() && createsEntry(lid, log, cid);
+          allow delete: if signedIn() && deletesHistory(get(listDoc(lid)).data, 'at');
         }
       }
     }

@@ -20,13 +20,17 @@ P-RTT is dropped with the reason like the others. Loopback only: an emulator who
 which the delay check then shows.
 
 A wait that ends on a failed dump also reads the device's state for the failure message (M2-252, #1204: device_state), after the wait,
-so it is in no figure. The app's process and death there are the default package's, whatever --package says.
+so it is in no figure. The app's process and death there are the default package's, whatever --package says. With no process, the state also
+says why it ended (M2-408): the exit-info records and the system's lines about the process (release_launch.system_lines).
 
 Phone mode (--phone, M2-43.6) measures the owner's phone over adb: no seeding, install or sign-in (signed in by hand), the app as it is
 on the phone, P and O only (O in airplane mode, put back also on failure, and run last), labelled `phone`. Known limit: no home-tag check, since the
 phone may run a build without test tags, so a start on the wrong screen still counts when its Fully drawn line shows.
 
-Usage: scripts/startup_measure.py --apk head.apk [--base-apk base.apk] [--sets P,O,P-RTT] [--out figures.json] [--table table.md] [--runs 10]
+`--wifi-off` (M2-393.1) says that the caller turned the emulator's Wi-Fi off (scripts/emulator_wifi_off.py): the table and the JSON then carry
+WIFI_OFF_NOTE, which says where the series of figures breaks. The script itself never turns Wi-Fi off; it is refused with --phone.
+
+Usage: scripts/startup_measure.py --apk head.apk [--base-apk base.apk] [--sets P,O,P-RTT] [--wifi-off] [--out figures.json] [--table table.md] [--runs 10]
        scripts/startup_measure.py --phone [--sets P,O] [--out figures.json] [--table table.md] [--runs 10]
 """
 
@@ -47,9 +51,17 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterable, Iterator, Sequence
+from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # the CI step runs this with -I, which leaves the script's directory out
+import release_launch  # noqa: E402  # justified: must follow the sys.path insert above
+
 PACKAGE = "dk.bjarkebjarke.tally"
+WIFI_OFF_NOTE = (  # M2-393.1: under the figures of a CI run, as the log, the job summary and the artifact are where they are compared
+    "Series break (M2-393.1): the phone emulator's Wi-Fi was off. Do not compare with figures that lack this line: with its Wi-Fi, "
+    "Fully drawn of the online sets was slower and much less steady."
+)
 ACTIVITY = ".MainActivity"
 HOME_TAG = "home"
 EMAIL_BUTTON_TAG = "signin_email_button"
@@ -59,6 +71,7 @@ SIGN_IN_TAG = "email_signin_button"
 FULLY_DRAWN_WAIT_S = 30
 MARKER_WAIT_S = 30
 SCREEN_WAIT_S = 30
+KEYBOARD_FLAGS = ("mInputShown", "mWindowVisible")  # of `dumpsys input_method`, both true before anything is typed
 TAGS_SHOWN = 20  # of the screen in a failure message
 SHOWN_CHARS = 200  # and of a dialog's title or a failed dump's output
 DIALOG_TITLE_ID = "android:id/alertTitle"  # a system dialog, as "isn't responding", names what it is about here
@@ -81,6 +94,11 @@ STATE_LOGS = (  # apart, so that many lines of the one cannot push out the other
 )
 STATE_LINES = 6  # of one command's matches, the first ones
 STATE_LOG_LINES = 8  # of each kind of log line, the last ones
+# Why a process is gone (M2-408, #1204): read only when pidof finds none. exit-info lists the newest record first, in three kept lines each.
+EXIT_INFO = r"\b(?:pid|reason|description)="
+EXIT_LINES = 9
+PROCESS_LOG_LINES = 12  # of the system's lines about the process, the last ones
+DEATH_CHARS = 300  # of each of these lines: lmkd puts its reason at the end of a long one
 PRTT = "P-RTT"
 SETS = ("P", "O", PRTT)
 DEFAULT_DELAY_MS = 100
@@ -269,8 +287,8 @@ def _listed(values: Iterable[str | None]) -> str:
     return ", ".join(unique[:TAGS_SHOWN]) + more if unique else "none"
 
 
-def _one_line(text: str) -> str:
-    return " ".join(text.split())[:SHOWN_CHARS]
+def _one_line(text: str, chars: int = SHOWN_CHARS) -> str:
+    return " ".join(text.split())[:chars]
 
 
 def describe_screen(xml: str) -> str:
@@ -285,17 +303,29 @@ def _failed(rc: int, out: str) -> str:
     return f"failed (exit {rc}: {_one_line(out)})"
 
 
-def _kept(rc: int, out: str, pattern: str, keep: Callable[[list[str]], list[str]]) -> str:
+def _kept(rc: int, out: str, pattern: str, keep: Callable[[list[str]], list[str]], chars: int = SHOWN_CHARS) -> str:
     """The lines of a shell command's output that match, `keep` choosing among them, or why there are none."""
     if rc != 0:
         return _failed(rc, out)
-    lines = [_one_line(line) for line in out.splitlines() if re.search(pattern, line)]
+    lines = [_one_line(line, chars) for line in out.splitlines() if re.search(pattern, line)]
     return " / ".join(keep(lines)) if lines else "nothing matched"
+
+
+def _why_gone(adb: Adb, log: tuple[int, str]) -> list[str]:
+    """What the device recorded of the end of the app's process (or of its start, when it never got one)."""
+    exit_info = adb.shell("dumpsys", "activity", "exit-info", PACKAGE)
+    rc, out = log
+    about = "\n".join(release_launch.system_lines(out, PACKAGE)) if rc == 0 else out
+    return [
+        f"exit info: {_kept(*exit_info, f'{EXIT_INFO}|{STATE_NO_ANSWER}', lambda lines: lines[:EXIT_LINES], DEATH_CHARS)}",
+        f"process log: {_kept(rc, about, '', lambda lines: lines[-PROCESS_LOG_LINES:], DEATH_CHARS)}",
+    ]
 
 
 def device_state(adb: Adb) -> str:
     """The focused window, the power state, the resumed activity, the load, the app's process and the latest ANR, crash and watchdog,
-    and accessibility, lines of the log, on one line. Read only when a wait has already failed, so it is in no figure."""
+    and accessibility, lines of the log, on one line; with no process, also why it ended (_why_gone). Read only when a wait has already
+    failed, so it is in no figure."""
     parts = [
         f"{label}: {_kept(*adb.shell(*command), f'{pattern}|{STATE_NO_ANSWER}', lambda lines: lines[:STATE_LINES])}"
         for label, command, pattern in STATE_COMMANDS
@@ -308,6 +338,8 @@ def device_state(adb: Adb) -> str:
         pids = _failed(rc, out)
     parts.append(f"app process: {pids}")
     log = adb.shell("logcat", "-d")
+    if pids == "none":
+        parts += _why_gone(adb, log)
     parts += [f"{label}: {_kept(*log, pattern, lambda lines: lines[-STATE_LOG_LINES:])}" for label, pattern in STATE_LOGS]
     return " | ".join(parts)
 
@@ -335,8 +367,8 @@ class Screen:
         self.error = f"exit {rc}: {_one_line(out)}"
         return None
 
-    def seen(self) -> str:
-        state = f"; device state: {device_state(self.adb)}" if self.ended_failed else ""
+    def seen(self, with_state: bool = False) -> str:
+        state = f"; device state: {device_state(self.adb)}" if with_state or self.ended_failed else ""
         return self._dumps_showed() + state
 
     def _dumps_showed(self) -> str:
@@ -411,22 +443,91 @@ def _holds(shown: str, typed: str, masked: bool) -> bool:
     return shown == typed
 
 
+def _has_focus(xml: str, tag: str) -> bool:
+    node = _tagged(xml, tag)
+    return node is not None and node[0].get("focused") == "true"
+
+
+def _keyboard(adb: Adb) -> str:
+    """Whether the keyboard is shown: "yes", "no (which flag)" or "unknown (why)". mInputShown is set when the show is asked for, and
+    mWindowVisible once the keyboard's own window is up; both are needed. Only these flags of the input method's dump are read."""
+    rc, out = adb.shell("dumpsys", "input_method")
+    if rc != 0:
+        return f"unknown ({_failed(rc, out)})"
+    off = []
+    for name in KEYBOARD_FLAGS:
+        flag = re.search(rf"\b{name}=(true|false)\b", out)
+        if not flag:
+            return f"unknown (no {name} line)"
+        if flag.group(1) != "true":
+            off.append(f"{name}=false")
+    return f"no ({', '.join(off)})" if off else "yes"
+
+
+def _focus_and_keyboard(focused: bool, keyboard: str) -> str:
+    return f"it has the focus: {'yes' if focused else 'no'}; the keyboard is shown: {keyboard}"
+
+
+def _wait_to_type(adb: Adb, tag: str, sleep: Sleep, clock: Clock) -> None:
+    """Returns once the tapped field has the focus and the keyboard is shown: `input text` right after the tap can reach a field that is
+    not ready, and only a part of the text then arrives (#1944, the likely cause; the job's first field, on a fresh emulator). Says in
+    the job's log what it saw and after how long."""
+    started = clock()
+    deadline = started + SCREEN_WAIT_S
+    screen = Screen(adb)
+    while True:
+        xml = screen.dump()
+        focused = xml is not None and _has_focus(xml, tag)
+        keyboard = _keyboard(adb)
+        if focused and keyboard == "yes":
+            flags = " ".join(f"{name}=true" for name in KEYBOARD_FLAGS)
+            field = "the first field" if tag == EMAIL_FIELD_TAG else "the second field"  # not the tag: CodeQL reads its name as a secret
+            print(f"startup_measure: typing into {field} {clock() - started:.0f} s after the tap ({flags})", file=sys.stderr, flush=True)
+            return
+        if clock() >= deadline:
+            why = f"the field tagged {tag!r} was not ready for typing {SCREEN_WAIT_S} s after the tap"
+            raise MeasureError(f"{why} ({_focus_and_keyboard(focused, keyboard)}); {screen.seen(with_state=True)}")
+        sleep(1)
+
+
+def _which_came(shown: str, typed: str) -> str:
+    """Which part of the typed text a shorter or other text is, without any character of either. It names the pattern, not the cause."""
+    if not shown:
+        return ""
+    if typed.startswith(shown):
+        return f": the first {len(shown)} typed"
+    if typed.endswith(shown):
+        return f": the last {len(shown)} typed"
+    rest = iter(typed)
+    if all(character in rest for character in shown):
+        return ": typed ones in their order, with some missing"
+    return ": not only typed ones in their order"
+
+
 def _read_back(adb: Adb, tag: str, text: str, sleep: Sleep, clock: Clock) -> None:
     """Goes on only once the field's own text is what was typed. No text is put in the failure: one of the two is the password."""
+    masked = tag == PASSWORD_FIELD_TAG
     deadline = clock() + SCREEN_WAIT_S
     screen = Screen(adb)
     held = "no dump worked"
+    focused = False
     while True:
         xml = screen.dump()
         if xml is not None:  # a failed dump says nothing: the last working one is what the field showed
             node = _tagged(xml, tag)
             shown = None if node is None else html.unescape(node[0].get("text", ""))
-            if shown is not None and _holds(shown, text, tag == PASSWORD_FIELD_TAG):
+            if shown is not None and _holds(shown, text, masked):
                 return
-            held = "it was not on screen" if shown is None else f"it shows {len(shown)} characters, {len(text)} were typed"
+            focused = _has_focus(xml, tag)
+            if shown is None:
+                held = "it was not on screen"
+            else:
+                which = "" if masked else _which_came(shown, text)  # a mask character says nothing about which one it stands for
+                held = f"it shows {len(shown)} characters, {len(text)} were typed{which}"
         if clock() >= deadline:
             why = f"the field tagged {tag!r} does not hold the typed text {SCREEN_WAIT_S} s after typing it ({held})"
-            raise MeasureError(f"{why}; {screen.seen()}")
+            after = f"after the wait {_focus_and_keyboard(focused, _keyboard(adb))}"
+            raise MeasureError(f"{why}; {after}; {screen.seen(with_state=True)}")
         sleep(1)
 
 
@@ -440,6 +541,7 @@ def _tap_and_type(adb: Adb, tag: str, text: str | None, sleep: Sleep, clock: Clo
     (x, y), before = wait_until_still(adb, tag, sleep, clock)
     adb.shell("input", "tap", str(x), str(y))
     if text is not None:
+        _wait_to_type(adb, tag, sleep, clock)
         adb.shell("input", "text", input_text_arg(text))
         _read_back(adb, tag, text, sleep, clock)
     return before
@@ -947,7 +1049,8 @@ def markdown_table(result: Figures) -> str:
             cells = _cells(summary["fully_drawn_ms"]) + _cells(summary["total_time_ms"])
             lines.append("| " + " | ".join([name, label, *cells, str(summary["failed_runs"])]) + " |")
     dropped = [f"{d['set']} dropped: {d['reason']}" for d in result.get("dropped", [])]
-    return "\n".join(lines + (["", *dropped] if dropped else [])) + "\n"
+    note = ["", result["note"]] if "note" in result else []
+    return "\n".join(lines + (["", *dropped] if dropped else []) + note) + "\n"
 
 
 def _url_port(url: str) -> int | None:
@@ -980,6 +1083,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--proxy-firestore-port", type=int, default=None, help="and here for the Firestore emulator (both or neither)")
     parser.add_argument("--tc", default=None, help="P-RTT's third way: the tc command for netem on loopback (default tc; e.g. 'sudo -n tc')")
     parser.add_argument("--no-netem", action="store_true", help="never try netem on the loopback")
+    parser.add_argument("--wifi-off", action="store_true", help="the emulator's Wi-Fi was turned off before this: the figures say so")
     parser.add_argument("--package", default=PACKAGE)
     parser.add_argument("--runs", type=int, default=10, help="runs per set, the first discarded (at least 2)")
     parser.add_argument("--project", default="demo-tally")
@@ -1010,6 +1114,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
             parser.error("P-RTT is refused with --phone (the phone's traffic does not go through the suite)")
         if any(port is not None for port in ports):
             parser.error("the proxy ports are refused with --phone (the phone's traffic does not go through the suite)")
+        if args.wifi_off:
+            parser.error("--wifi-off is refused with --phone (it is about the emulator's Wi-Fi)")
         if args.tc is not None:
             parser.error("--tc is refused with --phone (the phone's traffic does not go through the loopback)")
     elif not args.apk:
@@ -1042,6 +1148,8 @@ def main(argv: list[str] | None = None) -> int:
     except MeasureError as error:
         print("startup_measure: " + str(error), file=sys.stderr)
         return 1
+    if args.wifi_off:
+        result["note"] = WIFI_OFF_NOTE
     for dropped in result["dropped"]:
         print(f"startup_measure: {dropped['set']} dropped: {dropped['reason']}", file=sys.stderr)
     for path, text in ((args.table, markdown_table(result)),):

@@ -11,11 +11,14 @@ import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.list.ListDeletePass
 import dk.bjarkebjarke.tally.data.list.PassStep
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.startedWithRoom
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
+import dk.bjarkebjarke.tally.domain.list.HistoryBudget
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.time.withTimeoutOrNull
 
 /**
  * The list calls of AUTH-04 (PLAN 3.1 Account deletion; M2-40) on the session's instance, which DeleteAccount makes
@@ -23,8 +26,12 @@ import kotlinx.coroutines.tasks.await
  * (offline that fails at once), then waits till the server holds this phone's queued writes, so a run again after a
  * process that ended anywhere finds only what is left (P7). Each answers whether nothing is left for this caller to
  * do, goes through every list even after one fails, and throws nothing but `CancellationException`; a write sent as
- * the connection drops stays queued and its wait suspends, as in Delete list. [beforePage] and [afterStep]: the tests'
- * hooks.
+ * the connection drops stays queued and its wait suspends, as in Delete list. With too little free space on the phone a
+ * call ends false as offline: that is looked at before the lists and the items are asked for, as Firestore stores what
+ * it reads, and before each flag and page ([startedWithRoom], M2-372.4). The history of the lists is deleted within
+ * [HistoryBudget.WITH_ACCOUNT] entries a day (M3.md H16): a list that is over it is left for a later day, and so is
+ * every list once the day is over ([HistoryBudget.over]), as what holds a page up would hold them up too.
+ * [beforePage] and [afterStep]: the tests' hooks.
  */
 class FirestoreAccountLists internal constructor(
     private val session: FirestoreSession,
@@ -37,9 +44,10 @@ class FirestoreAccountLists internal constructor(
      * another person created, `createdBy` and `updatedBy` set to null where they are [uid] (one server query on each,
      * L11), in pages of [PAGE] items, each one batch of `update()`s naming only the keys it nulls, so `updatedAt`,
      * `have` and the counters stay. A list flagged `deleting` is not anonymised (the rules deny item updates there):
-     * its delete is finished instead ([ListDeletePass]), which removes the items. A page that fails because an item
-     * changed (denied) or went (NOT_FOUND) in between reads the list again from the server and queries again, [PASSES]
-     * passes at most; a list that can no longer be read (gone, unshared) is done. A denied list query (the caller is no
+     * its delete is finished instead ([ListDeletePass]), which removes the items; what is left of its history then is
+     * its creator's to delete (M3.md H11), and nothing for this caller. A page that fails because an item changed
+     * (denied) or went (NOT_FOUND) in between reads the list again from the server and queries again, [PASSES] passes
+     * at most; a list that can no longer be read (gone, unshared) is done. A denied list query (the caller is no
      * longer a member) is done too: nothing is left that the caller may write, and the lazy anonymise of Q1 A (M2-25)
      * nulls the uid when a member opens the list. False when not signed in as [uid], offline, or a list is left
      * unfinished.
@@ -54,8 +62,9 @@ class FirestoreAccountLists internal constructor(
             } ?: return false
         return shared
             .filter { it.getString(CREATED_BY) != uid }
-            .map { list -> if (list.flagged()) finish(list.reference) else anonymiseOn(uid, list.reference) }
-            .all { it }
+            .map { list ->
+                inDay { if (list.flagged()) finish(uid, list.reference) else anonymiseOn(uid, list.reference) }
+            }.all { it }
     }
 
     /**
@@ -66,12 +75,19 @@ class FirestoreAccountLists internal constructor(
      */
     suspend fun deleteOwnLists(uid: String): Boolean {
         val own = listed(uid, CREATED_BY, uid) { null } ?: return false
-        return own.map { list -> if (list.flagged()) finish(list.reference) else delete(list.reference) }.all { it }
+        return own
+            .map { list -> inDay { if (list.flagged()) finish(uid, list.reference) else delete(uid, list.reference) } }
+            .all { it }
     }
+
+    /** What [list] answers; false, and nothing sent, once the day is over. */
+    private suspend fun inDay(list: suspend () -> Boolean): Boolean = !session.historyBudget.over() && list()
 
     /**
      * The lists with [field] == [value] from the server, once the server also holds every write this phone queued (a
      * page or flag of a run that ended); null when not signed in as [uid], and on a failure what [failed] makes of it.
+     * One of those writes can be a page without an answer (H16). So once the day is over ([inDay]) it waits only when
+     * there are no lists, and never longer than a page may take ([HistoryBudget.answerIn]): then null.
      */
     private suspend fun listed(
         uid: String,
@@ -82,9 +98,12 @@ class FirestoreAccountLists internal constructor(
         if (auth.currentUser?.uid != uid) return null
         val db = session.firestore()
         return try {
-            val lists = started { db.collection("lists").whereEqualTo(field, value).get(Source.SERVER) }.await()
-            started { db.waitForPendingWrites() }.await()
-            lists.documents
+            val asked = session.startedWithRoom { db.collection("lists").whereEqualTo(field, value).get(Source.SERVER) }
+            val lists = asked.await()
+            val waits = lists.isEmpty || !session.historyBudget.over()
+            val limit = session.historyBudget.answerIn
+            val sent = !waits || withTimeoutOrNull(limit) { session.awaitPendingWrites() } == true
+            lists.documents.takeIf { sent }
         } catch (e: FirebaseFirestoreException) {
             failed(e)
         }
@@ -92,21 +111,31 @@ class FirestoreAccountLists internal constructor(
 
     /**
      * Delete list's flag (Update list shape 4, queued), then its pass once the server holds the flag; on the instance a
-     * sign-out terminated the flag is a failed task (`started`), so the pass ends [ListDeletion.Left].
+     * sign-out terminated, or with no room for it, the flag is a failed task, so the pass ends [ListDeletion.Left].
      */
-    private suspend fun delete(list: DocumentReference): Boolean {
-        val flag = started { list.update(ListPayloads.deleting().toFirestore()) }
+    private suspend fun delete(
+        uid: String,
+        list: DocumentReference,
+    ): Boolean {
+        val passes = session.deletePasses // of the flag's instance, also when a sign-out comes between
+        val flag = session.startedWithRoom { list.update(ListPayloads.deleting().toFirestore()) }
         afterStep(PassStep.FLAG)
-        return ListDeletePass(list, afterStep).run { flag.await() } == ListDeletion.Deleted
+        val pass = ListDeletePass(session, list, uid, passes, afterStep)
+        return pass.run(HistoryBudget.WITH_ACCOUNT) { flag.await() } == ListDeletion.Deleted
     }
 
     /**
      * The pass of a list someone flagged, once the server holds every write this phone queued: a `Source.SERVER`
      * read shows pending writes, so a flag of this phone's may not be on the server yet (PLAN 3.1 Delete list).
      */
-    private suspend fun finish(list: DocumentReference): Boolean =
-        ListDeletePass(list, afterStep).run { started { list.firestore.waitForPendingWrites() }.await() } ==
-            ListDeletion.Deleted
+    private suspend fun finish(
+        uid: String,
+        list: DocumentReference,
+    ): Boolean {
+        val pass = ListDeletePass(session, list, uid, session.deletePasses, afterStep)
+        val ended = pass.run(HistoryBudget.WITH_ACCOUNT) { started { list.firestore.waitForPendingWrites() }.await() }
+        return ended == ListDeletion.Deleted
+    }
 
     /** [anonymiseOwnItems] on [list], which was not flagged when it was listed. */
     private suspend fun anonymiseOn(
@@ -129,16 +158,19 @@ class FirestoreAccountLists internal constructor(
             sendPages(uid, list)
             true
         } catch (e: FirebaseFirestoreException) {
-            if (e.code == PERMISSION_DENIED || e.code == NOT_FOUND) afterFailedPage(list) else false
+            if (e.code == PERMISSION_DENIED || e.code == NOT_FOUND) afterFailedPage(uid, list) else false
         }
 
     /**
      * [list] read again from the server: done when the rules deny it (gone, or no longer readable: a get of a gone list
      * reads no `resource`); its delete finished when it is flagged; null (pass again) when it is readable, not flagged.
      */
-    private suspend fun afterFailedPage(list: DocumentReference): Boolean? =
+    private suspend fun afterFailedPage(
+        uid: String,
+        list: DocumentReference,
+    ): Boolean? =
         try {
-            if (started { list.get(Source.SERVER) }.await().flagged()) finish(list) else null
+            if (session.startedWithRoom { list.get(Source.SERVER) }.await().flagged()) finish(uid, list) else null
         } catch (e: FirebaseFirestoreException) {
             e.code == PERMISSION_DENIED
         }
@@ -150,27 +182,28 @@ class FirestoreAccountLists internal constructor(
     ) {
         val named = mutableMapOf<DocumentReference, Set<String>>()
         for (field in listOf(CREATED_BY, UPDATED_BY)) {
-            val found = started { list.collection("items").whereEqualTo(field, uid).get(Source.SERVER) }.await()
-            found.documents.forEach { named[it.reference] = named[it.reference].orEmpty() + field }
+            val found = session.startedWithRoom { list.collection("items").whereEqualTo(field, uid).get(Source.SERVER) }
+            found.await().documents.forEach { named[it.reference] = named[it.reference].orEmpty() + field }
         }
         for (page in named.entries.chunked(PAGE)) {
             beforePage(list.id, page.map { it.key.id })
-            started {
-                list.firestore
-                    .batch()
-                    .apply {
-                        page.forEach { (item, keys) ->
-                            update(
-                                item,
-                                ItemPayloads
-                                    .anonymised(
-                                        CREATED_BY in keys,
-                                        UPDATED_BY in keys,
-                                    ).toFirestore(),
-                            )
-                        }
-                    }.commit()
-            }.await()
+            session
+                .startedWithRoom {
+                    list.firestore
+                        .batch()
+                        .apply {
+                            page.forEach { (item, keys) ->
+                                update(
+                                    item,
+                                    ItemPayloads
+                                        .anonymised(
+                                            CREATED_BY in keys,
+                                            UPDATED_BY in keys,
+                                        ).toFirestore(),
+                                )
+                            }
+                        }.commit()
+                }.await()
         }
     }
 

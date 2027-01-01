@@ -8,8 +8,11 @@ import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.startedWithRoom
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.list.FinishedDeletes
+import dk.bjarkebjarke.tally.domain.list.FreeSpace
+import dk.bjarkebjarke.tally.domain.list.HistoryBudget
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 
@@ -22,7 +25,9 @@ import kotlinx.coroutines.tasks.await
  * this phone's pending writes, so a list whose flag was queued after the wait began is skipped (R1-02 of #853): its
  * items may not be read before the flag is on the server, and the delete that queued it, or the next start, ends it.
  * The run is [FinishedDeletes.answered] when the wait ended, the household could be read and each query was answered or
- * denied (M2-173, #874).
+ * denied (M2-173, #874); with too little free space on the phone ([FreeSpace]) nothing is queried, as Firestore stores
+ * what it reads, and the run is not answered (M2-372.4). The lists share the day's [HistoryBudget] (M3-12.1.2);
+ * those that stopped only for it are [FinishedDeletes.waiting].
  */
 internal class ListDeleteResume(
     private val session: FirestoreSession,
@@ -33,7 +38,9 @@ internal class ListDeleteResume(
     suspend fun run(): FinishedDeletes {
         val uid = auth.currentUser?.uid
         val db = session.firestore()
-        if (uid == null || !acknowledged(db)) return FinishedDeletes(emptyMap(), answered = false)
+        if (uid == null || !acknowledged(db) || !FreeSpace.enough(session.freeSpace())) {
+            return FinishedDeletes(emptyMap(), answered = false)
+        }
         val own = flagged(db, "createdBy", uid) // before membership, whose first read can wait for the server (S1-02)
         val user = membership.current().first()?.takeIf { it.uid == uid } // null also when its listener failed
         val household = user?.householdId
@@ -44,8 +51,10 @@ internal class ListDeleteResume(
                 else -> flagged(db, "sharedWith", household)
             }
         val found = own.orEmpty() + shared.orEmpty()
-        val ended = found.distinctBy { it.id }.associate { it.id to ListDeletePass(it, after).run {} }
-        return FinishedDeletes(ended, answered = own != null && shared != null)
+        val passes = session.deletePasses
+        val lists = found.distinctBy { it.id }.associate { it.id to ListDeletePass(session, it, uid, passes, after) }
+        val ended = lists.mapValues { (_, pass) -> pass.runInDay {} }
+        return FinishedDeletes(ended, own != null && shared != null, lists.filterValues { it.waits }.keys)
     }
 
     /** Whether the server holds every write [db] queued; false when the user changed first or a sign-out ended it. */
@@ -67,13 +76,17 @@ internal class ListDeleteResume(
         value: String,
     ): List<DocumentReference>? =
         try {
-            started {
-                db
-                    .collection("lists")
-                    .whereEqualTo(field, value)
-                    .whereEqualTo(ListDeletePass.DELETING, true)
-                    .get(Source.SERVER)
-            }.await().documents.filterNot { it.metadata.hasPendingWrites() }.map { it.reference }
+            session
+                .startedWithRoom {
+                    db
+                        .collection("lists")
+                        .whereEqualTo(field, value)
+                        .whereEqualTo(ListDeletePass.DELETING, true)
+                        .get(Source.SERVER)
+                }.await()
+                .documents
+                .filterNot { it.metadata.hasPendingWrites() }
+                .map { it.reference }
         } catch (expected: FirebaseFirestoreException) {
             if (expected.code == PERMISSION_DENIED) emptyList() else null // this query only
         }

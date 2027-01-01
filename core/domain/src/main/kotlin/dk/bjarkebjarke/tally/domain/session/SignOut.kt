@@ -2,8 +2,12 @@ package dk.bjarkebjarke.tally.domain.session
 
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
  * Sign out (AUTH-03; OQ-13, decided 2026-11-17; docs/milestones/M1.md, M1-14), in this order:
@@ -19,10 +23,10 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * Steps 2 to 5 run in [externalScope], an application-wide scope with a `SupervisorJob`: once started they finish even
  * when the screen that asked goes away, which signing out itself causes. M1-32 ends account deletion through
- * [discardingUnsentChanges]. The screen disables "Sign out" while one runs (M1-25); a new screen can still start one
- * while the previous one's steps 2 and 3 run, and [LocalUserData.awaitPendingWrites] then answers a failed wait. One
- * started after step 3 runs the steps again, on a new Firestore instance. [SignedOutCleanup] clears again after step 4,
- * and is what clears when Firebase signs out by itself (M1-89).
+ * [discardingUnsentChanges]. The screen disables "Sign out" while one runs (M1-25), and a new Account follows [running]
+ * (M2-381.2). One started while another's steps 2 and 3 run would get a failed wait from
+ * [LocalUserData.awaitPendingWrites]; one started after step 3 runs the steps again, on a new Firestore instance.
+ * [SignedOutCleanup] clears again after step 4, and is what clears when Firebase signs out by itself (M1-89).
  */
 class SignOut(
     private val connectivity: Connectivity,
@@ -30,16 +34,37 @@ class SignOut(
     private val authentication: Authentication,
     private val credentials: GoogleCredentials,
     private val externalScope: CoroutineScope,
-    private val pendingWritesTimeoutMs: Long = PENDING_WRITES_TIMEOUT_MS,
+    private val timing: SignOutTiming = SignOutTiming(),
 ) {
-    /** "Sign out": steps 1 to 6, or the question when not every change was saved, or given up, in time. */
-    suspend operator fun invoke(): SignOutResult {
+    @Volatile
+    private var latest: Deferred<SignOutResult>? = null
+
+    @Volatile
+    private var latestStarted: TimeMark? = null
+
+    /**
+     * Steps 2 to 5 while they run, with how they end; null otherwise. A screen made meanwhile follows it (M2-381.2):
+     * the one that asked is gone. Step 1 is not in it, as it ends with the screen that asked.
+     */
+    val running: Deferred<SignOutResult>? get() = latest?.takeUnless { it.isCompleted }
+
+    /** How long ago [running] started. */
+    val runningFor: Duration get() = latestStarted?.elapsedNow() ?: Duration.ZERO
+
+    /**
+     * "Sign out": steps 1 to 6, or the question when not every change was saved, or given up, in time.
+     * [onClearing] is called when step 1 is over with nothing to ask, so that a screen can tell the waits apart.
+     */
+    suspend operator fun invoke(onClearing: () -> Unit = {}): SignOutResult {
         val allSent =
             connectivity.isOnline() &&
-                withTimeoutOrNull(pendingWritesTimeoutMs) {
+                withTimeoutOrNull(timing.pendingWritesTimeoutMs) {
                     userData.awaitPendingWrites().also { if (it) userData.awaitRefusedChanges() }
                 } == true
-        if (allSent) return discardingUnsentChanges()
+        if (allSent) {
+            onClearing()
+            return discardingUnsentChanges()
+        }
         return SignOutResult.ConfirmUnsentChanges(userData.unsentChangesSeen())
     }
 
@@ -47,21 +72,30 @@ class SignOut(
      * "Sign out anyway": steps 2 to 6, whatever was not sent yet. Once the Auth user is deleted ([accountDeleted],
      * M1-32), steps 4 and 5 run even when step 3 failed: Firebase signed out already and nothing runs step 5 later.
      */
-    suspend fun discardingUnsentChanges(accountDeleted: Boolean = false): SignOutResult =
-        externalScope
+    suspend fun discardingUnsentChanges(accountDeleted: Boolean = false): SignOutResult {
+        latestStarted = timing.timeSource.markNow()
+        return externalScope
             .async {
                 val cleared = userData.clear()
                 if (!cleared && !accountDeleted) return@async SignOutResult.Failed
                 authentication.signOut()
                 credentials.clearCredentialState()
                 if (cleared) SignOutResult.SignedOut else SignOutResult.Failed
-            }.await()
+            }.also { latest = it }
+            .await()
+    }
 
     companion object {
         /** How long sign-out waits, online, for the server to acknowledge the pending writes. */
         const val PENDING_WRITES_TIMEOUT_MS = 5_000L
     }
 }
+
+/** [SignOut]'s waiting time and the clock that tells how long one has run; a test sets them. */
+data class SignOutTiming(
+    val pendingWritesTimeoutMs: Long = SignOut.PENDING_WRITES_TIMEOUT_MS,
+    val timeSource: TimeSource = TimeSource.Monotonic,
+)
 
 /**
  * The signed-in user's data on this phone: Firestore's offline cache and its write queue (PLAN 3.2), and every other

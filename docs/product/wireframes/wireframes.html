@@ -103,6 +103,16 @@
   .offline { display: flex; align-items: center; gap: var(--sp-s); min-height: var(--sz-offlineBar); padding: var(--sp-xs) var(--sp-l); background: var(--tertiaryContainer); color: var(--onTertiaryContainer); flex: none; }
   .offline .ms { font-size: 18px; } .offline .txt { flex: 1; }
   .pending { white-space: nowrap; }
+  .offline.kept { visibility: hidden; }
+  .offline.over { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; }
+  .waitsign { position: relative; display: inline-flex; } .waitsign .clk { position: absolute; right: -3px; bottom: 0; font-size: 14px; border-radius: 50%; background: var(--surface); font-variation-settings: 'FILL' 0, 'wght' 700, 'GRAD' 0, 'opsz' 20; }
+  .compare { display: flex; flex-direction: column; gap: var(--sp-xl); padding-top: var(--sp-l); } .compare > div > .t-labelLarge { padding: 0 var(--sp-l); }
+  .endlist { display: flex; flex-direction: column; justify-content: flex-end; } .endlist > .row { flex: none; }
+  .endroom { height: calc(2 * var(--sz-fab) + 56px); flex: none; } /* today's room plus the bar */
+  .endlist.off .fab { bottom: calc(var(--sp-l) + 56px); }
+  .offline.app { padding: var(--sp-s) var(--sp-l); gap: var(--sp-m); font-size: var(--bodyMedium-size); line-height: var(--bodyMedium-lh); } .offline.app .ms { font-size: 24px; }
+  .phone.oneLine .topbar .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 0; } /* the app's bar: one line */
+  .tooltip { position: absolute; z-index: 5; max-width: 200px; padding: var(--sp-xs) var(--sp-s); border-radius: 4px; background: var(--inverseSurface); color: var(--inverseOnSurface); }
 
   .snack { position: absolute; left: var(--sp-s); right: var(--sp-s); bottom: var(--sp-s); min-height: 48px; border-radius: 4px; background: var(--inverseSurface); color: var(--inverseOnSurface); display: flex; align-items: center; padding: var(--sp-s) var(--sp-s) var(--sp-s) var(--sp-l); gap: var(--sp-s); box-shadow: 0 3px 8px rgba(0,0,0,.25); z-index: 5; }
   .snack .txt { flex: 1; }
@@ -232,7 +242,7 @@ const S = {
     changePwNote: 'To keep your account safe, sign in again with your current password first.', iHaveIt: 'I have it',
     newList: 'New list', listName: 'List name', enterName: 'Enter a name', cancel: 'Cancel', create: 'Create',
     missing: 'Missing', have: 'Have', addItem: 'Add item', reReleased: 'Re-released',
-    offline: 'Offline: changes are sent when you are online again', pending: n => n === 1 ? '1 waiting' : `${n} waiting`,
+    offline: 'Offline: changes are sent when you are online again', waiting: 'Changes are waiting to be sent', pending: n => n === 1 ? '1 waiting' : `${n} waiting`,
     name: 'Name', releaseYear: 'Release year', reReleaseYear: 'Re-release year', optional: 'Optional',
     // Prototype text, not a resource: the upper year is the current year + 50, passed as a format argument (M2.md L15, #198 item 4).
     yearRange: 'Use a year from 1900 to 2076', done: 'Done', add: 'Add', editItem: 'Edit item', remove: 'Remove', save: 'Save',
@@ -369,7 +379,7 @@ const S = {
     changePwNote: 'For at beskytte din konto skal du først logge ind igen med din nuværende adgangskode.', iHaveIt: 'Jeg har den',
     newList: 'Ny liste', listName: 'Listens navn', enterName: 'Skriv et navn', cancel: 'Annuller', create: 'Opret',
     missing: 'Mangler', have: 'Har', addItem: 'Tilføj ting', reReleased: 'Genudgivet',
-    offline: 'Offline: ændringer sendes, når du er online igen', pending: n => `${n} venter`,
+    offline: 'Offline: ændringer sendes, når du er online igen', waiting: 'Ændringer venter på at blive sendt', pending: n => `${n} venter`,
     name: 'Navn', releaseYear: 'Udgivelsesår', reReleaseYear: 'Genudgivelsesår', optional: 'Valgfrit',
     // Prototype text, not a resource: the upper year is the current year + 50, passed as a format argument (M2.md L15, #198 item 4).
     yearRange: 'Brug et år fra 1900 til 2076', done: 'Færdig', add: 'Tilføj', editItem: 'Rediger ting', remove: 'Fjern', save: 'Gem',
@@ -518,12 +528,12 @@ const listRow = (s, l) => {
 };
 const ARCHIVED = [
   { name: 'Julegaver 2025', have: 14, total: 14, shared: true, type: 'plain' },
-  { name: 'Summer house', have: 8, total: 9, shared: false, type: 'plain' },
+  { name: 'Summer house', have: 8, total: 9, shared: false, type: 'collection' },
 ];
 // Pinned lists come first, the others keep their order (LIST-05.1).
 const pinnedFirst = name => [{ ...LISTS.find(l => l.name === name), pinned: true }, ...LISTS.filter(l => l.name !== name)];
 // The last row of Lists, quieter than a list: no card, with the number of archived lists (LIST-06.2).
-const archivedRow = s => `<div class="row">${ic('archive', 'lead')}<div class="txt t-bodyLarge var">${s.archived} (${ARCHIVED.length})</div>${ic('chevron_right', 'lead')}</div>`;
+const archivedRow = (s, lists = ARCHIVED) => `<div class="row">${ic('archive', 'lead')}<div class="txt t-bodyLarge var">${s.archived} (${lists.length})</div>${ic('chevron_right', 'lead')}</div>`;
 const typeChip = label => `<div class="chipwrap" style="padding:0 var(--sp-l)"><span class="chip t-labelLarge on" style="padding:0 var(--sp-s) 0 var(--sp-l)">${label}${ic('close')}</span></div>`;
 const listsBar = (s, first = '') => topbar(s.lists, { actions: `${first}${iconBtn('group')}<span class="icon"><span class="avatar">S</span></span>` });
 const fab = (label, icon = 'add') => `<div class="fab t-labelLarge">${ic(icon)}<span>${label}</span></div>`;
@@ -536,6 +546,22 @@ const field = ({ label, value = '', ph = '', state = '', caret = false, trail = 
     caret ? '<span class="caret"></span>' : ''}</span>${trail ? `<span class="trail">${ic(trail)}</span>` : icon ? `<span class="trail" style="color:var(--onSurfaceVariant)">${ic(icon)}</span>` : ''}</div>`;
 const support = (t, err) => `<div class="support t-bodySmall ${err ? 'err' : ''}">${t}</div>`;
 const offline = (s, n) => `<div class="offline t-bodySmall">${ic('cloud_off')}<span class="txt">${s.offline}</span><span class="pending t-labelMedium">${s.pending(n)}</span></div>`;
+/* ---------- Waiting to be sent, and the Offline bar that moves no row (M2-412, issue #1942) ---------- */
+// Online, a change unsent: an icon first among the top bar's actions, so the other actions stay where they are.
+// A cloud with a small clock says "waiting"; an arrow up alone would read as a button that uploads (127).
+const waitSign = () => `<span class="waitsign">${ic('cloud')}${ic('schedule', 'clk')}</span>`;
+const waitIcon = (s, sign = waitSign()) => `<span class="icon" role="button" aria-label="${s.waiting}">${sign}</span>`;
+// The end of a list with the bar lying over it: the room under the last row is the same online and offline.
+const endOfList = (s, off) => `${topbar(LISTS[0].name, { back: true, actions: iconBtn('more_vert') })}${listHead(s, LISTS[0], null, { u: true, r: false })}
+  <div class="scroll endlist${off ? ' off' : ''}">${ITEMS.map(it => itemRow(s, it)).join('')}<div class="endroom"></div>${fab(s.addItem)}${
+  off ? offlineBar(s).replace('class="offline app', 'class="offline app over') : ''}</div>`;
+// The Offline bar as the app words it (no count, M2 plan L14); `kept` holds its room while there is nothing to say.
+const offlineBar = (s, kept = false) => `<div class="offline app${kept ? ' kept' : ''}">${ic('cloud_off')}<span class="txt">${s.offline}</span></div>`;
+const LONG_LIST = { ...LISTS[0], name: 'Mormors julepynt fra loftet i sommerhuset' };
+const trio = (s, first = '') => `${first}${iconBtn('sort')}${iconBtn('home')}<span class="icon"><span class="avatar">S</span></span>`;
+const listsScreen = (s, { first = '', bottom = '' } = {}) => `${topbar(s.lists, { actions: trio(s, first) })}<div class="scroll" style="padding-top:var(--sp-s)">${
+  pinnedFirst('Board games').map(l => listRow(s, l)).join('')}${archivedRow(s)}${fab(s.createList)}</div>${bottom}`;
+
 // The Lists screen when one of its two queries failed (LIST-01.9): the app's top bar, the notice, then what the other gave.
 const partialNotice = (s, busy) => `<div class="partial"><div class="msg t-bodyMedium">${ic('error')}<span>${s.listsPartial}</span></div>
   <div class="acts t-labelLarge"><span class="btn text${busy ? ' off' : ''}">${s.tryAgain}</span></div></div>`;
@@ -555,9 +581,9 @@ const undoRedo = (s, undo) => undo ? `<span class="steps">${stepBtn('undo', s.un
 const listHead = (s, l, filter, undo = null) => `<div class="head"><div class="meta t-bodyMedium var">${typePart(s, l.type)}<span>·</span><span>${s.of(l.have, l.total)}</span><span>·</span><span class="meta" style="gap:4px">${
   ic('group').replace('class="ms ', 'style="font-size:16px" class="ms ')}${l.by ? s.sharedBy(l.by) : s.shared}</span></div>
   <div class="chipwrap" style="display:flex;gap:var(--sp-s)">${chip(s.missing, filter === 'missing')}${chip(s.have, filter === 'have')}${undoRedo(s, undo)}</div></div>`;
-const openList = (s, { items = ITEMS, filter = null, extraTop = '', overlay = '', fabOn = true, l = LISTS[0], undo = null } = {}) => {
-  return `${topbar(l.name, { back: true, actions: iconBtn('more_vert') })}${extraTop}${listHead(s, l, filter, undo)}
-  <div class="scroll">${items.map(it => itemRow(s, it)).join('')}<div class="fade"></div>${fabOn ? fab(s.addItem) : ''}</div>${overlay}`;
+const openList = (s, { items = ITEMS, filter = null, extraTop = '', overlay = '', fabOn = true, l = LISTS[0], undo = null, first = '', bottom = '' } = {}) => {
+  return `${topbar(l.name, { back: true, actions: `${first}${iconBtn('more_vert')}` })}${extraTop}${listHead(s, l, filter, undo)}
+  <div class="scroll">${items.map(it => itemRow(s, it)).join('')}<div class="fade"></div>${fabOn ? fab(s.addItem) : ''}</div>${bottom}${overlay}`;
 };
 const readOnlyList = (s, items = ITEMS) => {
   const rows = items.map(it => itemRow(s, it)).join('').replaceAll('class="cbw"', 'class="cbw off"');
@@ -756,8 +782,8 @@ const SCREENS = [
   { id: '02', t: 'Lists, empty', refs: 'LIST-01, VIS-01, OQ-1. First start of a new account. In M1 this is also the home of every signed-in user, without the Create list button (same top bar; flow.md section 1).',
     f: s => `${listsBar(s)}<div class="center"><div class="bubble">${ic('checklist')}</div><div class="t-titleLarge">${s.noListsTitle}</div>
       <div class="t-bodyMedium var">${s.noListsBody}</div></div>${fab(s.createList)}` },
-  { id: '03', t: 'Lists', refs: 'LIST-01, VIS-03, OQ-8 (most recently used first by default; a sort and filter icon in the top bar, before the household icon, opens a menu with "Last opened" and "Name", the current one marked, LIST-01.6 and LIST-01.7, issue #966, and under them Show: All types, Plain lists, Collections, LIST-07), OQ-9 (progress under the name). Private or shared, and who shared it, on every row. A pinned list has a pin and comes before the others (LIST-05.1). Shown with the filter Collections on: the chip names the type, a tap shows all; with no list of the type, "No collections" and "Show all" instead of rows (LIST-07). The last row, "Archived" with the number of archived lists, opens them (53): the full number whatever the filter, no row when there are none; a long list scrolls far enough that the Create list button does not cover it (LIST-06.2).',
-    f: s => `${listsBar(s, iconBtn('sort'))}<div class="scroll" style="padding-top:var(--sp-s)">${typeChip(s.collections)}${pinnedFirst('Board games').filter(l => l.type === 'collection').map(l => listRow(s, l)).join('')}${archivedRow(s)}${fab(s.createList)}</div>` },
+  { id: '03', t: 'Lists', refs: 'LIST-01, VIS-03, OQ-8 (most recently used first by default; a sort and filter icon in the top bar, before the household icon, opens a menu with "Last opened" and "Name", the current one marked, LIST-01.6 and LIST-01.7, issue #966, and under them Show: All types, Plain lists, Collections, LIST-07), OQ-9 (progress under the name). Private or shared, and who shared it, on every row. A pinned list has a pin and comes before the others (LIST-05.1). Shown with the filter Collections on: the chip names the type, a tap shows all; with no list of the type, "No collections" and "Show all" instead of rows (LIST-07). The last row, "Archived" with the number of archived lists, opens them (53): with a type filter on, only those of that type are counted, and there is no row when there is none to count; a long list scrolls far enough that the Create list button does not cover it (LIST-06.2).',
+    f: s => `${listsBar(s, iconBtn('sort'))}<div class="scroll" style="padding-top:var(--sp-s)">${typeChip(s.collections)}${pinnedFirst('Board games').filter(l => l.type === 'collection').map(l => listRow(s, l)).join('')}${archivedRow(s, ARCHIVED.filter(l => l.type === 'collection'))}${fab(s.createList)}</div>` },
   { id: '04', t: 'Create list, name missing', refs: 'LIST-02, list types (owner, 2026-11-16): plain (default) or collection, chosen here and fixed. Empty name: field error, nothing created. Rename (LIST-03) has only the name.',
     f: s => `${listsBar(s)}<div class="scroll" style="padding-top:var(--sp-s)">${LISTS.map(l => listRow(s, l)).join('')}</div>${dialog({
       title: s.newList, extra: `<div style="margin-top:var(--sp-s)">${field({ label: s.listName, state: 'err', trail: 'error' })}${support(s.enterName, true)}</div>${typeChoice(s)}`,
@@ -772,7 +798,7 @@ const SCREENS = [
     f: s => openList(s, { fabOn: false, overlay: sheetItem(s, { title: s.editItem, name: 'Star', y: '1985', r: '2015', edit: true }) }) },
   { id: '09', t: 'Item removed, undo', refs: 'ITEM-03, OQ-10: no confirmation, undo in the snackbar, which stays until the user acts, dismisses it or leaves the list (OQ-39). The same snackbar style carries the SYNC-02 messages.',
     f: s => openList(s, { items: ITEMS.filter(i => i.n !== 'Heart'), fabOn: false, overlay: snack(s.removed('Heart'), s.undo) }) },
-  { id: '10', t: 'List menu, no household', refs: 'LIST-03, LIST-04, LIST-05, LIST-06, VIS-02, OQ-20: Pin (Unpin on a pinned list) and Archive are there for every list; on a read-only list they are the only entries, until M3 adds Changes (57, a draft). An archived list has Bring back (Danish "Hent tilbage") instead of Archive, and no Pin. Archive goes back to Lists with a message that says where the list is. Share is disabled with the reason. A list creator in a household sees Share (or Stop sharing); others never see Stop sharing.',
+  { id: '10', t: 'List menu, no household', refs: 'LIST-03, LIST-04, LIST-05, LIST-06, VIS-02, OQ-20: Pin (Unpin on a pinned list) and Archive are there for every list; on a read-only list they are the only entries, until M3 adds Changes (57). An archived list has Bring back (Danish "Hent tilbage") instead of Archive, and no Pin. Archive goes back to Lists with a message that says where the list is. Share is disabled with the reason. A list creator in a household sees Share (or Stop sharing); others never see Stop sharing.',
     f: s => `${topbar('Board games', { back: true, actions: iconBtn('more_vert') })}<div class="center"><div class="bubble">${ic('playlist_add')}</div>
       <div class="t-titleLarge">${s.emptyListTitle}</div></div><div class="menu t-bodyLarge" style="top:56px;right:8px">
       <div class="mi">${ic('keep')}<span>${s.pinList}</span></div>
@@ -903,11 +929,11 @@ const SCREENS = [
     f: s => openList(s, { fabOn: false, undo: { u: false, r: false }, overlay: snack(s.changedSince('Dove')) }) },
   { id: '50', t: 'Undo, offline, needs a connection', refs: 'ITEM-06.5. Undo and Redo work offline (47). Only when the phone cannot tell whether someone else changed the same thing, nothing changes and the message says why. The step stays: Undo works again when the phone is online.',
     f: s => openList(s, { fabOn: false, extraTop: offline(s, 2), undo: { u: true, r: false }, overlay: snack(s.undoNeedsConnection('Dove')) }) },
-  { id: '51', t: 'Read-only list, no Undo or Redo', refs: 'ITEM-06.9, LIST-01.8. A list made by a newer app version: Undo and Redo are not shown, like Add item. The line and the button above the list are as in the app today; the menu has only Pin and Archive (10), and in M3 Changes (57, a draft).',
+  { id: '51', t: 'Read-only list, no Undo or Redo', refs: 'ITEM-06.9, LIST-01.8. A list made by a newer app version: Undo and Redo are not shown, like Add item. The line and the button above the list are as in the app today; the menu has only Pin and Archive (10), and in M3 Changes (57).',
     f: s => readOnlyList(s) },
   { id: '52', t: 'Delete account, takes more than one day', refs: 'AUTH-04.5. After "Delete account" (19), when the history is too long for one day. The lists are gone for everyone at once. Each start of Tally goes on with the deletion and shows this again until only the account is left. Then it asks for a new sign-in (AUTH-04.4), deletes the account and shows the sign-in screen. The one button closes the app, so nobody makes a list that is then deleted.',
     f: s => accountScreen(s) + dialog({ icon: 'delete_forever', title: s.deletingTitle, body: s.deletingBody, acts: `<span class="btn text">${s.closeApp}</span>` }) },
-  { id: '53', t: 'Archived lists', refs: 'LIST-06. Opened by the "Archived" row, the last row of Lists (03). The same rows as Lists, all types, in the chosen order, none pinned. No Create list button. Tap opens the list, whose menu has Bring back (10). Back returns to Lists.',
+  { id: '53', t: 'Archived lists', refs: 'LIST-06. Opened by the "Archived" row, the last row of Lists (03). The same rows as Lists, in the chosen order, none pinned. With a type filter on, only that type, with the filter chip on top; a tap shows all types. Closes when no list of the shown type is left. No Create list button. Tap opens the list, whose menu has Bring back (10). Back returns to Lists.',
     f: s => `${topbar(s.archived, { back: true })}<div class="scroll" style="padding-top:var(--sp-s)">${ARCHIVED.map(l => listRow(s, l)).join('')}</div>` },
   { id: '54', t: 'Lists, some could not be loaded', refs: 'LIST-01.9 to LIST-01.15, issue #1284. One of the two list queries failed and the other gave lists: they show, under a notice that is the first thing in the scrolling list. With no list from either, the full error state shows instead (issue #862). Offline alone never shows it.',
     f: s => partialLists(s) },
@@ -915,16 +941,16 @@ const SCREENS = [
     f: s => partialLists(s, true) },
   { id: '56', t: 'Lists, the notice at 200 % font', fontScale: 2, refs: 'LANG-01, LIST-01.9. Font scale 200 %: the text wraps, the button stays under it and at least 48 dp high, and the notice scrolls away with the lists.',
     f: s => partialLists(s) },
-  { id: '57', t: 'List menu with Changes', draft: true, refs: 'LIST-08.1, LIST-08.11, M3. "Changes" opens the log of changes. It is in the menu of every list I can see: private, shared, archived and read-only, where Pin, Archive and Changes are the only entries. After what only I see (Pin, Archive), before what changes the list for everyone. Not an icon in the top bar: it is not needed every day, and the list name needs the room. Shown: a list Anna shares.',
+  { id: '57', t: 'List menu with Changes', refs: 'LIST-08.1, LIST-08.11, M3. "Changes" opens the log of changes. It is in the menu of every list I can see: private, shared, archived and read-only, where Pin, Archive and Changes are the only entries. After what only I see (Pin, Archive), before what changes the list for everyone. Not an icon in the top bar: it is not needed every day, and the list name needs the room. Shown: a list Anna shares.',
     f: s => openList(s, { undo: { u: true, r: false }, overlay: `<div class="menu t-bodyLarge" style="top:56px;right:8px">
       <div class="mi">${ic('keep')}<span>${s.pinList}</span></div>
       <div class="mi">${ic('archive')}<span>${s.archiveList}</span></div>
       <div class="mi">${ic('history')}<span>${s.changes}</span></div>
       <div class="mi">${ic('edit')}<span>${s.rename}</span></div>
       <div class="mi danger">${ic('delete')}<span>${s.deleteList}</span></div></div>` }) },
-  { id: '58', t: 'Changes, every kind of line', draft: true, tall: 1100, refs: 'LIST-08.1 to LIST-08.5, M3. Drawn taller than a phone, to show every kind. A shared list, newest first, under a heading for each day. Each line: what was done and by whom, then the time. An Undo or Redo has a line of its own, with its icon and "With Undo" or "With Redo"; the change it took back stays. "Anna changed Æg" without more is a change of a kind this version does not know. The lines cannot be tapped, only the folded one (59). The list name is under the title.',
+  { id: '58', t: 'Changes, every kind of line', tall: 1100, refs: 'LIST-08.1 to LIST-08.5, M3. Drawn taller than a phone, to show every kind. A shared list, newest first, under a heading for each day. Each line: what was done and by whom, then the time. An Undo or Redo has a line of its own, with its icon and "With Undo" or "With Redo"; the change it took back stays. "Anna changed Æg" without more is a change of a kind this version does not know. The lines cannot be tapped, only the folded one (59). The list name is under the title.',
     f: s => everyKind(s) },
-  { id: '59', t: 'Changes, many in a row', draft: true, tall: 900, refs: 'LIST-08.5, M3. Three or more of one kind by one person on one day, with nothing between them, are one line with the first three names. A tap unfolds it (the second line) and folds it again. The last line has not been read to its end, so it gives no number: "several" and "and more".',
+  { id: '59', t: 'Changes, many in a row', tall: 900, refs: 'LIST-08.5, M3. Three or more of one kind by one person on one day, with nothing between them, are one line with the first three names. A tap unfolds it (the second line) and folds it again. The last line has not been read to its end, so it gives no number: "several" and "and more".',
     f: s => changesLog(s, 'Indkøb', [
       dayHead(s.today),
       runRow(s, 'ticks', 'Anna', 12, s.threeMore('Ost', 'Brød', 'Bananer', 9), '08:40–08:52'),
@@ -936,7 +962,7 @@ const SCREENS = [
       runRow(s, 'someTicks', 'Mikkel', null, s.threeSome('Pasta', 'Ris', 'Løg'), '17:20–17:31'),
       older(s),
     ]) },
-  { id: '60', t: 'Changes, the end: since the list was shared', draft: true, refs: 'LIST-08.6, LIST-08.7, M3. What a member who did not create the list sees below the last line, when it had recorded changes before the share. Shared before anything was recorded: the end of 61, for everyone.',
+  { id: '60', t: 'Changes, the end: since the list was shared', refs: 'LIST-08.6, LIST-08.7, M3. What a member who did not create the list sees below the last line, when it had recorded changes before the share. Shared before anything was recorded: the end of 61, for everyone.',
     f: s => changesLog(s, 'Christmas mobiles', [
       dayHead(s.yesterday),
       logRow(s, 'tick', 'you', ['Dove'], '20:14'),
@@ -946,7 +972,7 @@ const SCREENS = [
       logRow(s, 'tick', 'Anna', ['Star'], '18:44'),
       note('history', [s.endShared(s.dec1), s.endGaps], true),
     ]) },
-  { id: '61', t: 'Changes, the end: since the first record', draft: true, refs: 'LIST-08.6, M3. A list that was never shared, or its creator at the end of 62. Recording starts with the first change in a version that has the log, so an older list has nothing from before.',
+  { id: '61', t: 'Changes, the end: since the first record', refs: 'LIST-08.6, M3. A list that was never shared, or its creator at the end of 62. Recording starts with the first change in a version that has the log, so an older list has nothing from before.',
     f: s => changesLog(s, 'Christmas plates 1970–1999', [
       dayHead(s.yesterday),
       logRow(s, 'tick', 'you', ['Skaters 1974'], '20:14'),
@@ -956,7 +982,7 @@ const SCREENS = [
       logRow(s, 'add', 'you', ['Skaters 1974'], '19:30'),
       note('history', [s.endFirst(s.nov20), s.endGaps], true),
     ]) },
-  { id: '62', t: 'Changes, what only the creator sees', draft: true, tall: 900, refs: 'LIST-08.7, LIST-08.8, M3. The creator also sees what is older than the share, below a line that says so. Here the list was shared once before: their own changes say "You", those the others made in that earlier sharing have no name.',
+  { id: '62', t: 'Changes, what only the creator sees', tall: 900, refs: 'LIST-08.7, LIST-08.8, M3. The creator also sees what is older than the share, below a line that says so. Here the list was shared once before: their own changes say "You", those the others made in that earlier sharing have no name.',
     f: s => changesLog(s, 'Indkøb', [
       dayHead(s.day2),
       logRow(s, 'tick', 'Anna', ['Mælk'], '18:44'),
@@ -970,7 +996,7 @@ const SCREENS = [
       logRow(s, 'add', 'you', ['Ost'], '12:01'),
       note('history', [s.endFirst(s.nov20), s.endGaps], true),
     ]) },
-  { id: '63', t: 'Changes, after someone has left', draft: true, refs: 'LIST-08.8, M3. Mikkel left the household, was removed or deleted the account: the changes stay, without a name, and the line does not say why. Many in a row are one line here too. The others keep their names.',
+  { id: '63', t: 'Changes, after someone has left', refs: 'LIST-08.8, M3. Mikkel left the household, was removed or deleted the account: the changes stay, without a name, and the line does not say why. Many in a row are one line here too. The others keep their names.',
     f: s => changesLog(s, 'Indkøb', [
       dayHead(s.today),
       logRow(s, 'tick', 'Anna', ['Kaffe'], '09:12'),
@@ -982,7 +1008,7 @@ const SCREENS = [
       logRow(s, 'add', 'Anna', ['Pasta'], '16:48'),
       older(s),
     ]) },
-  { id: '64', t: 'Changes, after the list stopped being shared', draft: true, refs: 'LIST-08.8, M3. The list is private to its creator again. Everyone else\'s changes have no name, also of people who are still in the household, and also when the list is shared again. An Undo keeps its mark.',
+  { id: '64', t: 'Changes, after the list stopped being shared', refs: 'LIST-08.8, M3. The list is private to its creator again. Everyone else\'s changes have no name, also of people who are still in the household, and also when the list is shared again. An Undo keeps its mark.',
     f: s => changesLog(s, 'Indkøb', [
       dayHead(s.today),
       logRow(s, 'add', 'you', ['Kaffe'], '09:12'),
@@ -994,7 +1020,7 @@ const SCREENS = [
       logRow(s, 'list', null, ['Mad', 'Indkøb'], '17:02'),
       older(s),
     ]) },
-  { id: '65', t: 'Changes, Show older found nothing to show', draft: true, refs: 'LIST-08.6, M3. A tap on "Show older" adds 20 changes. Moves in "My order" are not in the log, so after very many of them a tap can add no line: the log then says how far back it has looked, and "Show older" goes on from there.',
+  { id: '65', t: 'Changes, Show older found nothing to show', refs: 'LIST-08.6, M3. A tap on "Show older" adds 20 changes. Moves in "My order" are not in the log, so after very many of them a tap can add no line: the log then says how far back it has looked, and "Show older" goes on from there.',
     f: s => changesLog(s, 'Indkøb', [
       dayHead(s.yesterday),
       logRow(s, 'tick', 'you', ['Rugbrød'], '18:15'),
@@ -1003,7 +1029,7 @@ const SCREENS = [
       logRow(s, 'remove', 'Mikkel', ['Juice'], '17:40'),
       older(s, s.lookedBack),
     ]) },
-  { id: '66', t: 'Changes, offline', draft: true, refs: 'LIST-08.9, M3. The log shows what the phone holds and says at the top that some may be missing. My own changes that are not sent come first, under their own heading and without a time, as they get it when they are sent. "Show older" was tapped: it needs a connection, and nothing changes.',
+  { id: '66', t: 'Changes, offline', refs: 'LIST-08.9, M3. The log shows what the phone holds and says at the top that some may be missing. My own changes that are not sent come first, under their own heading and without a time, as they get it when they are sent. "Show older" was tapped: it needs a connection, and nothing changes.',
     f: s => changesLog(s, 'Indkøb', [
       dayHead(s.notSent),
       logRow(s, 'tick', 'you', ['Smør'], ''),
@@ -1015,11 +1041,11 @@ const SCREENS = [
       logRow(s, 'tick', 'you', ['Rugbrød'], '18:15'),
       older(s),
     ], { top: `<div class="offline t-bodySmall">${ic('cloud_off')}<span class="txt">${s.logOffline}</span></div>`, overlay: snack(s.needsConnection) }) },
-  { id: '67', t: 'Changes, offline, nothing on this phone', draft: true, refs: 'LIST-08.9, M3. The phone has never read this log. When it is online again the log loads by itself.',
+  { id: '67', t: 'Changes, offline, nothing on this phone', refs: 'LIST-08.9, M3. The phone has never read this log. When it is online again the log loads by itself.',
     f: s => `${topbar(s.changes, { back: true })}${logEmpty(s, 'cloud_off', '', [s.logNotOnPhone])}` },
-  { id: '68', t: 'Changes, none yet', draft: true, refs: 'LIST-08.10, M3. Nothing was recorded so far. Whoever would see the sentence about the share at the end (60) sees it here too, before the last one. Never shown when a read failed (71).',
+  { id: '68', t: 'Changes, none yet', refs: 'LIST-08.10, M3. Nothing was recorded so far. Whoever would see the sentence about the share at the end (60) sees it here too, before the last one. Never shown when a read failed (71).',
     f: s => `${topbar(s.changes, { back: true })}${logEmpty(s, 'history', s.noChanges, [s.noChangesBody, s.endGaps])}` },
-  { id: '69', t: 'Changes in a collection, with years', draft: true, tall: 900, refs: 'LIST-08.1, M3. A changed year is said in full under the line; a year that was not there is "set", one that was cleared is "removed". A new name and a year saved together are one line. An added item shows its years, and "Ticked" when "I have it" was ticked on the sheet, also in an unfolded line.',
+  { id: '69', t: 'Changes in a collection, with years', tall: 900, refs: 'LIST-08.1, M3. A changed year is said in full under the line; a year that was not there is "set", one that was cleared is "removed". A new name and a year saved together are one line. An added item shows its years, and "Ticked" when "I have it" was ticked on the sheet, also in an unfolded line.',
     f: s => changesLog(s, 'Christmas mobiles', [
       dayHead(s.yesterday),
       logRow(s, 'edit', 'Anna', ['Heart'], '19:20', { detail: s.yearChanged(1968, 1986) }),
@@ -1029,45 +1055,45 @@ const SCREENS = [
       logRow(s, 'add', 'Anna', ['Angel with trumpet and two small stars, gold-plated'], '17:31', { detail: s.year(1989) }),
       older(s),
     ]) },
-  { id: '70', t: 'Changes, every kind of line at 200 % font', draft: true, fontScale: 2, tall: 2540, refs: 'LANG-01, LIST-08.1, M3. Screen 58 at font scale 200 %, drawn taller than a phone: every line wraps and nothing is cut off, "Show older" stays at least 48 dp high.',
+  { id: '70', t: 'Changes, every kind of line at 200 % font', fontScale: 2, tall: 2540, refs: 'LANG-01, LIST-08.1, M3. Screen 58 at font scale 200 %, drawn taller than a phone: every line wraps and nothing is cut off, "Show older" stays at least 48 dp high.',
     f: s => everyKind(s) },
-  { id: '71', t: 'Changes, could not be read', draft: true, refs: 'LIST-08.12, M3. The phone is online, but the first page was refused, failed or had no answer in 10 seconds. Works like the full error of Lists, drawn as the empty states are. Only with nothing on the screen: lines that are there stay, under a notice like 54 ("Some changes could not be loaded", "Try again") when the read after being offline failed, or with a message ("Could not read older changes. Try again.") at "Show older".',
+  { id: '71', t: 'Changes, could not be read', refs: 'LIST-08.12, M3. The phone is online, but the first page was refused, failed or had no answer in 10 seconds. Works like the full error of Lists, drawn as the empty states are. Only with nothing on the screen: lines that are there stay, under a notice like 54 ("Some changes could not be loaded", "Try again") when the read after being offline failed, or with a message ("Could not read older changes. Try again.") at "Show older".',
     f: s => `${topbar(s.changes, { back: true })}${logEmpty(s, 'error', s.logFailed, [], s.tryAgain)}` },
-  { id: '72', t: 'List menu with Sort order', draft: true, refs: 'ITEM-08.2, ITEM-08.3. The way to the sort order, with the current one under it. It comes after what only I see (Pin, Archive) and first among what changes the list for everyone. Not on a read-only list (80). When the log of changes is there (M3), Changes (57) stands between Archive and Sort order.',
+  { id: '72', t: 'List menu with Sort order', refs: 'ITEM-08.2, ITEM-08.3. The way to the sort order, with the current one under it. It comes after what only I see (Pin, Archive) and first among what changes the list for everyone. Not on a read-only list (80). When the log of changes is there (M3), Changes (57) stands between Archive and Sort order.',
     f: s => openList(s, { l: SHOPPING, items: PLAIN, undo: { u: true, r: false }, overlay: `<div class="menu t-bodyLarge" style="top:56px;right:8px">
       <div class="mi">${ic('keep')}<span>${s.pinList}</span></div><div class="mi">${ic('archive')}<span>${s.archiveList}</span></div>
       <div class="mi">${ic('sort')}<span>${s.sortOrder}<span class="disnote t-bodySmall var">${s.byName}</span></span></div>
       <div class="mi">${ic('edit')}<span>${s.rename}</span></div><div class="mi">${ic('lock')}<span>${s.stopSharing}</span></div>
       <div class="mi danger">${ic('delete')}<span>${s.deleteList}</span></div></div>` }) },
-  { id: '73', t: 'Sort order', draft: true, refs: 'ITEM-08.1 to ITEM-08.3. The current one is marked. A tap on the other one chooses it at once and closes the dialog; Cancel or a tap on the marked one changes nothing. A collection says "By release year". The last line is there only on a shared list.',
+  { id: '73', t: 'Sort order', refs: 'ITEM-08.1 to ITEM-08.3. The current one is marked. A tap on the other one chooses it at once and closes the dialog; Cancel or a tap on the marked one changes nothing. A collection says "By release year". The last line is there only on a shared list.',
     f: s => openList(s, { l: SHOPPING, items: PLAIN, undo: { u: true, r: false }, overlay: orderDialog(s) }) },
-  { id: '74', t: 'My order, just chosen on a shared list', draft: true, refs: 'ITEM-08.2. The first time, My order looks just as the list did, so nothing jumps: only the handles are new. The message is shown only on a shared list, and goes by itself. The others see the new order without a message.',
+  { id: '74', t: 'My order, just chosen on a shared list', refs: 'ITEM-08.2. The first time, My order looks just as the list did, so nothing jumps: only the handles are new. The message is shown only on a shared list, and goes by itself. The others see the new order without a message.',
     f: s => handList(s, { items: PLAIN, fabOn: false, overlay: snack(s.myOrderForAll) }) },
-  { id: '75', t: 'My order in a collection', draft: true, refs: 'ITEM-08.1, ITEM-08.4, ITEM-05.4. Arranged by hand: the years are shown but do not sort. Every row has a handle at its end, 48 dp, also with Missing or Have on. A long name wraps before it. With only one row shown there is no handle, as there is nowhere to move it.',
+  { id: '75', t: 'My order in a collection', refs: 'ITEM-08.1, ITEM-08.4, ITEM-05.4. Arranged by hand: the years are shown but do not sort. Every row has a handle at its end, 48 dp, also with Missing or Have on. A long name wraps before it. With only one row shown there is no handle, as there is nowhere to move it.',
     f: s => handList(s, { items: HAND_ITEMS, l: LISTS[0] }) },
-  { id: '76', t: 'The menu of the handle', draft: true, refs: 'ITEM-08.5. A tap on the handle of "Mælk". The menu starts at the handle, which has the primary colour while it is open. The way to move without dragging, for everyone; TalkBack and switch users also get the four moves as actions of the row. The row stays in view after a move, and TalkBack says "Mælk, 3 of 9".',
+  { id: '76', t: 'The menu of the handle', refs: 'ITEM-08.5. A tap on the handle of "Mælk". The menu starts at the handle, which has the primary colour while it is open. The way to move without dragging, for everyone; TalkBack and switch users also get the four moves as actions of the row. The row stays in view after a move, and TalkBack says "Mælk, 3 of 9".',
     f: s => handList(s, { held: 'Mælk', overlay: moveMenu(s, ['moveTop', 'moveUp', 'moveDown', 'moveBottom'], 'top:366px') }) },
-  { id: '77', t: 'The menu of the handle, first row', draft: true, refs: 'ITEM-08.5. "Rugbrød" is first, so it can only go down: a move that is not possible is left out.',
+  { id: '77', t: 'The menu of the handle, first row', refs: 'ITEM-08.5. "Rugbrød" is first, so it can only go down: a move that is not possible is left out.',
     f: s => handList(s, { held: 'Rugbrød', overlay: moveMenu(s, ['moveDown', 'moveBottom'], 'top:198px') }) },
-  { id: '78', t: 'The menu of the handle, last row', draft: true, refs: 'ITEM-08.5. The list is scrolled to its end; "Havregryn" is last, so it can only go up. The room under the last row keeps its handle clear of Add item. The menu opens upwards when there is no room below.',
+  { id: '78', t: 'The menu of the handle, last row', refs: 'ITEM-08.5. The list is scrolled to its end; "Havregryn" is last, so it can only go up. The room under the last row keeps its handle clear of Add item. The menu opens upwards when there is no room below.',
     f: s => handList(s, { items: HAND_PLAIN.slice(3), held: 'Havregryn', overlay: moveMenu(s, ['moveTop', 'moveUp'], 'top:478px') }) },
-  { id: '79', t: 'Dragging an item', draft: true, refs: 'ITEM-08.4. "Kaffe" is held by its handle and follows the finger (the ring, not a part of the design); the others make room where it will land. Add item is hidden while a row is held. Near the top or the bottom edge the list scrolls. Only the handle starts a drag, so scrolling and tapping a row stay as they are. It is saved once, when it is dropped.',
+  { id: '79', t: 'Dragging an item', refs: 'ITEM-08.4. "Kaffe" is held by its handle and follows the finger (the ring, not a part of the design); the others make room where it will land. Add item is hidden while a row is held. Near the top or the bottom edge the list scrolls. Only the handle starts a drag, so scrolling and tapping a row stay as they are. It is saved once, when it is dropped.',
     f: s => { const kaffe = HAND_PLAIN.find(i => i.n === 'Kaffe'); const rest = HAND_PLAIN.filter(i => i !== kaffe);
       return handList(s, { fabOn: false, rows: [...rest.slice(0, 3), kaffe, ...rest.slice(3)].map(it => handRow(s, it, it === kaffe ? { row: 'gap' } : {})),
         more: `${handRow(s, kaffe, { row: 'lifted', grip: 'held', style: 'top:182px' })}<span class="finger" style="top:182px"></span>` }); } },
-  { id: '80', t: 'My order on a read-only list', draft: true, refs: 'ITEM-08.11, LIST-01.8. A list made by a newer app version is shown in My order, without handles, and its menu has no Sort order.',
+  { id: '80', t: 'My order on a read-only list', refs: 'ITEM-08.11, LIST-01.8. A list made by a newer app version is shown in My order, without handles, and its menu has no Sort order.',
     f: s => readOnlyList(s, HAND_ITEMS) },
-  { id: '81', t: 'My order, the first time, needs a connection', draft: true, refs: 'ITEM-08.8. Rare: My order was never chosen on this list, the phone is offline and does not hold every item. Nothing changes and the message says why. Every other choice and every move works offline.',
+  { id: '81', t: 'My order, the first time, needs a connection', refs: 'ITEM-08.8. Rare: My order was never chosen on this list, the phone is offline and does not hold every item. Nothing changes and the message says why. Every other choice and every move works offline.',
     f: s => openList(s, { l: LISTS[1], items: PLAIN.slice(0, 6), fabOn: false, undo: { u: true, r: false }, extraTop: offline(s, 1), overlay: snack(s.orderNeedsConnection) }) },
-  { id: '82', t: 'A move undone', draft: true, refs: 'ITEM-08.15, M3. Undo was tapped after "Kaffe" was moved to the top: it is back where it was, and Redo is on.',
+  { id: '82', t: 'A move undone', refs: 'ITEM-08.15, M3. Undo was tapped after "Kaffe" was moved to the top: it is back where it was, and Redo is on.',
     f: s => handList(s, { fabOn: false, undo: { u: true, r: true }, overlay: snack(s.moveUndone('Kaffe')) }) },
-  { id: '83', t: 'A move redone', draft: true, refs: 'ITEM-08.15, M3. Redo was tapped after 82: "Kaffe" is at the top again.',
+  { id: '83', t: 'A move redone', refs: 'ITEM-08.15, M3. Redo was tapped after 82: "Kaffe" is at the top again.',
     f: s => handList(s, { items: [...HAND_PLAIN].sort((a, b) => (b.n === 'Kaffe') - (a.n === 'Kaffe')), fabOn: false, overlay: snack(s.moveRedone('Kaffe')) }) },
-  { id: '84', t: 'A move not undone', draft: true, refs: 'ITEM-08.15, M3. The place of "Kaffe" has changed since I moved it, and there is no older change, so nothing changes and Undo is off. With an older one, the same tap takes that back and says how many it skipped. The message blames nobody, as a place can also change when an item beside it is moved.',
+  { id: '84', t: 'A move not undone', refs: 'ITEM-08.15, M3. The place of "Kaffe" has changed since I moved it, and there is no older change, so nothing changes and Undo is off. With an older one, the same tap takes that back and says how many it skipped. The message blames nobody, as a place can also change when an item beside it is moved.',
     f: s => handList(s, { fabOn: false, undo: { u: false, r: false }, overlay: snack(s.moveNotUndone('Kaffe')) }) },
-  { id: '85', t: 'My order at 200 % font', draft: true, fontScale: 2, refs: 'LANG-01, ITEM-05.4, ITEM-08.5. Font scale 200 %: names wrap between the box and the handle, nothing is cut off, and the handle keeps its size. Undo and Redo go on a line of their own when the chips fill theirs.',
+  { id: '85', t: 'My order at 200 % font', fontScale: 2, refs: 'LANG-01, ITEM-05.4, ITEM-08.5. Font scale 200 %: names wrap between the box and the handle, nothing is cut off, and the handle keeps its size. Undo and Redo go on a line of their own when the chips fill theirs.',
     f: s => handList(s, { items: HAND_ITEMS, l: { ...LISTS[0], name: 'Mobiles' }, wrap: true }) },
-  { id: '86', t: 'Sort order at 200 % font', draft: true, fontScale: 2, refs: 'LANG-01, ITEM-08.2. Font scale 200 %: the texts wrap. "Rækkefølge" is one word and too wide here, so the title takes the next smaller style. On a smaller phone the middle of the dialog scrolls and Cancel stays in view.',
+  { id: '86', t: 'Sort order at 200 % font', fontScale: 2, refs: 'LANG-01, ITEM-08.2. Font scale 200 %: the texts wrap. "Rækkefølge" is one word and too wide here, so the title takes the next smaller style. On a smaller phone the middle of the dialog scrolls and Cancel stays in view.',
     f: s => openList(s, { l: SHOPPING, items: PLAIN, overlay: orderDialog(s, { small: s === S.da }) }) },
   { id: '87', t: 'Lists, with packing lists and trips', refs: 'PACK-01.5, TRIP-02.6, M4. Both are among the other lists, in the chosen order. New for every row: the icon of its type comes first, so the names line up. A packing list has no progress, only how many items are on it. A trip says how much is packed. Both can be pinned, archived and shared like any list.',
     f: s => typedLists(s) },
@@ -1125,6 +1151,33 @@ const SCREENS = [
     f: s => startForm(s, { list: '', name: '', nights: '', people: '' }) },
   { id: '114', t: 'Start a trip, reading the packing list', refs: 'TRIP-01.1, TRIP-01.6, M4. After Start trip, until the server has answered, 10 seconds at most: the fields and the button are off, and a line says what Tally is doing. Then the trip opens (102, or 101 from the phone\'s copy), or the line of 100 takes its place. Back stops it, and no trip is made.',
     f: s => startForm(s, { busy: true, line: s.readingPacking }) },
+  { id: '115', t: 'Open list, a change waits to be sent', oneLine: true, draft: true, refs: 'SYNC-01.8, issue #1942, M2-412. Online, a change of mine has waited past the limit of M2-411: no bar, a cloud with a small clock in the top bar, before the menu (127). No row moves when it comes or goes; the list name has 48 dp less while it shows. About 18 letters still fit beside it on a 360 dp phone and 22 on a 411 dp one at normal text (measured by the design review); the phone drawn here is narrower, 344 dp, so "Christmas mobiles" is cut. The shape is the sign, not the colour: it has the colour of the other icons. TalkBack name: "Changes are waiting to be sent", said once, politely, when it appears, and nothing when it goes.',
+    f: s => openList(s, { first: waitIcon(s), undo: { u: true, r: false } }) },
+  { id: '116', t: 'The icon, after a tap', oneLine: true, draft: true, refs: 'SYNC-01.8. A tap shows the text under the icon; a tap elsewhere, Back or the icon going away closes it. It does not go by a timer. Nothing moves, and it takes no place of a message with Undo at the bottom.',
+    f: s => openList(s, { first: waitIcon(s), undo: { u: true, r: false }, overlay: `<div class="tooltip t-bodySmall" style="top:58px;right:8px">${s.waiting}</div>` }) },
+  { id: '117', t: 'Lists, a change waits to be sent', oneLine: true, draft: true, refs: 'SYNC-01.8. The same icon, first of the actions, so sort, household and account stay where they are. The same tap and the same text.',
+    f: s => listsScreen(s, { first: waitIcon(s) }) },
+  { id: '118', t: 'Archived lists, a change waits to be sent', oneLine: true, draft: true, refs: 'SYNC-01.8. Archived lists does the same as Lists: the bar stands there today too. It has no other actions, so the icon is alone at the end of the top bar.',
+    f: s => `${topbar(s.archived, { back: true, actions: waitIcon(s) })}<div class="scroll" style="padding-top:var(--sp-s)">${ARCHIVED.map(l => listRow(s, l)).join('')}</div>` },
+  { id: '119', t: 'Offline, choice A: the bar at the bottom', oneLine: true, draft: true, refs: 'SYNC-01.4, SYNC-01.9. Recommended. The same bar with the same words, lying over the bottom of the list. The room under the last row is at all times the room there is today plus the height of the bar, so no row moves, also at the end of a list (125, 126), and a centred message stands still. The Add button and the messages with Undo stand above the bar, so the button moves up when it comes and down when it goes. It is announced once when it appears, as today.',
+    f: s => openList(s, { undo: { u: true, r: false }, bottom: offlineBar(s) }) },
+  { id: '120', t: 'Offline, choice B: room kept at the top (seen online)', oneLine: true, draft: true, refs: 'SYNC-01.9. Not recommended. The bar stays where it is today (06), and its room is always kept, so nothing moves when it shows. The picture is while online: an empty band under the top bar, all the time, wider at large text.',
+    f: s => openList(s, { undo: { u: true, r: false }, extraTop: offlineBar(s, true) }) },
+  { id: '121', t: 'Lists, offline, choice A', oneLine: true, draft: true, refs: 'SYNC-01.4, SYNC-01.9. The same bar over the bottom of Lists; Archived lists and the screen of a list not read yet do the same, and so does the log of changes with its own words (66). The Create list button stands above it.',
+    f: s => listsScreen(s, { bottom: offlineBar(s) }) },
+  { id: '122', t: 'A change waits, 200 % font and a long list name', oneLine: true, fontScale: 2, draft: true, refs: 'LANG-01, SYNC-01.8. The crowded top bar: Back, the name, the icon and the menu. The name is one line and cut off, 48 dp earlier than without the icon: about 8 to 10 letters fit on a 360 dp phone, against 11 to 13 without (measured by the design review). The icons keep their size. Undo and Redo are at the end of the chip row, not in the top bar, and go on a line of their own.',
+    f: s => openList(s, { l: LONG_LIST, first: waitIcon(s), undo: { u: true, r: false } }).replace('class="head"', 'class="head wrap"') },
+  { id: '123', t: 'Offline, choice A, 200 % font and a long list name', oneLine: true, fontScale: 2, draft: true, refs: 'LANG-01, SYNC-01.4, SYNC-01.9. The bar wraps to three lines, drawn at the sizes the app uses today, and covers more of the bottom of the list; no row moves.',
+    f: s => openList(s, { l: LONG_LIST, undo: { u: true, r: false }, bottom: offlineBar(s) }).replace('class="head"', 'class="head wrap"') },
+  { id: '124', t: 'Lists, a change waits, 200 % font', oneLine: true, fontScale: 2, draft: true, refs: 'LANG-01, SYNC-01.8. Four actions on Lists: the title keeps what is left. "Lists" and "Lister" are whole in the app at 344 and 360 dp (measured by the design review). The build sets the title to one line.',
+    f: s => listsScreen(s, { first: waitIcon(s) }) },
+  { id: '125', oneLine: true, t: 'The end of a list, offline, choice A', draft: true, refs: 'SYNC-01.9. Scrolled to the end: the bar lies over the empty room under the last row, and the button stands above it. Compare 126.',
+    f: s => endOfList(s, true) },
+  { id: '126', oneLine: true, t: 'The same end of the list, online', draft: true, refs: 'SYNC-01.9. The bar has gone and the rows stand where they stood in 125; only the button moved down. The price: the height of the bar as more empty room, seen only at the very end.',
+    f: s => endOfList(s, false) },
+  { id: '127', oneLine: true, t: 'The sign: waiting or upload', draft: true, refs: 'SYNC-01.8. 1, a cloud with a small clock, is recommended and drawn in 115 to 124: it says that something waits. 2, a cloud with an arrow up, can be read as a button that uploads.',
+    f: s => `<div class="compare">${[[1, waitIcon(s)], [2, waitIcon(s, ic('cloud_upload'))]].map(([n, sign]) => `<div><div class="t-labelLarge var">${n}</div>${
+      topbar(LISTS[0].name, { back: true, actions: `${sign}${iconBtn('more_vert')}` })}</div>`).join('')}</div>` },
 ];
 
 /* ---------- Token plumbing ---------- */
@@ -1137,7 +1190,7 @@ function themeVars(T, theme, fontScale = 1) {
   for (const [k, n] of Object.entries(T.size)) v.push(`--sz-${k}:${n}px`);
   return v.join(';');
 }
-const phone = (T, theme, lang, sc) => `<div class="phone ${theme}" lang="${lang}" style="${themeVars(T, theme, sc.fontScale)}${sc.tall ? `;height:${sc.tall}px` : ''}">
+const phone = (T, theme, lang, sc) => `<div class="phone ${theme}${sc.oneLine ? ' oneLine' : ''}" lang="${lang}" style="${themeVars(T, theme, sc.fontScale)}${sc.tall ? `;height:${sc.tall}px` : ''}">
   <div class="status"><span>9:41</span><span>${ic('signal_cellular_alt')} ${ic('wifi')} ${ic('battery_full')}</span></div>
   <div class="body">${sc.f(S[lang])}</div><div class="gesture"></div></div>`;
 const shot = (T, sc, theme) => `<section class="shot" id="s${sc.id}-${theme}"><div class="cap"><span class="num">${sc.id}</span><span class="ttl">${sc.t}</span>
@@ -1197,7 +1250,7 @@ function render(T) {
   let theme = 'light';
   try { theme = storedTheme(localStorage.getItem('tally-wf-theme')); } catch (e) { /* storage may be blocked */ }
   const draw = () => {
-    app.innerHTML = `<div class="gallery"><h1>Tally v1 wireframes</h1><p class="intro">Status: owner-approved 2026-11-18 (issue #15 comment 6991804241); T2 text size decided (owner, 2026-11-18, issue #15 comment 6991847257) and screen 32a closed (comment 6992107414); recorded in docs/milestones/M1.md section 6. T1 decided: Petrol palette (owner, 2026-11-17, issue #15 comment 6956773225).</p><p class="intro">Owner-approved (task M0.5-03, M0.5-O1; 46 to 52, for M3: 2026-12-24, M3-O4, comment 8029096135 on #1430; 54 to 56, issue #1284: comment 8046638565 on #1430; 87 to 114, for M4: 2026-12-25, M4-O2, comment 8073670572 on #1704). 57 to 71 (the log of changes, for M3: M3-O9), and 72 to 86 (My order, M2-270.1: M2-O5) are drafts that wait for the owner. Each screen is shown in English and Danish.
+    app.innerHTML = `<div class="gallery"><h1>Tally v1 wireframes</h1><p class="intro">Status: owner-approved 2026-11-18 (issue #15 comment 6991804241); T2 text size decided (owner, 2026-11-18, issue #15 comment 6991847257) and screen 32a closed (comment 6992107414); recorded in docs/milestones/M1.md section 6. T1 decided: Petrol palette (owner, 2026-11-17, issue #15 comment 6956773225).</p><p class="intro">Owner-approved (task M0.5-03, M0.5-O1; 46 to 52, for M3: 2026-12-24, M3-O4, comment 8029096135 on #1430; 54 to 56, issue #1284: comment 8046638565 on #1430; 57 to 71, the log of changes, for M3: 2026-12-25, M3-O9, comment 8060436741 on #1542; 87 to 114, for M4: 2026-12-25, M4-O2, comment 8073670572 on #1704). 72 to 86 (My order, M2-270.1) are owner-approved (M2-O5, comment 8062555976 on #1542). 115 to 127 (changes waiting to be sent and the Offline bar, M2-412: M2-O11) are drafts that wait for the owner. Each screen is shown in English and Danish.
       Numbers match the review sheet in the pull request. Story ids refer to docs/product/stories.md, OQ ids to its open and decided questions.</p>
       <div class="toolbar"><button data-t="light" aria-pressed="${theme === 'light'}">Light</button><button data-t="dark" aria-pressed="${theme === 'dark'}">Dark</button>
       <button data-t="tokens" aria-pressed="${theme === 'tokens'}">Tokens</button></div>

@@ -1,7 +1,8 @@
 """M6-03 (owner decision 7436548042 on #582): freezes .github/workflows/play-internal.yml, which builds the AAB signed with the Play
 upload key on merges to main, once CI on that commit is green, and uploads it to the internal track. Fails closed: anything not listed here is a problem.
 
-  * triggers: workflow_dispatch with the input `commit` only (no push, pull_request, schedule or tags); workflow permissions `{}`; concurrency
+  * triggers: workflow_dispatch with the inputs `commit` and `critical` (M2-410: false unless a person says so) and the hourly schedule only (no
+    push, pull_request or tags); workflow permissions `{}`; concurrency
     group play-internal without cancelling a running upload; every job that builds or uploads runs in the environment play-internal
     (main only, MO-O10);
   * M2-137 (owner decision 7929668571 item 2): the green job runs scripts/play_ci_green.py, which wants every run of play_ci_green.AWAITED on
@@ -9,7 +10,9 @@ upload key on merges to main, once CI on that commit is green, and uploads it to
     what is built is the tested commit. M2-193: it also ends green for a commit that is not to be built, so build's `if:` wants its output
     `tested` to be 'true'. It has actions: read, no environment and no secret, and claims the commit (one artifact) before the build;
   * M2-208 (7996694984): each workflow of AWAITED ends with the job WAKE_JOB, which needs every other job and, on main only, starts this
-    workflow for its commit; a workflow that tests pull requests and main is in AWAITED or NOT_AWAITED;
+    workflow for its commit, never as critical; a workflow that tests pull requests and main is in AWAITED or NOT_AWAITED;
+  * M2-410 (owner decision 8226218173): only the green job's output `upload` leads to a claim and an upload, and the names UPLOAD_JOB and
+    UPLOAD_STEP, by which play_ci_green.py finds the last upload, are on the upload job and its last step and nowhere else;
   * id-token: write is held by the upload job alone (and check_rules_deploy.py allows it there only while that job is JOBS["upload"]);
   * secrets: exactly CONTEXT_NAMES are named, by name (never the whole context or `secrets: inherit`), and only in steps of the build job:
     the gate step as presence (`secrets.N != ''`), every other one with the step-level `if:` BUILD_ON (M1-153: a shell test inside
@@ -40,8 +43,12 @@ import yaml_load  # noqa: E402  # justified: must follow the sys.path insert abo
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/play-internal.yml"
-ABOUT = "a commit of main that passed its checks: builds and uploads it. Empty: builds main's head and uploads nothing"
-ON = {"workflow_dispatch": {"inputs": {"commit": {"description": ABOUT, "type": "string"}}}}
+ABOUT = (
+    "a commit of main that passed its checks: uploads it, or a newer such one, 10 hours after the last upload. Empty: builds main's head and uploads nothing"
+)
+ABOUT_CRITICAL = "a critical fix: uploads exactly this commit now, without waiting for the 10 hours. No other check is skipped"
+INPUTS = {"commit": {"description": ABOUT, "type": "string"}, "critical": {"description": ABOUT_CRITICAL, "type": "boolean", "default": False}}
+ON = {"workflow_dispatch": {"inputs": INPUTS}, "schedule": [{"cron": "41 * * * *"}]}
 CONCURRENCY = {"group": "play-internal", "cancel-in-progress": False}
 ENVIRONMENT = "play-internal"
 # The secrets-context names. No identifier here says secret, key or token: CodeQL's clear-text-logging query takes such names
@@ -50,7 +57,7 @@ CONTEXT_NAMES = ("PLAY_UPLOAD_KEYSTORE_B64", "PLAY_UPLOAD_KEYSTORE_PASSWORD", "G
 BUILD_ON = "steps.gate.outputs.build == 'true'"
 GATE_RUN = "python3 -I scripts/play_gate.py"
 GATE_ENV = {f"HAS_{n}": f"${{{{ {'secrets' if g.kind == 'secret' else 'vars'}.{n} != '' }}}}" for g in play_gate.GROUPS for n in g.names}
-GATE_ENV["PLAY_EVENT"] = "${{ inputs.commit != '' && 'push' || 'workflow_dispatch' }}"  # only a commit that was given is uploaded
+GATE_ENV["PLAY_EVENT"] = "${{ needs.green.outputs.upload == 'true' && 'push' || 'workflow_dispatch' }}"  # a manual run without a commit uploads nothing
 RUN_NUMBER = {"VERSION_CODE": "${{ github.run_number }}"}
 BUNDLE = ":app:bundleRelease"
 BUILD_RUN = f'./gradlew -q --console=plain --no-build-cache -Ptally.versionCode="$VERSION_CODE" {BUNDLE}'
@@ -108,10 +115,10 @@ UPLOAD_STEPS = [
 ]
 GREEN_JOB = "green"
 GREEN_RUN = "python3 -I scripts/play_ci_green.py"
-GREEN_ENV = {"GH_TOKEN": "${{ github.token }}", "PLAY_COMMIT": "${{ inputs.commit }}"}
+GREEN_ENV = {"GH_TOKEN": "${{ github.token }}", "PLAY_COMMIT": "${{ inputs.commit }}", "PLAY_CRITICAL": "${{ inputs.critical }}"}
 CLAIM = play_ci_green.CLAIM + "${{ steps.wait.outputs.sha }}"
 CLAIM_STEP = {
-    "if": "steps.wait.outputs.tested == 'true' && inputs.commit != ''",
+    "if": "steps.wait.outputs.upload == 'true'",
     "uses": "actions/upload-artifact@",
     "with": {"name": CLAIM, "path": GREEN_RUN.split()[-1], "retention-days": 90},
 }
@@ -123,7 +130,7 @@ JOBS = {
         "if": MAIN_ONLY,
         "timeout-minutes": 10,
         "permissions": {"actions": "read", "contents": "read"},
-        "outputs": {"tested": "${{ steps.wait.outputs.tested }}", "sha": "${{ steps.wait.outputs.sha }}"},
+        "outputs": {n: f"${{{{ steps.wait.outputs.{n} }}}}" for n in ("tested", "sha", "upload")},
         "steps": [CHECKOUT, PYTHON, {"id": "wait", "env": GREEN_ENV, "run": GREEN_RUN}, CLAIM_STEP],
     },
     "build": {
@@ -138,7 +145,7 @@ JOBS = {
     "upload": {
         **JOB,
         "needs": [GREEN_JOB, "build"],
-        "if": "inputs.commit != '' && needs.build.outputs.upload == 'true'",
+        "if": f"needs.{GREEN_JOB}.outputs.upload == 'true' && needs.build.outputs.upload == 'true'",
         "timeout-minutes": 30,
         "permissions": {"contents": "read", "id-token": "write"},
         "steps": UPLOAD_STEPS,
@@ -242,6 +249,10 @@ def workflow_problems(w: Any) -> list[str]:
             "play-internal.yml: a workflow, job or step name holds an expression: names are left out of the freeze and shown"
             " unmasked in the run UI (a value derived from a secret is not masked)"
         )
+    if [n for n, j in jobs.items() if isinstance(j, dict) and j.get("name") == play_ci_green.UPLOAD_JOB] != ["upload"]:
+        out.append(f"play-internal.yml: the upload job alone must have the name UPLOAD_JOB of play_ci_green.py, {play_ci_green.UPLOAD_JOB!r}")
+    if [s.get("run") for s in steps if s.get("name") == play_ci_green.UPLOAD_STEP] != [UPLOAD_STEPS[-1]["run"]]:
+        out.append(f"play-internal.yml: the step that uploads alone must have the name UPLOAD_STEP of play_ci_green.py, {play_ci_green.UPLOAD_STEP!r}")
     bundles = [s for s in steps if BUNDLE in str(s.get("run"))]
     if len(bundles) != 1 or bundles[0].get("run") != BUILD_RUN or {k: v for k, v in (bundles[0].get("env") or {}).items() if k == "VERSION_CODE"} != RUN_NUMBER:
         out.append(f"play-internal.yml: the one {BUNDLE} step must take the version code from the run number ({RUN_NUMBER}, `{BUILD_RUN}`)")

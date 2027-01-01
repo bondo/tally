@@ -61,6 +61,11 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.connectivity.BottomBar
+import dk.bjarkebjarke.tally.connectivity.BringingClearOfBar
+import dk.bjarkebjarke.tally.connectivity.WithOfflineBarRoom
+import dk.bjarkebjarke.tally.connectivity.underBar
+import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.list.ListRow
 import dk.bjarkebjarke.tally.domain.list.ListSort
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
@@ -81,7 +86,8 @@ const val HOME_TAG = "home"
  * [onOpenList] with its id. The sort icon (LIST-01.6) offers Last opened and Name through [actions]. The top bar is
  * the M1 home's (Q1 A): the household icon (M1-19.3) opens the household screen through [onHousehold]; the avatar
  * (M1-123) shows [avatarInitial] and opens Account through [onAccount]; without an Account to open there is no avatar
- * button. While [state] has a banner, the bar shows above the lists (SYNC-01); a partial read
+ * button. While [state] has a banner, the bar lies over the bottom of the screen, which has its room under the lists
+ * at all times, so that nothing moves when it comes or goes (SYNC-01, M2-412.2.1); a partial read
  * notice is the first of the rows (LIST-01.9). A [notice] is a snackbar (SYNC-02). With archived lists the last row is
  * "Archived" ([onOpenArchive], LIST-06.2), also when it is the only one.
  */
@@ -101,6 +107,7 @@ fun HomeScreen(
     val accountDescription = stringResource(R.string.account_open)
     val snackbar = remember { SnackbarHostState() }
     NoticeSnackbar(snackbar, notice?.notice, {}, { notice?.onOver() }, key = notice)
+    val banner = (state as? ListsUiState.Loaded)?.banner ?: BannerState.None
     Scaffold(
         modifier.testTag(HOME_TAG),
         snackbarHost = { NoticeSnackbarHost(snackbar) },
@@ -130,6 +137,7 @@ fun HomeScreen(
                 },
             )
         },
+        bottomBar = { BottomBar(banner) },
         floatingActionButton = {
             ExtendedFloatingActionButton(actions.onCreate) {
                 Icon(painterResource(R.drawable.ic_add), null)
@@ -138,24 +146,37 @@ fun HomeScreen(
             }
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            (state as? ListsUiState.Loaded)?.let { ListsHeader(it, actions.onShowType) }
-            Box(Modifier.weight(1f)) {
-                when (state) {
-                    ListsUiState.Loading -> {}
-
-                    is ListsUiState.Loaded -> {
-                        when {
-                            state.rows.isNotEmpty() -> Rows(state, actions, onOpenList, onOpenArchive)
-                            state.failed && state.archived.isEmpty() -> UnreadLists(actions.onRetry)
-                            state.failed || state.allHidden -> HiddenLists(state, actions, onOpenArchive)
-                            state.archived.isNotEmpty() -> Rows(state, actions, onOpenList, onOpenArchive)
-                            else -> NoLists(state.notOnPhone)
+        // The bar lies over the lists, which keep the height they have without one
+        WithOfflineBarRoom(Modifier.fillMaxSize().underBar(padding)) { room ->
+            BringingClearOfBar(room.takeIf { banner != BannerState.None }) {
+                Column(Modifier.fillMaxSize()) {
+                    (state as? ListsUiState.Loaded)?.let { ListsHeader(it, actions.onShowType) }
+                    Box(Modifier.weight(1f)) {
+                        if (state is ListsUiState.Loaded) {
+                            Lists(state, actions, onOpenList, onOpenArchive, room)
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** Under the header: the rows, or why there are none; [room] is the Offline bar's. */
+@Composable
+private fun Lists(
+    state: ListsUiState.Loaded,
+    actions: ListsActions,
+    onOpenList: (String) -> Unit,
+    onOpenArchive: () -> Unit,
+    room: Dp,
+) {
+    when {
+        state.rows.isNotEmpty() -> Rows(state, actions, onOpenList, onOpenArchive, room)
+        state.failed && state.archived.isEmpty() -> UnreadLists(actions.onRetry, under = room)
+        state.failed || state.allHidden -> HiddenLists(state, actions, onOpenArchive, room)
+        state.archived.isNotEmpty() -> Rows(state, actions, onOpenList, onOpenArchive, room)
+        else -> NoLists(state.notOnPhone, room)
     }
 }
 
@@ -290,8 +311,11 @@ private const val SMALL_ICON_PERCENT = 75
 private const val PERCENT = 100
 
 @Composable
-internal fun EmptyLists(modifier: Modifier = Modifier) {
-    CentredMessage(modifier) {
+internal fun EmptyLists(
+    modifier: Modifier = Modifier,
+    under: Dp? = null,
+) {
+    CentredMessage(modifier, under = under) {
         Surface(
             Modifier.padding(bottom = Spacing.s).size(EmptyStateBubble),
             shape = CircleShape,
@@ -322,8 +346,9 @@ internal fun UnreadLists(
     onRetry: () -> Unit,
     height: Int? = null,
     followed: Boolean = false,
+    under: Dp? = null,
 ) {
-    CentredMessage(height = height, followed = followed) {
+    CentredMessage(height = height, followed = followed, under = under) {
         Text(
             stringResource(R.string.export_failed),
             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -337,13 +362,15 @@ internal fun UnreadLists(
 /**
  * The centred column of the screen's states without rows: it scrolls, clear of the Create list button. Inside a scroll,
  * [height] is the room it is centred in, in px. When an item [followed] it, the caller's [height] leaves the button's
- * room, so the message keeps none of its own.
+ * room, so the message keeps none of its own. [under] is the room of the Offline bar over the bottom of the screen
+ * (M2-412.2): the message is placed as if there were no bar, and can be scrolled clear of it.
  */
 @Composable
 internal fun CentredMessage(
     modifier: Modifier = Modifier,
     height: Int? = null,
     followed: Boolean = false,
+    under: Dp? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val frame =
@@ -362,6 +389,7 @@ internal fun CentredMessage(
                 Sizes.fab,
                 Sizes.fab * 2 - Spacing.xl,
                 followed,
+                under,
             ).padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.m),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -371,13 +399,14 @@ internal fun CentredMessage(
 
 /**
  * Inside a vertical scroll, for the empty state (M2-130): centres the content in the viewport, higher up if needed to
- * leave [clearance] below it for the Create list button. It scrolls until [room] is free below it, so that content too
- * tall for that can be scrolled out from under the button.
+ * leave [clearance] below it for the Create list button. It scrolls until [room] is free below it, and [bar] more where
+ * the Offline bar lies over the bottom, so that content too tall for that can be scrolled out from under both.
  */
 private fun Modifier.centredAboveButton(
     clearance: Dp,
     room: Dp,
     followed: Boolean,
+    bar: Dp?,
 ): Modifier =
     layout { measurable, constraints ->
         val viewport = constraints.minHeight
@@ -385,7 +414,7 @@ private fun Modifier.centredAboveButton(
         val centred = ((viewport - content.height) / 2f).roundToInt()
         // [followed]: the button's room is the caller's to leave
         val clear = if (followed) 0 else clearance.roundToPx()
-        val spare = if (followed) 0 else room.roundToPx()
+        val spare = (if (followed) 0 else room.roundToPx()) + (bar?.roundToPx() ?: 0)
         val top = minOf(centred, viewport - content.height - clear).coerceAtLeast(0)
         layout(content.width, maxOf(viewport, top + content.height + spare)) {
             content.place(0, top)

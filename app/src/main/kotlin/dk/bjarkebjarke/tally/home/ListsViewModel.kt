@@ -64,13 +64,13 @@ sealed interface ListsUiState {
         val failed: Boolean = false,
         /** The type shown (LIST-07). */
         val type: ListTypeFilter = ListTypeFilter.ALL,
-        /** There are lists not archived, and none is of [type]. */
+        /** No list outside the archive is of [type]; with none outside it, no archived one is either (LIST-07.4). */
         val allHidden: Boolean = false,
         /** The rows are of an earlier read: the lists are not listened to (M3-24.6). */
         val stale: Boolean = false,
         /** Some lists could not be loaded (LIST-01.9): the notice above the rows, if it is to show. */
         val partialNotice: PartialNotice? = null,
-        /** The archived lists, in the chosen order and whatever their type (LIST-06.2). */
+        /** The archived lists of [type], in the chosen order (LIST-06.2). */
         val archived: List<ListRow> = emptyList(),
         /** The server has not answered and the phone holds no list: not "no lists" (LIST-01.16). */
         val notOnPhone: Boolean = false,
@@ -457,13 +457,20 @@ private fun listsState(
                         picked.sort,
                         failed = unread,
                         type = picked.type,
-                        allHidden = hidesEveryList(current, picked.type),
+                        allHidden = allHidden(current, away, picked.type),
                         stale = read.stale,
                         partialNotice = notice.takeUnless { unread },
-                        archived = rows(away),
+                        archived = rows(away.shownBy(picked.type)),
                         notOnPhone = last.notOnPhone(read),
                     )
                 }
             }
         }
     }
+
+/** With no list left outside the archive it is the archived ones that are of the other type, never "no lists". */
+private fun allHidden(
+    current: List<TallyList>,
+    away: List<TallyList>,
+    type: ListTypeFilter,
+): Boolean = hidesEveryList(current.takeIf { lists -> lists.any { !it.deleting } } ?: away, type)

@@ -52,15 +52,20 @@ private class KeptScreen {
         list: Boolean = true,
         synced: Boolean = false,
         name: String = "Food",
-    ) = seen(if (list) keptOpen(items.toList(), name) else OpenList.Loading, items.toList(), synced)
+        unconfirmed: Set<String> = emptySet(),
+    ): OpenList {
+        val now = if (list) keptOpen(items.toList(), name).copy(unconfirmed = unconfirmed) else OpenList.Loading
+        return seen(now, items.toList(), synced, unconfirmed)
+    }
 
     fun seen(
         now: OpenList,
         items: List<ListItem> = emptyList(),
         synced: Boolean = false,
+        unconfirmed: Set<String> = emptySet(),
     ): OpenList {
         state = now
-        lists.seen("l", ListCopy(now, items, synced), create, waiting::contains)
+        lists.seen("l", ListCopy(now, items, synced, unconfirmed), create, waiting::contains)
         return lists.shown("l", create, now)
     }
 
@@ -75,6 +80,7 @@ private class KeptScreen {
 /** What an open list shows of a refused new list and its items, till they are sent again. */
 class KeptListsTest :
     FunSpec({
+        // trace: M2-128.4.2.2.3 LIST-03.1
         test("a refused list and its items stay as they were shown, counted for the cap, whatever leaves the copy") {
             val screen = KeptScreen()
             screen.copy(MILK, EGGS)
@@ -278,6 +284,36 @@ class KeptListsTest :
             screen.copy(synced = false) shouldBe keptOpen(listOf(TICKED))
         }
 
+        // trace: M2-128.4.2.2.5
+        test("an add and a Save made while the list is refused show at once, and count for the cap") {
+            val screen = KeptScreen()
+            screen.refused(MILK)
+            screen.lists.changed("l", 1, Create("eggs", false), EGGS)
+            screen.lists.changed("l", 2, Edit("milk", setOf(Name)), OAT)
+            screen.lists.changed("l", 3, SetHave("milk", true), TICKED)
+            val kept = keptOpen(listOf(OAT.copy(have = true), EGGS))
+            screen.lists.kept.value shouldBe mapOf("l" to kept)
+            screen.copy() shouldBe kept // sent again, and still empty
+            val empty = keptOpen(emptyList(), "Films").list
+            screen.lists.plannedOn("l", null) shouldBe kept.list
+            screen.lists.plannedOn("l", empty) shouldBe empty.copy(itemCount = 2)
+            screen.lists.plannedOn("other", empty) shouldBe empty
+        }
+
+        // trace: M2-128.4.2.2.6
+        test("a flip the copy has already takes back an open one, and shows once it is only numbered") {
+            val screen = KeptScreen()
+            screen.refused(MILK)
+            screen.lists.changed("l", 2, SetHave("milk", true), TICKED)
+            screen.create = null
+            screen.copy(MILK) shouldBe keptOpen(listOf(TICKED)) // the add landed, the tick is held
+            screen.lists.changed("l", 3, SetHave("milk", false), MILK)
+            screen.lists.settled("l", 3, landed = false)
+            screen.shown shouldBe listOf(MILK)
+            screen.lists.settled("l", 2, landed = false) // dropped, as 3 says it
+            screen.shown shouldBe listOf(MILK)
+        }
+
         test("an item whose last add is lost leaves, also when the copy still has it for a moment") {
             val screen = KeptScreen()
             screen.refused(MILK, EGGS)
@@ -287,5 +323,31 @@ class KeptListsTest :
             screen.shown shouldBe listOf(EGGS)
             screen.copy(MILK, list = false)
             screen.copy(list = false) shouldBe keptOpen(listOf(EGGS))
+        }
+
+        // trace: M2-128.4.2.2.9
+        // trace: M2-270.5
+        test("an item whose add the server has not confirmed says so, till the copy has it with the server's time") {
+            val screen = KeptScreen()
+            val unconfirmed = {
+                screen.lists.kept.value["l"]
+                    ?.unconfirmed
+            }
+            screen.copy(MILK, EGGS, unconfirmed = setOf("milk", "eggs"))
+            screen.create = Held
+            screen.copy(EGGS, list = false, unconfirmed = setOf("eggs"))
+            unconfirmed() shouldBe setOf("milk", "eggs")
+            screen.lists.changed("l", 1, Create("ale", false), keptItem("ale"), unconfirmed = true)
+            screen.lists.changed("l", 2, SetHave("milk", true), TICKED)
+            unconfirmed() shouldBe setOf("milk", "eggs", "ale")
+            screen.lists.changed("l", 3, Delete("eggs"), EGGS)
+            screen.lists.changed("l", 4, Delete("milk"), TICKED)
+            screen.lists.changed("l", 5, Create("milk", true), TICKED) // with the time the server gave it before
+            unconfirmed() shouldBe setOf("ale")
+            screen.create = null
+            screen.copy(keptItem("ale"), unconfirmed = setOf("ale"))
+            unconfirmed() shouldBe setOf("ale")
+            screen.copy(keptItem("ale"))
+            unconfirmed() shouldBe emptySet()
         }
     })

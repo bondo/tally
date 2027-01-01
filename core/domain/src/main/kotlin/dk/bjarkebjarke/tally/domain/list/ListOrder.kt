@@ -126,8 +126,15 @@ private val byYearThenName =
 fun sortItems(
     kind: ListKind,
     items: List<ListItem>,
+): List<ListItem> = sortItems(kind, items, ::nameSortKey)
+
+/** [sortItems] with each name's key from [key], which gives what [nameSortKey] does. */
+internal fun sortItems(
+    kind: ListKind,
+    items: List<ListItem>,
+    key: (String) -> List<Int>,
 ): List<ListItem> {
-    val keyed = items.map { Keyed(it, nameSortKey(it.name)) }
+    val keyed = items.map { Keyed(it, key(it.name)) }
     val order = if (kind == ListKind.PLAIN) byNameThenAdded else byYearThenName
     return keyed.sortedWith(order).map { it.item }
 }

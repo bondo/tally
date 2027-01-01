@@ -64,12 +64,12 @@ internal fun NoticeSnackbar(
                 stringResource(R.string.item_sheet_full)
             }
 
-            is OpenListNotice.ChangesDropped -> {
-                pluralStringResource(R.plurals.open_list_changes_dropped, notice.count, notice.count)
+            is OpenListNotice.Counted -> {
+                countedText(notice)
             }
 
-            OpenListNotice.ChangesLost -> {
-                stringResource(R.string.open_list_changes_lost)
+            is OpenListNotice.Unsaved -> {
+                unsavedText(notice)
             }
 
             OpenListNotice.ListGone -> {
@@ -80,7 +80,7 @@ internal fun NoticeSnackbar(
                 null
             }
         }
-    val message = template?.let { NoticeMessage(it, names) }
+    val message = template?.let { NoticeMessage(it, names, aboutRemoval = notice.isAboutRemoval()) }
     val undo = stringResource(R.string.open_list_undo)
     val undone by rememberUpdatedState(onUndo)
     val dismissed by rememberUpdatedState(onDismiss)
@@ -98,6 +98,27 @@ internal fun NoticeSnackbar(
             )
         if (result == SnackbarResult.ActionPerformed) undone() else dismissed()
     }
+}
+
+private fun OpenListNotice?.isAboutRemoval() = this is OpenListNotice.Removed || this is OpenListNotice.ItemRemovedFrom
+
+@Composable
+@ReadOnlyComposable
+private fun unsavedText(notice: OpenListNotice.Unsaved): String =
+    when (notice) {
+        OpenListNotice.ChangesLost -> stringResource(R.string.open_list_changes_lost)
+        OpenListNotice.OutOfStorage -> stringResource(R.string.open_list_out_of_storage)
+    }
+
+@Composable
+@ReadOnlyComposable
+private fun countedText(notice: OpenListNotice.Counted): String {
+    val plural =
+        when (notice) {
+            is OpenListNotice.ItemsNotAdded -> R.plurals.open_list_items_not_added
+            is OpenListNotice.ChangesDropped -> R.plurals.open_list_changes_dropped
+        }
+    return pluralStringResource(plural, notice.count, notice.count)
 }
 
 @Composable
@@ -123,8 +144,16 @@ private fun namedText(
             stringResource(R.string.home_list_full, name(notice.list))
         }
 
+        is OpenListNotice.ItemsNotAddedTo -> {
+            pluralStringResource(R.plurals.home_items_not_added, notice.count, notice.count, name(notice.list))
+        }
+
         is OpenListNotice.NotStepped -> {
             notSteppedText(name(notice.step.name), notice.step.redo)
+        }
+
+        OpenListNotice.NeedsConnection -> {
+            stringResource(R.string.needs_connection)
         }
     }
 
@@ -137,6 +166,7 @@ private fun hereText(
     when (notice) {
         is OpenListNotice.OfPin -> pinText(notice)
         is OpenListNotice.OfArchive -> archiveText(notice)
+        is OpenListNotice.OfOrder -> orderText(notice)
         is OpenListNotice.Stepped -> stepText(notice, name)
     }
 
@@ -160,6 +190,14 @@ private fun archiveText(notice: OpenListNotice.OfArchive): String =
         OpenListNotice.ArchiveFull -> {
             pluralStringResource(R.plurals.open_list_archive_full, MAX_ARCHIVED, MAX_ARCHIVED)
         }
+    }
+
+@Composable
+@ReadOnlyComposable
+private fun orderText(notice: OpenListNotice.OfOrder): String =
+    when (notice) {
+        OpenListNotice.MyOrderForAll -> stringResource(R.string.sort_order_for_all)
+        OpenListNotice.OrderNeedsConnection -> stringResource(R.string.sort_order_needs_connection)
     }
 
 /** The open list's two snackbar hosts: [shared], for the share messages, and [notices], for [NoticeSnackbar]. */

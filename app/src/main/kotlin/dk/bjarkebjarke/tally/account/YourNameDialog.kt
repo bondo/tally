@@ -108,6 +108,7 @@ private fun NameError.text(): Int =
 private fun NameEditMessage.text(): Int =
     when (this) {
         NameEditMessage.NeedsConnection -> R.string.needs_connection
+        NameEditMessage.OutOfStorage -> R.string.open_list_out_of_storage
         NameEditMessage.Failed -> R.string.edit_name_failed
     }
 

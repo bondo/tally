@@ -15,6 +15,7 @@ import dagger.hilt.components.SingletonComponent
 import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.data.list.FirestoreArchivedLists
+import dk.bjarkebjarke.tally.data.list.FirestoreItemOrders
 import dk.bjarkebjarke.tally.data.list.FirestoreItems
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.data.list.FirestorePinnedLists
@@ -24,6 +25,8 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
 import dk.bjarkebjarke.tally.domain.list.ArchivedLists
+import dk.bjarkebjarke.tally.domain.list.DeletedEntriesStore
+import dk.bjarkebjarke.tally.domain.list.ItemOrders
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedPrune
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
@@ -38,6 +41,7 @@ import dk.bjarkebjarke.tally.household.RefusalCheckedLists
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import java.io.File
+import java.time.Clock
 import javax.inject.Singleton
 
 /**
@@ -60,6 +64,10 @@ object ListModule {
     @Provides
     @Singleton
     fun items(session: FirestoreSession): Items = FirestoreItems(session)
+
+    @Provides
+    @Singleton
+    fun itemOrders(session: FirestoreSession): ItemOrders = FirestoreItemOrders(session)
 
     @Provides
     @Singleton
@@ -111,6 +119,10 @@ object ListModule {
 @Module
 @InstallIn(SingletonComponent::class)
 object ListStartModule {
+    /** The phone's clock (M3-12.1.2.2). */
+    @Provides
+    fun clock(): Clock = Clock.systemUTC()
+
     @Provides
     fun serverListIds(session: FirestoreSession): ServerListIds = FirestoreServerListIds(session)
 
@@ -134,6 +146,23 @@ object ListStartModule {
         session: FirestoreSession,
         network: ConnectivityUpdates,
     ) = LostAfterRestart(record, FirestoreServerCopy(session), network)
+}
+
+/** A module of its own: the instrumented tests replace it, as two DataStores on one file fail (M3-12.1.2). */
+@Module
+@InstallIn(SingletonComponent::class)
+object DeletedEntriesModule {
+    @Provides
+    @Singleton
+    fun deletedEntriesStore(
+        @ApplicationContext context: Context,
+        dispatchers: AppDispatchers,
+    ): DeletedEntriesStore =
+        DataStoreDeletedEntries(
+            lastOpenedDataStore(CoroutineScope(dispatchers.io + SupervisorJob())) {
+                context.preferencesDataStoreFile("deleted_entries")
+            },
+        )
 }
 
 /**

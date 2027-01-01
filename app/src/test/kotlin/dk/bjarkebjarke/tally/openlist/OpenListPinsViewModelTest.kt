@@ -31,6 +31,7 @@ import java.time.Instant
 
 // trace: M2-197.5 LIST-05.1 LIST-05.2
 // trace: M2-197.3 LIST-05.1 LIST-05.2 LIST-05.7 LIST-01.8
+// trace: M2-372.1 SYNC-01.7
 
 private fun list(
     id: String,
@@ -134,6 +135,23 @@ class OpenListPinsViewModelTest {
                 )
             model.setPinned(true)
             model.notice.value shouldBe null
+            model.pinned() shouldBe false
+        }
+
+    @Test
+    fun aPinTheFullPhoneRefusedIsToldOfAsThat() =
+        runTest {
+            val model =
+                open(
+                    object : PinnedLists by pins {
+                        override suspend fun pin(listId: String): Pinning {
+                            items.denials.tryEmit(ItemDenial.noRoom(listId, null)) shouldBe true
+                            return Pinning.Failed
+                        }
+                    },
+                )
+            model.setPinned(true)
+            model.notice.value shouldBe OpenListNotice.OutOfStorage
             model.pinned() shouldBe false
         }
 

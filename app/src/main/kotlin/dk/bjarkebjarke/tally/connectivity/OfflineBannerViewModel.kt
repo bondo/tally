@@ -12,7 +12,8 @@ import javax.inject.Inject
 
 /**
  * Which bar the open-list screen shows (SYNC-01, OQ-14): none until the phone is known to be offline or to have a
- * change unsent, then it stays until they are sent. The Lists screen reads the same [BannerUpdates].
+ * change that has waited long (M2-411), then it stays while such a change is left. The Lists screen reads the same
+ * [BannerUpdates].
  */
 @HiltViewModel
 class OfflineBannerViewModel

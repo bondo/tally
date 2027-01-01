@@ -42,17 +42,24 @@ import androidx.compose.material3.R as MaterialR
 
 private const val MAX_LINES = 3
 
-/** The shortest a name gets: one character, the ellipsis and one character. */
-private const val SHORTEST = 2
+/** The fewest characters a cut name keeps, a trimmed space among them, so that it tells which one it is (M3-25.6). */
+private const val SHORTEST = 6
+
+/** As few as a name gets where the lines are fixed: one character, the ellipsis and one character. */
+private const val BARE = 2
 
 private val Mark = Regex("\u0000(\\d+)\u0000")
 
 internal fun nameMark(index: Int) = "\u0000$index\u0000"
 
-/** A message of [template], where [nameMark] stands for each of [names]: the parts that may be shortened. */
+/**
+ * A message of [template], where [nameMark] stands for each of [names]: the parts that may be shortened. One
+ * [aboutRemoval] takes three lines at most (ITEM-03.2).
+ */
 internal data class NoticeMessage(
     val template: String,
     val names: List<String>,
+    val aboutRemoval: Boolean = false,
 ) {
     fun text(shown: List<String> = names): String = Mark.replace(template) { shown[it.groupValues[1].toInt()] }
 }
@@ -75,27 +82,30 @@ private fun String.graphemes(): List<String> {
 }
 
 /**
- * [names], each cut in the middle to the same number of characters, the most for which [fits]. They stay whole when
- * they fit as they are, and when not even the shortest do: the app's own words are never cut.
+ * [names], each cut in the middle to the same number of characters, the most for which [fits] and never below
+ * [shortest]. They stay whole when they fit as they are, and are cut to [shortest] when not even that fits.
  */
 internal fun shortenedNames(
     names: List<String>,
+    shortest: Int = SHORTEST,
     fits: (List<String>) -> Boolean,
 ): List<String> {
     val parts = names.map { it.graphemes() }
 
     fun cut(keep: Int) =
         parts.mapIndexed { i, part ->
-            if (part.size <= keep) {
+            // The ellipsis takes the room of a character, so a name one longer than the fewest is not worth cutting.
+            // A longer one is: the ellipsis gives it a place to wrap.
+            if (part.size <= keep || part.size == shortest + 1) {
                 names[i]
             } else {
                 val start = part.take(keep - keep / 2).joinToString("").trimEnd()
                 start + "…" + part.takeLast(keep / 2).joinToString("").trimStart()
             }
         }
-    if (fits(names) || !fits(cut(SHORTEST))) return names
-    var low = SHORTEST
-    var high = parts.maxOfOrNull { it.size } ?: SHORTEST
+    if (fits(names)) return names
+    var low = shortest
+    var high = parts.maxOfOrNull { it.size } ?: shortest
     while (high - low > 1) {
         val middle = (low + high) / 2
         if (fits(cut(middle))) low = middle else high = middle
@@ -103,7 +113,10 @@ internal fun shortenedNames(
     return cut(low)
 }
 
-/** A [SnackbarHost] whose messages with a name take at most three lines (M2-388). */
+/**
+ * A [SnackbarHost] whose messages with a name are shortened to three lines (M2-388), or, but for one about a removal,
+ * take more where the name would no longer tell which it is (M3-25.6), and a skipped line below (M3-28).
+ */
 @Composable
 internal fun NoticeSnackbarHost(state: SnackbarHostState) {
     SnackbarHost(state) { data ->
@@ -155,10 +168,18 @@ private fun ShortenedText(notice: NoticeMessage) {
         val width = Constraints(maxWidth = constraints.maxWidth)
         val shown =
             remember(notice, measurer, style, width) {
-                val fits = { names: List<String> ->
-                    measurer.measure(notice.text(names), style, constraints = width).lineCount <= MAX_LINES
+                // A line of its own below (M3-28) has no name and comes on top of the three.
+                val named = notice.copy(template = notice.template.substringBefore('\n'))
+                val lines = { names: List<String> ->
+                    measurer.measure(named.text(names), style, constraints = width).lineCount
                 }
-                notice.text(shortenedNames(notice.names, fits))
+                // Where the app's words leave the shortest names no room on three lines, the message takes more, and
+                // the names get what room those have (M3-25.6). The words are never cut.
+                val needed = lines(shortenedNames(notice.names) { false })
+                val bare = notice.aboutRemoval && needed > MAX_LINES
+                val most = if (bare) MAX_LINES else maxOf(MAX_LINES, needed)
+                val shortest = if (bare) BARE else SHORTEST
+                notice.text(shortenedNames(notice.names, shortest) { lines(it) <= most })
             }
         val full = notice.text()
         Text(shown, if (shown == full) Modifier else Modifier.semantics { contentDescription = full })

@@ -11,13 +11,15 @@ import androidx.test.uiautomator.Until
 import dk.bjarkebjarke.tally.testing.android.LaunchState
 import dk.bjarkebjarke.tally.testing.android.NodeLabel
 import dk.bjarkebjarke.tally.testing.android.PollClock
+import dk.bjarkebjarke.tally.testing.android.heldActivities
 import dk.bjarkebjarke.tally.testing.android.launchFailureMessage
 import dk.bjarkebjarke.tally.testing.android.logcatSince
 import dk.bjarkebjarke.tally.testing.android.pollUntil
 import dk.bjarkebjarke.tally.testing.android.readFresh
+import dk.bjarkebjarke.tally.testing.android.stopAndClear
 import dk.bjarkebjarke.tally.testing.android.summarizeFront
-import dk.bjarkebjarke.tally.testing.android.summarizeLabels
 import dk.bjarkebjarke.tally.testing.android.summarizeRecentsTasks
+import dk.bjarkebjarke.tally.testing.android.summarizeScreen
 import dk.bjarkebjarke.tally.testing.android.summarizeSystemLog
 
 /**
@@ -34,8 +36,7 @@ class AppDriver {
     /** A first start: the app's data cleared, so it opens on the sign-in screen, and a clean device orientation. */
     fun launchFresh() {
         device.setOrientationNatural()
-        shell("am force-stop $PACKAGE")
-        shell("pm clear $PACKAGE")
+        clearData()
         device.pressHome()
         val started = System.currentTimeMillis()
         startApp(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -90,6 +91,19 @@ class AppDriver {
     }
 }
 
+/** Stops the app and clears its data, once the system holds no activity of it (#1567: [stopAndClear]). */
+internal fun AppDriver.clearData() {
+    val left =
+        stopAndClear(
+            AppDriver.UI_MS,
+            RealClock,
+            stop = { shell("am force-stop ${AppDriver.PACKAGE}") },
+            activities = { heldActivities(shell("dumpsys activity activities"), AppDriver.PACKAGE) },
+            clear = { shell("pm clear ${AppDriver.PACKAGE}") },
+        )
+    check(left.isEmpty()) { "${AppDriver.PACKAGE} still had activities ${AppDriver.UI_MS} ms after force-stop: $left" }
+}
+
 /** M2-302 (#1567): what was in front instead, and what the system logged about the start. */
 private fun AppDriver.launchFailure(started: Long): String {
     val front = summarizeFront(shell("dumpsys activity activities"), shell("dumpsys window"))
@@ -122,18 +136,13 @@ internal fun UiDevice.windowSummary(): String =
         .joinToString("; ") { "${it.resourceName}=${it.text}" }
         .ifEmpty { "nothing of ${AppDriver.PACKAGE}" }
 
-/**
- * What is on top, for a failure message: the foreground package, then the labels it shows (#1061: short, because
- * `scripts/failing_tests.py` keeps 300 characters of a line, and the earlier resource-id list never got that far).
- */
-internal fun UiDevice.screenSummary(): String =
-    "$currentPackageName: " +
-        summarizeLabels(screenLabels(), SUMMARY_MAX)
+/** What is on top, for a failure message. */
+internal fun UiDevice.screenSummary(): String = summarizeScreen(currentPackageName, ::screenLabels, SUMMARY_MAX)
 
-/** The labels of the foreground package; read again when a node goes stale while the screen redraws (M2-102.1). */
-private fun UiDevice.screenLabels(): List<NodeLabel> =
+/** The labels of the package [pkg]; read again when a node goes stale while the screen redraws (M2-102.1). */
+private fun UiDevice.screenLabels(pkg: String): List<NodeLabel> =
     readFresh({ it is StaleObjectException }) {
-        findObjects(By.pkg(currentPackageName)).map { NodeLabel(it.contentDescription, it.text) }
+        findObjects(By.pkg(pkg)).map { NodeLabel(it.contentDescription, it.text) }
     }
 
 // failing_tests.py keeps 5 lines of a message, 300 characters each. The screen labels have a line of their own

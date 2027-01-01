@@ -129,6 +129,12 @@ class Freeze(unittest.TestCase):
             (WORKFLOW, "19099", "9099", "proxy ports", -1),  # the suite's own port, consistently
             (WORKFLOW, " --tc 'sudo -n tc'", "", "--tc 'sudo -n tc'", 1),
             (WORKFLOW, "--sets P,O,P-RTT", "--sets P,O", "--sets P,O,P-RTT", 1),
+            # M2-393.1: the phone's Wi-Fi is off before the first suite, a failed switch stops the step, and the figures say so
+            (WORKFLOW, "python3 -I scripts/emulator_wifi_off.py && ", "", "Wi-Fi off first", 1),
+            (WORKFLOW, "python3 -I scripts/emulator_wifi_off.py && ", "python3 -I scripts/emulator_wifi_off.py ; ", "Wi-Fi off first", 1),
+            # M2-393.3: the Wi-Fi may not come back here
+            (WORKFLOW, "emulator_wifi_off.py && ", "emulator_wifi_off.py --or-wifi && ", "Wi-Fi off first", 1),
+            (WORKFLOW, " --wifi-off", "", "must pass --wifi-off", 1),
             # M2-63: the frame-time budget is the step's second line, on the same ports, and its JSON is in the artifact
             (WORKFLOW, "python3 -I scripts/frame_budget.py", "python3 -I scripts/other.py", "must also run scripts/frame_budget.py", 1),
             (WORKFLOW, "18080 --out $RUNNER_TEMP/startup/frames.json", "18081 --out $RUNNER_TEMP/startup/frames.json", "proxy ports", 1),

@@ -26,11 +26,11 @@ OFFSETS: dict[str | None, int] = {"base.apk": 0, "head.apk": -200}  # the head i
 
 
 def fake_suite() -> FakeSuite:
-    return FakeSuite()  # type: ignore[no-untyped-call]  # justified: test_startup_measure is not typed yet
+    return FakeSuite()
 
 
 def fake_clock() -> Clock:
-    return Clock()  # type: ignore[no-untyped-call]  # justified: test_startup_measure is not typed yet
+    return Clock()
 
 
 def emulators(suite: FakeSuite) -> sm.Emulators:
@@ -63,7 +63,7 @@ class AltDevice(FakeDevice):
         break_on_airplane: bool = False,
         **kwargs: Any,
     ) -> None:
-        super().__init__(suite, **kwargs)  # type: ignore[no-untyped-call]  # justified: test_startup_measure is not typed yet
+        super().__init__(suite, **kwargs)
         self.installed: str | None = None
         self.installs: list[str] = []
         self.starts_by_apk: list[str | None] = []
@@ -107,11 +107,12 @@ class AltDevice(FakeDevice):
             if index in self.fail_runs.get(self.installed, ()):
                 self.missing.add(self.starts)
         if "am start" in joined and "-W" in args and self.installed in self.keeps_marker_apks:
+            assert self.suite is not None
             saved = {k: v for k, v in self.suite.docs.items() if "/removed/" in k}
-            out: tuple[int, str] = super().__call__(args)  # type: ignore[no-untyped-call]  # justified: test_startup_measure is not typed yet
+            out: tuple[int, str] = super().__call__(args)
             self.suite.docs.update(saved)  # shows home, but its marker work never ran
             return out
-        answer: tuple[int, str] = super().__call__(args)  # type: ignore[no-untyped-call]  # justified: test_startup_measure is not typed yet
+        answer: tuple[int, str] = super().__call__(args)
         return answer
 
 
@@ -413,6 +414,33 @@ class Entry(unittest.TestCase):
         code, _ = self.main(AltDevice(self.suite), "--apk", "head.apk", "--runs", "3", "--out", str(out), printed=printed)
         self.assertEqual(code, 0)
         self.assertIn("===== startup table begin =====\n| Set | APK |", printed.getvalue())
+
+    # trace: M2-393.1
+    def test_with_wifi_off_the_figures_say_where_the_series_breaks(self) -> None:
+        out, table = self.paths()
+        printed = io.StringIO()
+        argv = ["--apk", "head.apk", "--runs", "3", "--wifi-off", "--out", str(out), "--table", str(table)]
+        code, _ = self.main(AltDevice(self.suite), *argv, printed=printed)
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out.read_text())["note"], sm.WIFI_OFF_NOTE)
+        self.assertEqual(table.read_text().splitlines()[-2:], ["", sm.WIFI_OFF_NOTE])
+        self.assertIn(sm.WIFI_OFF_NOTE, printed.getvalue())  # an agent session reads the log only
+        self.assertIn("Series break (M2-393.1)", sm.WIFI_OFF_NOTE)
+
+    # trace: M2-393.1
+    def test_without_the_flag_the_figures_claim_nothing_about_the_wifi(self) -> None:
+        out, table = self.paths()
+        code, _ = self.main(AltDevice(self.suite), "--apk", "head.apk", "--runs", "3", "--out", str(out), "--table", str(table))
+        self.assertEqual(code, 0)
+        self.assertNotIn("note", json.loads(out.read_text()))
+        self.assertNotIn("Wi-Fi", table.read_text())
+
+    # trace: M2-393.1
+    def test_the_owners_phone_is_never_said_to_have_its_wifi_off(self) -> None:
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stopped:
+            parse("--phone", "--wifi-off")
+        self.assertEqual(stopped.exception.code, 2)
+        self.assertFalse(parse("--phone").wifi_off)
 
     # trace: M2-126
     def test_a_failed_run_prints_no_table(self) -> None:

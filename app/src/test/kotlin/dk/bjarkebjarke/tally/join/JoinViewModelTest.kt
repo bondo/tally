@@ -190,6 +190,19 @@ class JoinViewModelTest {
         state shouldBe JoinUiState.Unusable
     }
 
+    // trace: M2-372.1.2.1
+    @Test
+    fun aJoinOnAFullPhoneSaysSoAndJoinsOnceThereIsRoom() {
+        viewModel.open(CODE)
+        households.joinResult = Membership.NoRoom
+        viewModel.confirm()
+        state shouldBe open.copy(message = JoinMessage.OutOfStorage)
+        progress.joining.value shouldBe false
+        households.joinResult = Membership.Member("h1")
+        viewModel.confirm()
+        state shouldBe JoinUiState.Joined
+    }
+
     @Test
     fun aJoinRefusedForOneHouseholdPerUserShowsLeaveFirst() {
         viewModel.open(CODE)

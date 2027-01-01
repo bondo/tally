@@ -386,6 +386,32 @@ class ItemsTest :
             shown shouldBe 1
         }
 
+        // trace: M2-213.4
+        test("so does the denial of an Undo, which names the step") {
+            var shown = 0
+            val step = RefusedStep("Alien", redo = false)
+            val denial = ItemDenial("l1", "i1", DeniedWrite.Stale, step) { shown++ }
+            denial shouldBe ItemDenial("l1", "i1", DeniedWrite.Stale, step)
+            denial.onShown()
+            shown shouldBe 1
+        }
+
+        // trace: M2-213.4
+        test("and the denial of a change that the phone has no room for") {
+            var shown = 0
+            val denial = ItemDenial.noRoom("l1", "i1") { shown++ }
+            denial shouldBe ItemDenial.noRoom("l1", "i1")
+            denial.onShown()
+            shown shouldBe 1
+        }
+
+        // trace: M2-372.2
+        test("a new list, a rename or a list's delete that the phone has no room for is of the list itself") {
+            val denial = ItemDenial.noRoom("l1", null)
+            denial shouldBe ItemDenial("l1", null, DeniedWrite.Rejected, noRoom = true)
+            denial shouldNotBe ItemDenial("l1", null, DeniedWrite.Rejected)
+        }
+
         test("denials are hot: one given while nobody collects is not kept for a later collector") {
             runTest {
                 val items = FakeItems("me")

@@ -11,6 +11,8 @@ import dk.bjarkebjarke.tally.domain.list.OpenHistories
 import dk.bjarkebjarke.tally.domain.list.OpenHistory
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.StepPlan
+import dk.bjarkebjarke.tally.domain.list.StepTap
+import dk.bjarkebjarke.tally.domain.list.moved
 import kotlinx.coroutines.flow.first
 import java.time.Instant
 
@@ -22,6 +24,9 @@ class FakeItemSteps internal constructor(
     private val write: (OpenList.Open) -> Unit,
 ) : ItemSteps {
     private val histories = OpenHistories()
+
+    /** Where a move is taken back. */
+    internal var orders: FakeItemOrders? = null
 
     internal fun begin(listId: String) = histories.begin(uid, listId)
 
@@ -42,34 +47,58 @@ class FakeItemSteps internal constructor(
         of(listId)?.quiet?.first { it } // a tap from within a write waits for it
         val open = read(listId)
         val history = of(listId)
-        val step = history?.stacks()?.next(redo)
         return when {
             open == null -> ItemStep.Failed
             !open.list.editable -> ItemStep.ReadOnly
-            step == null -> ItemStep.Nothing
-            else -> history.take(open, step, redo)
+            history == null -> ItemStep.Nothing
+            else -> history.take(open, StepTap(history, redo))
         }
     }
 
     private fun OpenHistory.take(
         open: OpenList.Open,
-        step: HistoryStep,
-        redo: Boolean,
+        tap: StepTap,
     ): ItemStep {
+        while (true) {
+            val step = tap.next
+            val behind = step?.change is HistoryChange.Move && orders?.behind(open.list.id) == true
+            val end =
+                when {
+                    step == null -> ItemStep.Nothing
+                    behind -> ItemStep.Failed
+                    else -> take(open, step, tap)
+                }
+            if (end != null) return tap.skipped.answer(end)
+        }
+    }
+
+    /** Null: [tap] passes over [step]. */
+    private fun OpenHistory.take(
+        open: OpenList.Open,
+        step: HistoryStep,
+        tap: StepTap,
+    ): ItemStep? {
         val id = step.last.itemId
         val item = open.items.firstOrNull { it.id == id }
-        val plan = plan(step, item, item?.createdAt, open.list.itemCount)
+        val plan = plan(step, item, item?.createdAt, open.list.itemCount, orders?.place(open.list.id, id))
         val name = name(id)
+        val (undoes, redoes) = if (tap.redo) null to step.id else step.id to null
         if (plan is StepPlan.Write) {
             val now = next()
-            val entry = note(id, item, plan.change, step.id.takeIf { !redo }, step.id.takeIf { redo })
+            val entry = note(id, item, plan.change, undoes, redoes)
             val after = counted(open, id, after(item, id, plan, now), now)
             write(if (plan.change is HistoryChange.Edit) after.copy(list = open.list) else after)
             settled(entry)
         }
+        if (plan is StepPlan.Move) {
+            orders?.write(open.list.id, plan.move)
+            moved(plan.move, undoes, redoes)
+        }
         return when (plan) {
             is StepPlan.Write -> ItemStep.Done(plan.change, name)
-            StepPlan.ChangedSince -> ItemStep.ChangedSince(name)
+            is StepPlan.Move -> ItemStep.Done(plan.move.change, name)
+            StepPlan.MovedSince -> if (tap.skips(step, moved = true)) null else ItemStep.MovedSince(name)
+            StepPlan.ChangedSince -> if (tap.skips(step)) null else ItemStep.ChangedSince(name)
             StepPlan.ListFull -> ItemStep.ListFull
             StepPlan.NotKnown -> ItemStep.Failed // not from an OpenHistory, whose notes always answer
         }
@@ -87,6 +116,7 @@ class FakeItemSteps internal constructor(
             is HistoryChange.Remove -> null
             is HistoryChange.Edit -> item?.with(change.after)
             is HistoryChange.SetHave -> item?.copy(have = change.have)
+            is HistoryChange.Move -> item
         }?.copy(updatedAt = now, updatedBy = uid)
 }
 

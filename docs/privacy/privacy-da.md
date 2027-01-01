@@ -1,11 +1,14 @@
 # Privatliv i Tally
 
-> Godkendt af ejeren (opgave MO-O2, OQ-30; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5
-> igen 2026-12-23 og i afsnit 2 igen 2026-12-24, ordene om arkiverede lister i det (de gemte id'er og
-> eksporten; opgave MO-O35) godkendt 2026-12-24, ordene om Min rækkefølge i det (opgave M2-O5) godkendt
-> 2026-12-25, ordene i det om noten om, at du er blevet logget ud (opgave MO-O37), godkendt 2026-12-27, og
-> ordene om listernes historik i afsnit 2, 3 og 7 (opgave M3-O10) godkendt 2026-12-27), undtagen afsnit 10, et
-> udkast der afventer godkendelse (opgave MO-04).
+> Godkendt af ejeren (opgave MO-O2, OQ-30; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5 igen
+> 2026-12-23 og i afsnit 2 igen 2026-12-24, ordene om arkiverede lister i det (de gemte id'er og eksporten; opgave
+> MO-O35) godkendt 2026-12-24, ordene om Min rækkefølge i det (opgave M2-O5) godkendt 2026-12-25, ordene i det om
+> noten om, at du er blevet logget ud (opgave MO-O37), godkendt 2026-12-27, ordene om listernes historik i afsnit 2, 3
+> og 7 (opgave M3-O10) godkendt 2026-12-27, ændringerne fra opgave M2-O8 i afsnit 2, 3 og 7 godkendt 2026-12-27,
+> kommentar 8114890318 på issue 1704, og ordene i afsnit 2 om en afvist ændring i den fortegnelse, telefonen gemmer
+> (opgave MO-O36), godkendt 2026-12-27, kommentar 8133226336 på issue 1704), og afsnit 10, Tally er for voksne (opgave
+> MO-O15), godkendt 2026-12-27, kommentar 8133330537 på issue 1704.
+> Afsnit 2 om dagens slettede linjer i historikken (opgave M3-12.1.2): godkendt 2026-12-31, kommentar 8250996018, issue 1841.
 > Ikke juridisk rådgivning og ingen påstand om, at appen overholder nogen lov.
 > Tekst i `[Skal bekræftes ...]` mangler stadig at blive bekræftet.
 > Den engelske tekst er `privacy-en.md`; de har de samme afsnit.
@@ -37,6 +40,7 @@ bestemmer, hvilke data appen indsamler, og som har ansvaret for dem. Spørgsmål
 - din husstand: dens navn, medlemmernes navne og roller samt invitationslinks (hvert link indeholder husstandens
   navn), indtil de bliver brugt eller trukket tilbage, eller ryddet op, efter at de er udløbet (en invitation udløber
   efter 7 dage);
+- om husstandens invitationer, så ingen kan lave for mange: hvor mange der blev lavet i den seneste periode på 24 timer, hvornår perioden begyndte, og et fingeraftryk af den seneste invitations kode (et tal, der er regnet ud fra koden og ikke kan regnes tilbage til den). Det bliver liggende, når selve invitationerne er væk;
 - om din plads i husstanden: hvornår du kom med, og, hvis du kom med via en invitation, invitationens kode;
 - hvis du bliver fjernet fra en husstand: en kort note med dit tilfældige konto-id og tidspunktet, som gemmes, indtil
   ejerens app har gjort fjernelsen færdig;
@@ -65,8 +69,8 @@ bestemmer, hvilke data appen indsamler, og som har ansvaret for dem. Spørgsmål
 
 **Eksport:** i Konto kan du vælge **Eksportér lister** for at gemme dine lister som en JSON- eller CSV-fil et sted,
 du selv vælger på telefonen. Appen læser alle de lister, du kan se, også de arkiverede, og deres ting én gang for
-at lave filen (det kræver en forbindelse); filen indeholder listernes navne og typer, om en liste er delt, og hver
-tings navn, "Jeg har den" og årstal. Historikken er ikke med. Den indeholder ingen konto-id'er og ingen e-mailadresser. Tally gemmer ikke en
+at lave filen (det kræver en forbindelse); filen indeholder listernes navne og typer og hver tings navn, "Jeg har den" og
+årstal; i JSON-filen står der også, om en liste er delt. Historikken er ikke med. Den indeholder ingen konto-id'er og ingen e-mailadresser. Tally gemmer ikke en
 kopi og sender ikke filen nogen steder hen; hvad du gør med den, er op til dig.
 
 **På din telefon:** en kopi af dine lister og af de dele af deres historik, som appen har læst, så appen også virker
@@ -77,20 +81,28 @@ alle Tallys data på telefonen for din konto). Det sker også, når Firebase sel
 næste gang det fornyer dit login på denne telefon (inden for cirka en time, mens Tally er åben og på nettet), efter at
 kontoen er blevet slettet eller adgangskoden ændret et andet sted.
 Telefonen husker også filteret Mangler eller Har, der er valgt på hver liste; det slettes på samme måde.
+Den husker også, hvordan du sorterer skærmen Lister, og hvilken type lister den viser. De to valg er ikke knyttet til din konto, så de bliver på telefonen, når du logger ud eller sletter din konto; de forsvinder, når appen afinstalleres.
 For at appen kan sige til, hvis en ændring ikke kunne gemmes, også efter en genstart, gemmer telefonen en kort
 fortegnelse over de ændringer af dine ting, nye lister og nye listenavne, der endnu ikke er afklaret: et tilfældigt id for
 ændringen, listens og tingens tilfældige id'er, og hvad ændringen skal føre til (at listen eller tingen findes, eller at
 tingen er fjernet, om "Jeg har den" er sat, og, ved et nyt navn eller nye årstal, hvornår den sidst var ændret før det,
 hvis appen ved det). Fortegnelsen indeholder ingen navne, årstal eller konto-id'er, og appen sender den ikke nogen steder
 hen. Den gemmer kun den seneste ændring af hver liste eller ting, indtil appen er færdig med den: som regel når den er
-gemt, ikke længere ønskes, eller du har fået besked om, at den ikke kunne gemmes. Hele fortegnelsen slettes på samme måde
-som de øvrige data, når du logger ud.
+gemt, ikke længere ønskes, eller du har fået besked om, at den ikke kunne gemmes. Der er én undtagelse: hvis en ændring
+blev afvist, mens appen kørte, og appen skal give dig besked om det, markeres den som afvist og bliver liggende, også ved
+siden af en senere ændring af samme liste eller ting, indtil du har fået vist beskeden, eller du sletter listen. Hele
+fortegnelsen slettes på samme måde som de øvrige data, når du logger ud.
 
 For at login-skærmen kan sige til, at du er blevet logget ud, gemmer telefonen også en kort note: at nogen er logget
 ind, eller at vedkommende er blevet logget ud uden selv at logge ud eller slette kontoen på denne telefon, og om nogle
 af vedkommendes ændringer endnu ikke var bekræftet som gemt og derfor kan være gået tabt. Noten indeholder intet om
 kontoen eller listerne, og appen sender den ikke nogen steder hen. Den slettes, når du logger ud eller sletter din
 konto på denne telefon; bliver du logget ud på en anden måde, bliver den, indtil nogen logger ind på telefonen.
+
+For at en lang historik kan slettes lidt ad gangen, gemmer telefonen også den seneste dag, hvor den slettede linjer i en
+slettet listes historik, og hvor mange den slettede den dag, eller at den ikke skal slette flere den dag. Det siger
+intet om dig, din konto eller listerne, og appen sender det ikke nogen steder hen. Det bliver på telefonen, når du logger
+ud eller sletter din konto; det forsvinder, når appen afinstalleres.
 
 Tally har ingen reklamer og **ingen brugsanalyse**: appen samler ikke statistik om, hvad du laver i den.
 Slår du nedbrudsrapporter til, får Google også at vide, hvornår du bruger appen (afsnit 5).
@@ -101,6 +113,7 @@ Slår du nedbrudsrapporter til, får Google også at vide, hvornår du bruger ap
 - **Din husstand** ser de lister, du deler med den, dit navn og om du er ejer. Den ser aldrig din e-mailadresse.
   Medlemmer af din husstand kan også læse, hvornår du kom med, koden til den invitation, du brugte, og dit tilfældige konto-id; appen viser dem
   ikke.
+- **En, der har et invitationslink** til din husstand og er logget ind i Tally, kan læse husstandens navn, det tilfældige konto-id for det medlem, der lavede invitationen, og hvornår den blev lavet og udløber, uden at blive medlem. Det gælder, indtil invitationen er brugt, trukket tilbage eller ryddet op, efter at den er udløbet. Appen viser dem kun husstandens navn.
 - **Historikken for en delt liste:** alle medlemmer af din husstand, også en, der kommer med senere, kan læse, hvem der
   ændrede hvad, siden listen sidst blev delt: hvad nogen har tilføjet, fjernet og omdøbt (med det gamle navn), hvor de
   har sat eller fjernet et flueben, hvilke årstal de har ændret, hvad de har omdøbt listen fra og til, om de gjorde det
@@ -172,8 +185,9 @@ til Firebase. Tally bruger kun resultatet til dette tjek.
 - Det, du har gjort på andres lister, **bliver i deres historik, uden dit navn, også efter at du har slettet din
   konto**, indtil listen slettes. Det samme sker, når du forlader husstanden, bliver fjernet, eller en liste ikke
   længere er delt med dig. Dit navn forsvinder fra loggen med det samme. Når du sletter din konto i appen, fjerner appen
-  dit tilfældige konto-id fra loggene på de lister, du stadig kan se. Ellers fjernes det senest, når en, der kan se
-  listen, næste gang åbner den, så på en liste, ingen åbner, bliver det stående. Kommer du med igen, eller deles listen
+  dit tilfældige konto-id fra loggene på de lister, du stadig kan se. Ellers begynder appen at fjerne det, senest
+  når en, der kan se listen, næste gang åbner den, og på en lang liste kan det tage nogle minutter. På en liste, ingen
+  åbner, bliver det stående. Kommer du med igen, eller deles listen
   med dig igen, før det er sket, bliver det stående, indtil du selv åbner listen, eller indtil du igen er væk og en
   anden åbner den. Dine tidligere ændringer får ikke dit navn igen.
 - Uden navne hænger en tidligere persons ændringer stadig sammen under et tilfældigt nummer, og det gemte viser også,
@@ -181,11 +195,10 @@ til Firebase. Tally bruger kun resultatet til dette tjek.
   hvem der lavede ændringerne.
 - Ting, du har tilføjet til andres lister, bliver på listerne, men dit tilfældige konto-id fjernes fra dem.
   Hvis du allerede havde forladt husstanden, var blevet fjernet, eller listen ikke længere var delt med dig, kan dit
-  tilfældige konto-id blive stående på en sådan ting, indtil en, der kan se listen, næste gang åbner den; så fjerner
-  appen det. Tingene indeholder hverken dit navn eller din e-mailadresse.
-- En slettet husstand gemmes som en tom post, der stadig indeholder det tilfældige konto-id for den sidste ejer (det
-  skal bruges til at rydde husstanden op). Andre id'er for folk, der ikke længere er medlemmer, fjernes fra den, når husstanden slettes,
-  og fra tingene på listerne, når en, der kan se listen, næste gang åbner den. Dit eget navn og din e-mailadresse gemmes ikke sammen med disse id'er.
+  tilfældige konto-id blive stående på en sådan ting, indtil en, der kan se listen, næste gang åbner den; så begynder
+  appen at fjerne det. På en lang liste kan det tage nogle minutter; lukkes appen, før den er færdig, fortsætter den,
+  næste gang en, der kan se listen, åbner den. Tingene indeholder hverken dit navn eller din e-mailadresse.
+- En slettet husstand gemmes som en post uden navn og medlemmer. Den indeholder stadig det tilfældige konto-id for den sidste ejer (det skal bruges til at rydde husstanden op), hvornår husstanden blev oprettet, og, hvis den har haft invitationer, det, som afsnit 2 siger gemmes om dem. Andre id'er for folk, der ikke længere er medlemmer, fjernes fra den, når husstanden slettes, og appen begynder at fjerne dem fra tingene på listerne, når en, der kan se listen, næste gang åbner den. Dit eget navn og din e-mailadresse gemmes ikke sammen med disse id'er.
 - Når en husstand slettes, slettes dens invitationer også. Bliver det afbrudt, gør appen det færdigt, næste gang den,
   der var ejer, åbner appen.
 
@@ -212,27 +225,11 @@ samtykke (afbryderen "Send nedbrudsrapporter" under Konto, afsnit 5).
 
 Spørgsmål om dine data eller denne tekst: `tally@bjarkebjarke.dk`.
 
-## 10. Hvis du er 13 til 17 år
+## 10. Tally er for voksne
 
-`[Til godkendelse (MO-04, ejerens beslutning 7486787483): dette afsnit er et udkast, som ejeren skal godkende, ligesom
-resten af teksten (MO-O2).]`
+Tally er beregnet til personer på **18 år og derover**, som bor i EU eller EØS (målaldersgruppen i Google Play er
+18+). Teksten siger ikke noget om reglerne i andre lande. Er du under 18, bliver du bedt om ikke at bruge appen. Tally
+tjekker ikke nogens alder og stoler derfor på, at du følger det.
 
-Tally er beregnet til personer på **13 år og derover**, som bor i EU eller EØS (målaldersgruppen i Google Play er 13+).
-Teksten siger ikke noget om reglerne i andre lande. Er du under 13, bliver du bedt om ikke at bruge appen. Tally tjekker
-ikke nogens alder og stoler derfor på, at du følger det.
-
-- **Hvad Tally indsamler: det samme som for alle andre.** Tally indsamler de samme data fra alle brugere og behandler
-  dem på samme måde (afsnit 2 til 6). Der er ingen særskilt indsamling, profil eller indstilling for brugere under 18,
-  og ingen reklamer eller brugsanalyse for nogen.
-- **Nedbrudsrapporter.** De er slået fra, indtil du slår dem til (afbryderen under Konto, afsnit 5). I Danmark kan du
-  selv give samtykke til onlinetjenester fra 13 år; i nogle andre EU-lande er alderen højere, 14, 15 eller 16 år. For at gøre det enkelt: er du under 16, så slå kun nedbrudsrapporter til med
-  en forælders eller værges ja. Tally tjekker ikke det ja og stoler på dig.
-- **En forælder eller værge kan bede om sletning.** Du kan selv slette din konto i appen (afsnit 7). En forælder eller
-  værge kan også skrive til `tally@bjarkebjarke.dk` (afsnit 9) og bede om, at kontoen og dens data slettes; de kan
-  også bede om at bruge rettighederne i afsnit 9 (indsigt, rettelse, sletning, klage) på dine vegne. Før den ansvarlige handler, beder
-  vedkommende om en måde at tjekke, at henvendelsen kommer fra kontohaverens forælder eller værge, og fortæller
-  kontohaveren pr. e-mail om henvendelsen.
-  `[Skal bekræftes (MO-04): hvad tjekket præcist er, og hvad kontohaveren får at vide; om samtykkealderen gælder for nedbrudsrapporter, og om
-  aftalen som grundlag holder for brugere under 18.]`
-
-_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5 igen 2026-12-23 og i afsnit 2 igen 2026-12-24; ordene om arkiverede lister i afsnit 2 (de gemte id'er og eksporten; opgave MO-O35) godkendt 2026-12-24. Ordene om Min rækkefølge i afsnit 2 (opgave M2-O5) godkendt 2026-12-25. Ordene i afsnit 2 om noten om, at du er blevet logget ud (opgave MO-O37), godkendt 2026-12-27. Ordene om listernes historik i afsnit 2, 3 og 7 (opgave M3-O10) godkendt 2026-12-27. Afsnit 10 afventer godkendelse._
+_Afsnit 1 til 9 godkendt 2026-12-06; ændringer i afsnit 2, 3, 5 og 7 godkendt 2026-12-22, i afsnit 5 igen 2026-12-23 og i afsnit 2 igen 2026-12-24; ordene om arkiverede lister i afsnit 2 (de gemte id'er og eksporten; opgave MO-O35) godkendt 2026-12-24. Ordene om Min rækkefølge i afsnit 2 (opgave M2-O5) godkendt 2026-12-25. Ordene i afsnit 2 om noten om, at du er blevet logget ud (opgave MO-O37), godkendt 2026-12-27. Ordene om listernes historik i afsnit 2, 3 og 7 (opgave M3-O10) godkendt 2026-12-27. Ændringerne fra opgave M2-O8 i afsnit 2, 3 og 7 godkendt 2026-12-27 (kommentar 8114890318 på #1704). Ordene i afsnit 2 om en afvist ændring i den fortegnelse, telefonen gemmer (opgave MO-O36), godkendt 2026-12-27 (kommentar 8133226336 på #1704). Afsnit 10, Tally er for voksne (opgave MO-O15), godkendt 2026-12-27 (kommentar 8133330537 på #1704)._
+_Ordene i afsnit 2 om dagens slettede linjer i historikken (opgave M3-12.1.2) godkendt 2026-12-31 (kommentar 8250996018 på #1841)._

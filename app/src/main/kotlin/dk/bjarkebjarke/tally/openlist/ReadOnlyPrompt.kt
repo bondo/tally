@@ -18,11 +18,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
@@ -54,21 +56,24 @@ private const val HEADER_INDEX = 1
 
 /**
  * When [filter] leaves no rows and the line saying so is not wholly in view, the prompt is scrolled away: a lazy line
- * below the fold is not there for TalkBack to read out (issue #1207, A-09).
+ * below the fold is not there for TalkBack to read out (issue #1207, A-09). Under the lowest [covered] of the list,
+ * where the Offline bar lies, is not in view either.
  */
 @Composable
 internal fun BringNoneIntoView(
     list: LazyListState,
     none: Boolean,
     filter: ItemFilter,
+    covered: Dp?,
 ) {
+    val under = with(LocalDensity.current) { covered?.roundToPx() ?: 0 }
     LaunchedEffect(none, filter) {
         if (!none) return@LaunchedEffect
         // the list is measured after this effect starts
         withFrameNanos {}
         val info = list.layoutInfo
         val line = info.visibleItemsInfo.find { it.key == NONE_KEY }
-        val inView = line != null && line.offset + line.size <= info.viewportEndOffset
+        val inView = line != null && line.offset + line.size <= info.viewportEndOffset - under
         if (list.firstVisibleItemIndex > 0 || !inView) list.scrollToItem(HEADER_INDEX)
     }
 }

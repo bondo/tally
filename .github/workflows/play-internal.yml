@@ -1,14 +1,16 @@
 name: play-internal
 
 # M6-03 (owner decision 7436548042 on #582): builds the AAB signed with the Play upload key and uploads it to the Play internal track, for
-# each commit of main that passed its checks (M2-137, owner decision 7929668571). M2-208 (7996694984): the last job of each workflow in
+# commits of main that passed their checks (M2-137, owner decision 7929668571). M2-208 (7996694984): the last job of each workflow in
 # play_ci_green.AWAITED starts this one with its commit. That input is untrusted: the green job lets a commit through only when the API says
 # that every awaited run for its push to main is green and that no earlier run took it or a newer one, then claims it; build and upload check
-# out that commit. Never workflow_run instead: it would run in main's context, secrets in reach, for pull requests' CI runs too.
+# out that commit. M2-410 (owner decision 8226218173): two uploads are at least 10 hours apart. The green job holds a commit back until then, and
+# the hourly start uploads the newest green one when the time is over; `critical`, off by default, skips that wait and no other check.
+# Never workflow_run instead: it would run in main's context, secrets in reach, for pull requests' CI runs too.
 # Off until the owner's setup exists (M6-O5 to M6-O10): the gate step (scripts/play_gate.py, M6-05) gets only
 # whether each secret and variable is set and decides whether to build and whether to upload; when off the run ends green with a
-# notice. Build and upload run in the environment play-internal (main only, M6-O6). The build job holds the key and no id-token; the upload
-# job alone has id-token: write (Workload Identity Federation, no stored Google key, M6-O8) and never sees the key. A manual run
+# notice (until the last upload is over 100 pushes back: then the green job fails, README.md). Build and upload run in the environment
+# play-internal (main only, M6-O6). The build job holds the key and no id-token; the upload job alone has id-token: write (Workload Identity Federation, no stored Google key, M6-O8) and never sees the key. A manual run
 # (on main, no commit given) uploads nothing to Play: its AAB of main's head, kept for one day, is the first manual upload's bundle (M6-O7).
 # Version code = the run number. Manual runs and runs for a commit share it, so the manual upload's code is below every later one. A re-run keeps
 # its number and Play refuses the duplicate: the next merge to main is the fix. After a failed upload, "Re-run failed jobs" (within the
@@ -18,8 +20,14 @@ on:
   workflow_dispatch:
     inputs:
       commit:
-        description: "a commit of main that passed its checks: builds and uploads it. Empty: builds main's head and uploads nothing"
+        description: "a commit of main that passed its checks: uploads it, or a newer such one, 10 hours after the last upload. Empty: builds main's head and uploads nothing"
         type: string
+      critical:
+        description: "a critical fix: uploads exactly this commit now, without waiting for the 10 hours. No other check is skipped"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "41 * * * *" # M2-410: a commit that was held back goes up without a later merge
 
 permissions: {}
 
@@ -42,20 +50,22 @@ jobs:
     outputs:
       tested: ${{ steps.wait.outputs.tested }}
       sha: ${{ steps.wait.outputs.sha }}
+      upload: ${{ steps.wait.outputs.upload }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.13" }
-      - name: look at the runs on the commit (red or no answer fails, and nothing is built)
+      - name: look at the runs on the commit and the time of the last upload (red or no answer fails, and nothing is built)
         id: wait
         env:
           GH_TOKEN: ${{ github.token }}
           PLAY_COMMIT: ${{ inputs.commit }}
+          PLAY_CRITICAL: ${{ inputs.critical }}
         run: python3 -I scripts/play_ci_green.py
       - name: claim the commit, so no later run builds it or an older one again (the name counts, not the file)
-        if: steps.wait.outputs.tested == 'true' && inputs.commit != ''
+        if: steps.wait.outputs.upload == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: play-commit-${{ steps.wait.outputs.sha }}
@@ -89,7 +99,7 @@ jobs:
           HAS_GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON != '' }}
           HAS_WIF_PROVIDER: ${{ vars.WIF_PROVIDER != '' }}
           HAS_PLAY_WIF_SERVICE_ACCOUNT: ${{ vars.PLAY_WIF_SERVICE_ACCOUNT != '' }}
-          PLAY_EVENT: ${{ inputs.commit != '' && 'push' || 'workflow_dispatch' }}
+          PLAY_EVENT: ${{ needs.green.outputs.upload == 'true' && 'push' || 'workflow_dispatch' }}
         run: python3 -I scripts/play_gate.py
       - if: steps.gate.outputs.build == 'true'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -126,7 +136,7 @@ jobs:
   upload:
     name: upload to the Play internal track
     needs: [green, build]
-    if: inputs.commit != '' && needs.build.outputs.upload == 'true'
+    if: needs.green.outputs.upload == 'true' && needs.build.outputs.upload == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: play-internal
@@ -146,7 +156,7 @@ jobs:
           path: ${{ runner.temp }}/aab
       - name: authenticate through Workload Identity Federation (no key; M6-O8)
         id: auth
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: ${{ vars.WIF_PROVIDER }}
           service_account: ${{ vars.PLAY_WIF_SERVICE_ACCOUNT }}

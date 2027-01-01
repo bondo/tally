@@ -4,6 +4,7 @@ import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.hasRoom
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.list.AfterDenial
@@ -91,8 +92,9 @@ internal class ListCommits(
     /**
      * [sent], denied: classified on the list as the server holds it ([serverList]; null: not there or being deleted),
      * and followed; told of as not saved when the server was never answered for it (M2-322); nothing for a user signed
-     * out since ([FirestoreSession.readBack]); its [entry] in the record is then forgotten, a resend having its own;
-     * a rename denied as its list's create was is left to that create, which, once told of, takes it along.
+     * out since ([FirestoreSession.readBack]); its [entry] in the record is then forgotten, a resend having its own,
+     * but one told of only once its message was shown, a new list with all that was queued on it (M2-213.4); a rename
+     * denied as its list's create was is left to that create, whose message takes it along.
      */
     private fun denied(
         sent: Sent,
@@ -106,21 +108,42 @@ internal class ListCommits(
                 val server = if (read.isSuccessful) read.result?.takeIf { !it.deleting } else null
                 if (server != null) changes.createAnswered(sent.listId, denied = false)
                 val kind = changes.classify(sent.listId, sent.number, sent.change, server?.name, answered)
-                val again = changes.again(sent.listId, sent.change)
-                val after = CountedWrites.after(kind, sent.sends, answered && server?.editable != false)
-                when (after) {
-                    AfterDenial.Drop -> Unit
-                    AfterDenial.Show -> session.told.tryEmit(ItemDenial(sent.listId, null, kind))
-                    AfterDenial.Resend -> queue(sent.copy(change = again, sends = sent.sends + 1))
-                }
+                val after = followed(sent, kind, entry, answered && server?.editable != false)
                 if (new) createFollowed(sent.listId, kind, after)
-                if (new || server != null || kind != DeniedWrite.Superseded) session.followed(entry)
+                val left = !new && server == null && kind == DeniedWrite.Superseded
+                if (after != AfterDenial.Show && !left) session.followed(entry)
                 classified(kind)
             } else if (new) {
                 createNotFollowed(sent.listId)
             }
         }
     }
+
+    /**
+     * What follows [sent], noted as [entry] and denied as [kind]: a drop, a resend, or that the user is told that it is
+     * lost, as one that the phone has no room to send again is (M2-372.2).
+     */
+    private fun followed(
+        sent: Sent,
+        kind: DeniedWrite,
+        entry: String?,
+        editable: Boolean,
+    ): AfterDenial {
+        val after = CountedWrites.after(kind, sent.sends, editable)
+        val full = after == AfterDenial.Resend && !session.hasRoom(sent.listId, null) { refused(sent, entry) }
+        if (after == AfterDenial.Show) {
+            session.told.tryEmit(ItemDenial(sent.listId, null, kind, onShown = refused(sent, entry)))
+        } else if (after == AfterDenial.Resend && !full) {
+            queue(sent.copy(change = changes.again(sent.listId, sent.change), sends = sent.sends + 1))
+        }
+        return if (full) AfterDenial.Show else after
+    }
+
+    /** Marks [sent], noted as [entry], as lost, a new list with all on it: what forgets it once that was shown. */
+    private fun refused(
+        sent: Sent,
+        entry: String?,
+    ): () -> Unit = if (sent.change.kind != null) session.refused(sent.listId, null) else session.refused(listOf(entry))
 
     /** The denied create of [listId], of [kind], was followed by [after]: sent again, it still holds what it held. */
     private fun createFollowed(
@@ -130,7 +153,6 @@ internal class ListCommits(
     ) {
         if (after == AfterDenial.Resend) return
         if (after == AfterDenial.Show) {
-            session.queued?.dropped(listId)
             session.deniedLists.lost(listId).forEach(HeldChange::lost)
             session.keptLists.gone(listId)
         } else if (kind == DeniedWrite.Superseded) {

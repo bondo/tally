@@ -253,13 +253,20 @@ export const ORDERS: [Variant, ...Variant[]] = [
 ];
 
 // Entries (M3-08.1.1): a change's writes to the item and its entry. "alone" is a removal's entry of an item that is
-// not there, without a write, so that only the entry's own rule judges it.
+// not there, without a write, so that only the entry's own rule judges it. The next three are of the list's name (M3-19):
+// its rename, and an entry of the name it has, beside the deleting flag and without a write. The last two are of My order
+// (M3-25.1): a move of I1 from its place to another, and one that takes it out.
 const fields = (of: m.Doc): m.Fields => new m.Fields(of);
 const MILK = fields({ name: "Milk", have: false, createdAt: m.T0 });
 const now = (uid: string): m.Doc => ({ updatedAt: m.NOW, updatedBy: uid });
 type Edit = (uid: string, lid: string) => [m.Write[], m.Doc];
 const UNTICKED = fields({ have: false });
-const CHANGES: Record<"tick" | "rename" | "remove" | "add" | "alone", Edit> = {
+const named = (name: string): m.Fields => fields({ name });
+const at = (place: string): m.Fields => fields({ place });
+const KEPT: m.Doc = { item: null, before: named("Fish"), after: named("Food") };
+type Kind =
+    "tick" | "rename" | "remove" | "add" | "alone" | "list" | "flag" | "still" | "move" | "back";
+const CHANGES: Record<Kind, Edit> = {
     tick: (uid, lid) => [
         [up(item(lid), { have: true, ...now(uid) }), up(list(lid), count(I1, 2, 2))],
         { before: UNTICKED, after: fields({ have: true }), name: "Milk" },
@@ -280,6 +287,20 @@ const CHANGES: Record<"tick" | "rename" | "remove" | "add" | "alone", Edit> = {
         { item: I2, before: null, after: MILK },
     ],
     alone: () => [[], { item: I9, before: MILK, after: null }],
+    list: (_uid, lid) => [
+        [up(list(lid), { name: "Fish", updatedAt: m.NOW })],
+        { item: null, before: named("Food"), after: named("Fish") },
+    ],
+    flag: (_uid, lid) => [[up(list(lid), { deleting: true, updatedAt: m.NOW })], KEPT],
+    still: () => [[], KEPT],
+    move: (_uid, lid) => [
+        [placed(lid, MOVED)],
+        { before: at("G"), after: at("V"), name: "Milk", move: true },
+    ],
+    back: (_uid, lid) => [
+        [placed(lid, {})],
+        { before: at("G"), after: fields({}), name: "Milk", move: true, undoes: I1 },
+    ],
 };
 // Each variant of "entry: write": the model's verdict for a member, the change, what its entry has instead, and the
 // log, the entry's id, the keys of the list and the member's joinedAt when not the usual ones.
@@ -292,11 +313,14 @@ export const ENTRIES: [Written, ...Written[]] = [
     [YES, "alone", {}],
     [YES, "rename", { base: m.T0, undoes: I1, step: "before" }],
     [YES, "rename", { redoes: I2, step: "other" }],
+    [YES, "rename", { undoes: I2, step: "late" }],
     [NO, "alone", { undoes: I9 }],
     [NO, "alone", { redoes: I1 }],
     [NO, "alone", { undoes: I1, redoes: I2 }],
     [NO, "alone", { step: "other" }],
     [NO, "alone", { undoes: I1, step: "both" }],
+    [NO, "alone", { step: "late" }],
+    [NO, "alone", { redoes: I2, step: "late" }],
     [NO, "alone", { at: m.T0 }],
     [NO, "alone", { name: "Milk" }],
     [NO, "alone", { item: `${I9}/x/y` }],
@@ -313,6 +337,35 @@ export const ENTRIES: [Written, ...Written[]] = [
     [NO, "alone", {}, { list: { historyFrom: OPENED } }],
     [NO, "alone", {}, { joinedAt: OPENED }],
     [NO, "alone", {}, { none: true }],
+    [YES, "list", {}],
+    [YES, "list", { base: m.T0, before: named(EIGHTY), undoes: I1 }],
+    [NO, "list", { after: named("Food") }],
+    [NO, "list", { before: named(EIGHTY_ONE) }],
+    [NO, "list", { before: named(EIGHTY_ONE), undoes: I1 }],
+    [NO, "list", { before: fields({ name: "Food", have: false }) }],
+    [NO, "list", { before: null }],
+    [NO, "list", { name: "Milk" }],
+    [NO, "list", { mine: true }],
+    [YES, "list", { undoes: I1, step: "other" }],
+    [NO, "list", { step: "other" }],
+    [NO, "list", { undoes: I1, step: "both" }],
+    [NO, "list", { redoes: I1 }],
+    [NO, "list", {}, { log: G2 }],
+    [NO, "list", { item: I1 }],
+    [NO, "tick", { item: null }],
+    [NO, "flag", {}],
+    [NO, "still", {}],
+    [YES, "move", {}],
+    [YES, "move", { before: fields({}), redoes: I2 }],
+    [YES, "back", {}],
+    [NO, "move", { after: at("W") }],
+    [NO, "move", { name: "" }],
+    [NO, "move", { move: false }],
+    [NO, "move", { base: m.T0 }],
+    [NO, "move", { step: "other", undoes: I1 }],
+    [NO, "move", { before: at("V0") }],
+    [NO, "move", { before: fields({ place: "G", createdBy: ALICE }) }],
+    [NO, "back", { item: `${I1}x` }],
 ];
 
 // The n-th variant of a document: users doc holding null or an id, member doc of either role,
@@ -818,6 +871,72 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const world = v === 1 ? logged(lid) : v === 5 ? flagged(lid) : ITEMED;
         return draft(uid, world, up(list(lid), { ...start, ...wrong[v - 2] }));
     },
+    // M3-09, the share of a list with a history: L1 is the caller's and private, by n % 4 carol's (0) and alice's
+    // (1), as a member of H1 and not; carol's share of bob's (2); dan's with his tombstone (3); by (n >> 2) % 8: the
+    // share (0); as an older version's, with neither key (1); historyFrom at another time (2); without historyPrivate
+    // (3), or false (4); with a rename (5); from H2 to H1 (6); the list without a history (7).
+    "list: share": (n) => {
+        const v = (n >> 2) % 8;
+        const uid = [CAROL, ALICE, CAROL, DAN][n % 4] ?? CAROL;
+        const stored: m.Doc = {
+            ...{ createdBy: n % 4 === 2 ? BOB : uid, sharedWith: v === 6 ? H2 : null },
+            ...(v === 7 ? {} : { historyFrom: m.T0 }),
+        };
+        const share: m.Doc = { sharedWith: uid === DAN ? H2 : H1, updatedAt: m.NOW };
+        const changed: m.Doc = {
+            ...share,
+            ...(v === 1 ? {} : { historyFrom: v === 2 ? OPENED : m.NOW }),
+            ...(v === 1 || v === 3 ? {} : { historyPrivate: v !== 4 }),
+            ...(v === 5 ? { name: "Fish" } : {}),
+        };
+        const world = { ...ITEMED, [list(L1)]: { ...ITEMED[list(L1)], ...stored } };
+        return draft(uid, world, up(list(L1), changed));
+    },
+    // M3-09, close a log: by writer(n); by (n >> 2) % 11: one's own (0); that of dan, no member of H1 (1; in L3, by
+    // dan, alice's), of dan as one (2), of alice as the list's creator, removed from H1 (3, her own by her); one's own again with
+    // another until (4), another since (5), another key (6), bob's uid (7), or no uid (8); the closed one once more
+    // (9), or with one's own uid (10).
+    "log: close": (n) => {
+        const [uid, lid] = writer(n);
+        const v = (n >> 2) % 11;
+        const of = v === 3 || uid === DAN ? ALICE : DAN;
+        const world: Record<string, m.Doc> = {
+            ...logged(lid, v === 3 ? { createdBy: ALICE } : {}),
+            ...(v === 2 ? { [m.member(H1, DAN)]: MEMBER } : {}),
+            [log(lid, G1)]: { uid: v > 0 && v < 4 ? of : uid, since: m.T0 },
+        };
+        const wrong: m.Doc[] = [{ until: m.T0 }, { since: OPENED }, { name: "C" }, { uid: BOB }];
+        const closed: m.Doc = { uid: v === 10 ? uid : null, until: m.NOW, ...wrong[v - 4] };
+        const id = log(lid, v > 8 ? G3 : G1);
+        return draft(uid, world, v === 8 ? up(id, { until: m.NOW }) : up(id, closed));
+    },
+    // M3-09.1, delete a list with a history, deleting: by writer(n), or (5, 7 to 9, 11) carol or alice in her L1, its logs and entries from T0 (older than what
+    // carol reads) and OPENED; by (n >> 2) % 13: the later entry (0), the older one (1); her log, the later one (2), an older one
+    // (3); (0) while the list is not deleting (4); historyCleared (6), with a rename (5), with historyPrivate stored (7), on a list that is not
+    // deleting (8), or of false (9); the list's delete after it (10) and without it (11); an
+    // entry that is gone (12).
+    "history: delete": (n) => {
+        const v = (n >> 2) % 13;
+        const [uid, lid] = writer([5, 7, 8, 9, 11].includes(v) ? n & 2 : n);
+        const world: Record<string, m.Doc> = {
+            ...logged(lid, {
+                historyFrom: new Date(OPENED.getTime() - 1000),
+                ...(v === 4 || v === 8 ? {} : { deleting: true }),
+                ...(v === 7 ? { historyPrivate: true } : {}),
+                ...(v === 10 ? { historyCleared: true } : {}),
+            }),
+            [log(lid, G1)]: { uid, since: OPENED },
+        };
+        const entry = (cid: string): string => `${log(lid, G3)}/changes/${cid}`;
+        world[entry(I1)] = { item: I1, at: m.T0 };
+        world[entry(I2)] = { item: I1, at: OPENED };
+        const gone = [entry(I2), entry(I1), log(lid, G1), log(lid, G3), entry(I2)][v];
+        if (v === 12) return draft(uid, world, del(entry(I3)));
+        if (gone ?? v > 9) return draft(uid, world, del(gone ?? list(lid)));
+        const more: m.Doc = v === 5 ? { name: "Fish" } : {};
+        const cleared: m.Doc = { historyCleared: v !== 9, updatedAt: m.NOW, ...more };
+        return draft(uid, world, up(list(lid), cleared));
+    },
     // M3-08, make a log: by writer(n); by (n >> 2) % 9: one's own (0); an id of 21 characters (1); bob's
     // uid (2); a uid of null (3); another since (4); with an until (5); the list without a history (6) or
     // deleting (7); over a stored log of carol's (8).
@@ -873,12 +992,16 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         return { ...draft(uid, world), read };
     },
     // M3-08.1.1, write an entry with its change: ENTRIES by n >> 2, by writer(n), into their own log, G1, whose
-    // entries are I1, a change, and I2, its Undo (M3-08.1.1.1); G2 is bob's here.
+    // entries are I1, a change, and I2, its Undo (M3-08.1.1.1); G2 is bob's here. Past the first round of ENTRIES, a
+    // variant that is denied for itself is written only by carol in L2 or alice in L1, who may write, so that nothing
+    // else denies it: half of its cases judged only the writer, too few for its mutant to be found (M3-19).
     "entry: write": (n) => {
-        const [uid, lid] = writer(n);
-        const [, change, more, around = {}] = ENTRIES[(n >> 2) % ENTRIES.length] ?? ENTRIES[0];
+        const v = n >> 2;
+        const [want, change, more, around = {}] = ENTRIES[v % ENTRIES.length] ?? ENTRIES[0];
+        const [uid, lid] = writer(want === NO && v >= ENTRIES.length ? n - (n % 2) : n);
         const [writes, entry] = CHANGES[change](uid, lid);
         const world = around.none ? { ...ITEMED } : logged(lid, around.list);
+        if (change === "move" || change === "back") world[m.order(lid)] = ORDER;
         world[log(lid, G1)] = { uid, since: m.T0 };
         world[log(lid, G2)] = { uid: BOB, since: m.T0 };
         world[`${log(lid, G1)}/changes/${I1}`] = { item: I1, at: m.T0 };
@@ -929,11 +1052,32 @@ const KEYS: Record<string, string[]> = {
     households: [...Object.keys(LIVE), "inviteWindow", "invitesInWindow", "countedInvite"],
     members: [...Object.keys(MEMBER), "viaInvite"],
     invites: Object.keys(ASKED),
-    lists: [...m.LIST_KEYS, "countedItem", "deleting", "sort", "updatedBy", "historyFrom"],
+    lists: [
+        ...m.LIST_KEYS,
+        "countedItem",
+        "deleting",
+        "sort",
+        "updatedBy",
+        "historyFrom",
+        "historyPrivate",
+        "historyCleared",
+    ],
     items: [...m.ITEM_KEYS, ...m.YEARS],
     order: Object.keys(ORDER),
     history: ["uid", "since", "until"],
-    changes: ["item", "before", "after", "at", "base", "name", "undoes", "redoes", "step", "mine"],
+    changes: [
+        "item",
+        "before",
+        "after",
+        "at",
+        "base",
+        "name",
+        "undoes",
+        "redoes",
+        "step",
+        "mine",
+        "move",
+    ],
 };
 
 const KINDS = "value value value field field field rename rename clone clone drop extra op id omit";
@@ -1016,9 +1160,13 @@ function change(d: Draft, t: Tweak, paths: string[]): void {
 // templates take one case in 8 by a value drawn last, so every other case is drawn as before them;
 // M2-11's list delete templates take two of the other values, one case in 16; M2-17's Undo and
 // anonymise two more; M2-270.2's order three more, for its many variants (fuzz-mutants.ts has their reach); M3-08's
-// start and logs three more, M3-08.1's entries one, M3-08.1.1's writing them three, for their many variants.
+// start and logs three more, M3-08.1's entries one, M3-08.1.1's writing them three, for their many variants; M3-09's
+// share and closing one each; M3-09.1's deletes one.
 // M2-270.3's `order`, drawn after it, puts an order beside some of the other cases (besides).
 const ITEMS = [
+    "history: delete",
+    "list: share",
+    "log: close",
     "entry: write",
     "entry: write",
     "entry: write",
@@ -1059,7 +1207,7 @@ export const cases = fc
         item: fc.noBias(fc.nat(31)),
         order: fc.noBias(fc.nat(15)),
     })
-    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 14] ?? c.template }));
+    .map(({ item, ...c }) => ({ ...c, template: ITEMS[item - 11] ?? c.template }));
 type Drawn = typeof cases extends fc.Arbitrary<infer T> ? T : never;
 export type Case = Omit<Drawn, "order"> & { order?: number };
 const base = (template: string): Case => ({ template, n: 0, tweaks: [], background: [] });
@@ -1112,7 +1260,7 @@ export function sdk(d: m.Doc): Record<string, unknown> {
 }
 
 type Query = ReturnType<ReturnType<h.Db["collection"]>["where"]>;
-function send(db: h.Db, r: m.Request): Promise<unknown> {
+export function send(db: h.Db, r: m.Request): Promise<unknown> {
     if (r.op !== "commit") {
         if (r.op === "get") return db.doc(r.path).get();
         let query: Query = db.collection(r.path);
@@ -1129,7 +1277,8 @@ function send(db: h.Db, r: m.Request): Promise<unknown> {
     return batch.commit();
 }
 
-const symbols = (_k: string, v: unknown): unknown => (typeof v === "symbol" ? v.toString() : v);
+export const symbols = (_k: string, v: unknown): unknown =>
+    typeof v === "symbol" ? v.toString() : v;
 
 // Runs the property of the fuzz on `rules`: for every case the emulator's verdict must be the
 // model's. A failure names both and the case built.

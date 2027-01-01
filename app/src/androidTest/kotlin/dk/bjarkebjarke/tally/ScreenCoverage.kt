@@ -126,6 +126,11 @@ val SCREEN_COVERAGE =
             "create_list_dialog",
             "ListScreensTest#aCreatorRenamesRemovesWithUndoGoesOfflineAndDeletes",
         ),
+        ScreenCoverage(
+            "ChangeLogScreen",
+            "change_log",
+            "ChangeLogScreenTest#theLogAndItsStatesPassTheChecks",
+        ),
         ScreenCoverage("OpenListScreen", "open_list_items", "JourneyTest#theSecondUserJoinsTheFirstUsersHousehold"),
         ScreenCoverage(
             "ItemSheet",
@@ -142,6 +147,11 @@ val SCREEN_COVERAGE =
             "ShareListDialog",
             "share_list_dialog",
             "StopSharingTest#theMemberNoLongerSeesAListItsCreatorStoppedSharing",
+        ),
+        ScreenCoverage(
+            "SortOrderDialog",
+            "sort_order_dialog",
+            "ListDialogsEndFlowTest#aDialogOpenWhenItsListGoesAwayIsNotThereWhenTheListIsOpenedAgain",
         ),
         ScreenCoverage(
             "RenameListDialog",

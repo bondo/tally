@@ -4,13 +4,22 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher.Companion.expectValue
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
@@ -44,9 +53,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 
 // trace: M3-05.2 ITEM-06.1 ITEM-06.3 ITEM-06.4 ITEM-06.8 ITEM-06.9 ITEM-07.1 ITEM-07.2 ITEM-07.4
+// trace: M3-28 ITEM-06.3
 // trace: M2-199.3.3.1 LIST-06.1 LIST-06.4
 
 private fun list(
@@ -81,7 +92,7 @@ class UndoRedoScreenTest {
     private val restartLoss = MutableSharedFlow<Unit>(replay = 1)
     private val pins = FakePinnedLists()
     private val archive = FakeArchivedLists(pins = pins)
-    private val work = OpenListWork(pins = pins, lost = restartLoss, archive = archive)
+    private val work = OpenListWork(pins = pins, lost = RestartLoss(restartLoss), archive = archive)
 
     /** Holds an Undo back until a test completes it; completed for every other test. */
     private var gate = CompletableDeferred(Unit)
@@ -311,6 +322,76 @@ class UndoRedoScreenTest {
         compose.waitForIdle()
         tap("Undo")
         says("Not undone: someone else changed “Milk”")
+    }
+
+    /** Milk and Bread are ticked by me, after [older] of mine, and Anna then takes both ticks off. */
+    private fun twoTicksTakenOff(older: suspend () -> Unit) {
+        val bread = milk.copy(id = "2", name = "Bread")
+        show()
+        items.seed(list(2), listOf(milk, bread))
+        runBlocking {
+            older()
+            for (id in listOf("1", "2")) items.setHave("l1", id, true)
+            val open = items.open("l1").first() as OpenList.Open
+            items.seed(open.list, open.items.map { it.copy(have = false, updatedBy = "anna") })
+        }
+        compose.waitForIdle()
+    }
+
+    private val twoSkipped = "2 changes skipped: the same things were changed later"
+
+    /** One text node with both lines, in full, which TalkBack reads out as the message comes. */
+    private fun saysBothLines(first: String) {
+        val message = compose.onNodeWithText("$first\n$twoSkipped").assertIsDisplayed()
+        message.assert(hasAnyAncestor(expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)))
+        val layouts = mutableListOf<TextLayoutResult>()
+        message.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        layouts.single().didOverflowHeight shouldBe false // not hasVisualOverflow: OpenListTypeLineTest
+        val (text, screen) = message.fetchSemanticsNode().boundsInRoot to compose.onRoot().fetchSemanticsNode().size
+        (text.top >= 0 && text.bottom <= screen.height && text.right <= screen.width) shouldBe true
+    }
+
+    @Test
+    fun oneTapPassesOverWhatSomeoneElseChangedAndSaysBothInOneMessage() {
+        twoTicksTakenOff { items.save("l1", milk, ItemFields("Oat milk"), false) }
+        tap("Undo")
+        saysBothLines("Undone: “Milk” renamed to “Oat milk”")
+        undo().assertIsNotEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "en", fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // lines as wide as on a phone
+    fun theMessageOfATapThatPassesOverChangesShowsBothLinesAtTwiceTheFontSize() {
+        twoTicksTakenOff { items.save("l1", milk, ItemFields("Oat milk"), false) }
+        tap("Undo")
+        saysBothLines("Undone: “Milk” renamed to “Oat milk”")
+    }
+
+    @Test
+    fun aTapThatPassesOverAllThatIsLeftSaysOnlyThat() {
+        twoTicksTakenOff {}
+        tap("Undo")
+        says(twoSkipped)
+        undo().assertIsNotEnabled()
+        redo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun aTapThatPassesOverChangesToTheRemovalClosesItsSnackbar() {
+        val bread = milk.copy(id = "2", name = "Bread")
+        show()
+        items.seed(list(2), listOf(milk, bread))
+        remove()
+        says("“Milk” removed")
+        runBlocking { items.setHave("l1", "2", true) }
+        items.seed(list(1), listOf(bread.copy(updatedBy = "anna")))
+        compose.waitForIdle()
+        tap("Undo")
+        says("“Milk” is back\n1 change skipped: the same thing was changed later")
+        compose.runOnIdle { model.dismissNotice() }
+        compose.waitForIdle()
+        model.notice.value shouldBe null
     }
 
     @Test

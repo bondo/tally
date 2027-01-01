@@ -9,6 +9,7 @@ android {
 }
 
 dependencies {
+    api(libs.kotlinx.coroutines.core) // SlowLink's answers
     // #1009 R1-01: the REST helper's timeout, on the JVM with a fake connection (the test JVM blocks every socket).
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)

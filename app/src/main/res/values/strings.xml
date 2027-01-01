@@ -50,8 +50,12 @@
     <string name="signin_no_account">This phone has no <xliff:g id="google">Google</xliff:g> account. Add one, or use email and password.</string>
     <string name="signin_email_has_password">This email already has an account. Sign in with your email and password.</string>
     <string name="signin_failed">Could not sign in. Try again.</string>
+    <!-- AUTH-02.2, AUTH-02.3 (flow.md 8.1): the session ended, but not on this phone. -->
+    <string name="signin_session_ended">You were signed out. Sign in again.</string>
+    <string name="signin_session_ended_unsent">You were signed out. Sign in again. Changes that were not sent are lost.</string>
     <!-- AUTH-07, wireframes 24, 25: email sign-in. The failed-sign-in text names Google only while Google sign-in is on (M1-86). -->
     <string name="email_signin_title">Sign in</string>
+    <string name="signin_signing_in">Signing in…</string>
     <string name="email_signin_button">Sign in</string>
     <string name="email_signin_forgot">Forgot password?</string>
     <string name="email_signin_no_account">No account yet?</string>
@@ -75,6 +79,7 @@
     <string name="verify_title">Check your email</string>
     <string name="verify_body">We sent a link to <xliff:g id="email" example="anna@example.com">%1$s</xliff:g>. Open it, then tap Continue.</string>
     <string name="verify_body_no_email">We sent a link to your email. Open it, then tap Continue.</string>
+    <string name="verify_body_unsent">The email could not be sent. Tap Send again.</string>
     <string name="verify_note">If you already have an account with this email, no new email is sent: sign in the way you created it.</string>
     <string name="verify_continue">Continue</string>
     <string name="verify_send_again">Send again</string>
@@ -122,6 +127,7 @@
     <!-- Second line of the Sign out row. -->
     <string name="account_sign_out_body">Removes your lists from this phone</string>
     <string name="account_sign_out_failed">Could not sign out. Try again.</string>
+    <string name="account_sign_out_slow">Still signing out. This can take about a minute.</string>
     <!-- Title and second line of the crash report switch in Account. -->
     <string name="account_crash_title">Send crash reports</string>
     <string name="account_crash_body">Off until you turn it on. Helps fix crashes.</string>
@@ -331,6 +337,8 @@
     <string name="open_list_read_only">Update the app to edit this list</string>
     <!-- SYNC-01: offline, a list whose items this phone does not hold (under the offline banner). -->
     <string name="open_list_not_on_phone">The items of this list are not on this phone yet. It needs a connection.</string>
+    <!-- An open list whose items have not come after a second (online). -->
+    <string name="open_list_fetching">Fetching the items…</string>
     <!-- Screen reader label of the back arrow on an open list. -->
     <string name="open_list_back">Back</string>
     <!-- Screen reader label of an item's checkbox; %1$s is the item's name. -->
@@ -369,6 +377,12 @@
     <!-- Buttons side by side in the add item sheet: Done closes it, Add saves the item. -->
     <string name="item_sheet_done">Done</string>
     <string name="item_sheet_add">Add</string>
+    <string name="open_list_move_top">Move to top</string>
+    <string name="open_list_move_up">Move up</string>
+    <string name="open_list_move_down">Move down</string>
+    <string name="open_list_move_bottom">Move to bottom</string>
+    <string name="open_list_move_handle">Move <xliff:g id="item_name" example="Milk">%1$s</xliff:g></string>
+    <string name="open_list_moved"><xliff:g id="item_name" example="Milk">%1$s</xliff:g>, <xliff:g id="position" example="3">%2$d</xliff:g> of <xliff:g id="total" example="12">%3$d</xliff:g></string>
     <!-- Screen reader label of the menu button on an open list. -->
     <string name="open_list_menu">List menu</string>
     <!-- Entries of the list's menu: the one that fits whether the list is pinned to the top of the Lists screen. -->
@@ -392,6 +406,14 @@
         <item quantity="one">You cannot archive more than <xliff:g id="max" example="500">%1$d</xliff:g> list</item>
         <item quantity="other">You cannot archive more than <xliff:g id="max" example="500">%1$d</xliff:g> lists</item>
     </plurals>
+    <string name="sort_order">Sort order</string>
+    <string name="sort_order_by_name">By name</string>
+    <string name="sort_order_by_year">By release year</string>
+    <string name="sort_order_mine">My order</string>
+    <string name="sort_order_mine_note">Move items with the handle at the end of each row. New items go last.</string>
+    <string name="sort_order_shared">The sort order is the same for everyone who can see this list.</string>
+    <string name="sort_order_for_all">“My order” applies to everyone who can see this list</string>
+    <string name="sort_order_needs_connection">This needs a connection: the whole list is not on this phone yet</string>
     <string name="open_list_rename">Rename list</string>
     <string name="rename_list_confirm">Rename</string>
     <string name="open_list_delete">Delete list</string>
@@ -429,14 +451,23 @@
     <string name="open_list_undone_unticked">Undone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” unticked</string>
     <string name="open_list_undone_renamed">Undone: “<xliff:g id="old_name" example="Milk">%1$s</xliff:g>” renamed to “<xliff:g id="new_name" example="Oat milk">%2$s</xliff:g>”</string>
     <string name="open_list_undone_changed">Undone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” changed</string>
+    <string name="open_list_undone_moved">Undone: “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” moved</string>
     <string name="open_list_redone_added">Redone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” added</string>
     <string name="open_list_redone_removed">Redone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” removed</string>
     <string name="open_list_redone_ticked">Redone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” ticked</string>
     <string name="open_list_redone_unticked">Redone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” unticked</string>
     <string name="open_list_redone_renamed">Redone: “<xliff:g id="old_name" example="Milk">%1$s</xliff:g>” renamed to “<xliff:g id="new_name" example="Oat milk">%2$s</xliff:g>”</string>
     <string name="open_list_redone_changed">Redone: “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>” changed</string>
+    <string name="open_list_redone_moved">Redone: “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” moved</string>
     <string name="open_list_not_undone">Not undone: someone else changed “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>”</string>
     <string name="open_list_not_redone">Not redone: someone else changed “<xliff:g id="item_name" example="Heart">%1$s</xliff:g>”</string>
+    <string name="open_list_not_undone_moved">Not undone: the order has changed since “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was moved</string>
+    <string name="open_list_not_redone_moved">Not redone: the order has changed since “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was moved</string>
+    <!-- A line of its own below the message of an Undo or Redo, or alone (M3-28). -->
+    <plurals name="open_list_steps_skipped">
+        <item quantity="one"><xliff:g id="change_count" example="1">%1$d</xliff:g> change skipped: the same thing was changed later</item>
+        <item quantity="other"><xliff:g id="change_count" example="30">%1$d</xliff:g> changes skipped: the same things were changed later</item>
+    </plurals>
     <string name="open_list_item_gone">This item was removed</string>
     <!-- On the Lists screen, which shows neither: %1$s and %2$s are the names (M2-266). -->
     <string name="home_item_removed_from">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was removed from <xliff:g id="list_name" example="Groceries">%2$s</xliff:g></string>
@@ -446,7 +477,19 @@
         <item quantity="other"><xliff:g id="item_count" example="12">%1$d</xliff:g> more items were removed from <xliff:g id="list_name" example="Groceries">%2$s</xliff:g></item>
     </plurals>
     <string name="home_list_full"><xliff:g id="list_name" example="Groceries">%1$s</xliff:g> is full</string>
+    <!-- Short message at the bottom when the server refused added items as the list is full. -->
+    <plurals name="open_list_items_not_added">
+        <item quantity="one">The list is full: <xliff:g id="item_count" example="1">%d</xliff:g> item was not added</item>
+        <item quantity="other">The list is full: <xliff:g id="item_count" example="6">%d</xliff:g> items were not added</item>
+    </plurals>
+    <!-- The same on the Lists screen, with the name of the list. -->
+    <plurals name="home_items_not_added">
+        <item quantity="one"><xliff:g id="list_name" example="Groceries">%2$s</xliff:g> is full: <xliff:g id="item_count" example="1">%1$d</xliff:g> item was not added</item>
+        <item quantity="other"><xliff:g id="list_name" example="Groceries">%2$s</xliff:g> is full: <xliff:g id="item_count" example="6">%1$d</xliff:g> items were not added</item>
+    </plurals>
     <string name="open_list_gone">This list is no longer available</string>
+    <!-- Short message at the bottom when a change was not saved because the phone has too little free space. -->
+    <string name="open_list_out_of_storage">Your phone is out of storage. The change was not saved.</string>
     <string name="open_list_changes_lost">Some changes could not be saved</string>
     <!-- Short message at the bottom when the server refused changes made on this phone. -->
     <plurals name="open_list_changes_dropped">
@@ -487,4 +530,126 @@
     <string name="totp_off_text">You will only need your password to sign in.</string>
     <string name="totp_off_confirm">Turn off</string>
     <string name="totp_off_failed">Two-step verification could not be turned off. Try again.</string>
+    <!-- The log of changes (flow.md 5.2): each line by me, by a member (%1$s) and by nobody. -->
+    <string name="log_added_you">You added “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”</string>
+    <string name="log_added_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> added “<xliff:g id="item_name" example="Milk">%2$s</xliff:g>”</string>
+    <string name="log_added_nobody">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was added</string>
+    <string name="log_put_back_you">You put “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” back</string>
+    <string name="log_put_back_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> put “<xliff:g id="item_name" example="Milk">%2$s</xliff:g>” back</string>
+    <string name="log_put_back_nobody">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was put back</string>
+    <string name="log_removed_you">You removed “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”</string>
+    <string name="log_removed_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> removed “<xliff:g id="item_name" example="Milk">%2$s</xliff:g>”</string>
+    <string name="log_removed_nobody">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was removed</string>
+    <string name="log_ticked_you">You ticked “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”</string>
+    <string name="log_ticked_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> ticked “<xliff:g id="item_name" example="Milk">%2$s</xliff:g>”</string>
+    <string name="log_ticked_nobody">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was ticked</string>
+    <string name="log_unticked_you">You unticked “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”</string>
+    <string name="log_unticked_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> unticked “<xliff:g id="item_name" example="Milk">%2$s</xliff:g>”</string>
+    <string name="log_unticked_nobody">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was unticked</string>
+    <string name="log_changed_you">You changed “<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”</string>
+    <string name="log_changed_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> changed “<xliff:g id="item_name" example="Milk">%2$s</xliff:g>”</string>
+    <string name="log_changed_nobody">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>” was changed</string>
+    <string name="log_renamed_you">You renamed “<xliff:g id="old_name" example="Milk">%1$s</xliff:g>” to “<xliff:g id="new_name" example="Oat milk">%2$s</xliff:g>”</string>
+    <string name="log_renamed_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> renamed “<xliff:g id="old_name" example="Milk">%2$s</xliff:g>” to “<xliff:g id="new_name" example="Oat milk">%3$s</xliff:g>”</string>
+    <string name="log_renamed_nobody">“<xliff:g id="old_name" example="Milk">%1$s</xliff:g>” was renamed to “<xliff:g id="new_name" example="Oat milk">%2$s</xliff:g>”</string>
+    <string name="log_list_renamed_you">You renamed the list from “<xliff:g id="old_name" example="Food">%1$s</xliff:g>” to “<xliff:g id="new_name" example="Shopping">%2$s</xliff:g>”</string>
+    <string name="log_list_renamed_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> renamed the list from “<xliff:g id="old_name" example="Food">%2$s</xliff:g>” to “<xliff:g id="new_name" example="Shopping">%3$s</xliff:g>”</string>
+    <string name="log_list_renamed_nobody">The list was renamed from “<xliff:g id="old_name" example="Food">%1$s</xliff:g>” to “<xliff:g id="new_name" example="Shopping">%2$s</xliff:g>”</string>
+    <string name="log_changed_something_you">You changed something in the list</string>
+    <string name="log_changed_something_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> changed something in the list</string>
+    <string name="log_changed_something_nobody">Something in the list was changed</string>
+    <string name="log_release_year_changed">Release year changed from <xliff:g id="year" example="1986">%1$s</xliff:g> to <xliff:g id="year" example="1986">%2$s</xliff:g></string>
+    <string name="log_release_year_set">Release year set to <xliff:g id="year" example="1986">%1$s</xliff:g></string>
+    <string name="log_release_year_removed">Release year <xliff:g id="year" example="1986">%1$s</xliff:g> removed</string>
+    <string name="log_re_release_year_changed">Re-release year changed from <xliff:g id="year" example="1986">%1$s</xliff:g> to <xliff:g id="year" example="1986">%2$s</xliff:g></string>
+    <string name="log_re_release_year_set">Re-release year set to <xliff:g id="year" example="1986">%1$s</xliff:g></string>
+    <string name="log_re_release_year_removed">Re-release year <xliff:g id="year" example="1986">%1$s</xliff:g> removed</string>
+    <string name="log_release_year">Release year <xliff:g id="year" example="1986">%1$s</xliff:g></string>
+    <string name="log_item_ticked">Ticked</string>
+    <string name="log_with_undo">With Undo</string>
+    <string name="log_with_redo">With Redo</string>
+    <plurals name="log_ticks_you">
+        <item quantity="one">You ticked <xliff:g id="count" example="12">%1$d</xliff:g> item</item>
+        <item quantity="other">You ticked <xliff:g id="count" example="12">%1$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_ticks_named">
+        <item quantity="one"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> ticked <xliff:g id="count" example="12">%2$d</xliff:g> item</item>
+        <item quantity="other"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> ticked <xliff:g id="count" example="12">%2$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_ticks_nobody">
+        <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> item was ticked</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> items were ticked</item>
+    </plurals>
+    <string name="log_ticks_several_you">You ticked several items</string>
+    <string name="log_ticks_several_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> ticked several items</string>
+    <string name="log_ticks_several_nobody">Several items were ticked</string>
+    <plurals name="log_unticks_you">
+        <item quantity="one">You unticked <xliff:g id="count" example="12">%1$d</xliff:g> item</item>
+        <item quantity="other">You unticked <xliff:g id="count" example="12">%1$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_unticks_named">
+        <item quantity="one"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> unticked <xliff:g id="count" example="12">%2$d</xliff:g> item</item>
+        <item quantity="other"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> unticked <xliff:g id="count" example="12">%2$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_unticks_nobody">
+        <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> item was unticked</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> items were unticked</item>
+    </plurals>
+    <string name="log_unticks_several_you">You unticked several items</string>
+    <string name="log_unticks_several_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> unticked several items</string>
+    <string name="log_unticks_several_nobody">Several items were unticked</string>
+    <plurals name="log_adds_you">
+        <item quantity="one">You added <xliff:g id="count" example="12">%1$d</xliff:g> item</item>
+        <item quantity="other">You added <xliff:g id="count" example="12">%1$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_adds_named">
+        <item quantity="one"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> added <xliff:g id="count" example="12">%2$d</xliff:g> item</item>
+        <item quantity="other"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> added <xliff:g id="count" example="12">%2$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_adds_nobody">
+        <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> item was added</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> items were added</item>
+    </plurals>
+    <string name="log_adds_several_you">You added several items</string>
+    <string name="log_adds_several_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> added several items</string>
+    <string name="log_adds_several_nobody">Several items were added</string>
+    <plurals name="log_removals_you">
+        <item quantity="one">You removed <xliff:g id="count" example="12">%1$d</xliff:g> item</item>
+        <item quantity="other">You removed <xliff:g id="count" example="12">%1$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_removals_named">
+        <item quantity="one"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> removed <xliff:g id="count" example="12">%2$d</xliff:g> item</item>
+        <item quantity="other"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> removed <xliff:g id="count" example="12">%2$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="log_removals_nobody">
+        <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> item was removed</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> items were removed</item>
+    </plurals>
+    <string name="log_removals_several_you">You removed several items</string>
+    <string name="log_removals_several_named"><xliff:g id="member_name" example="Anna">%1$s</xliff:g> removed several items</string>
+    <string name="log_removals_several_nobody">Several items were removed</string>
+    <string name="log_names_three">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”, “<xliff:g id="item_name" example="Bread">%2$s</xliff:g>”, “<xliff:g id="item_name" example="Eggs">%3$s</xliff:g>”</string>
+    <plurals name="log_names_more_count">
+        <item quantity="one">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”, “<xliff:g id="item_name" example="Bread">%2$s</xliff:g>”, “<xliff:g id="item_name" example="Eggs">%3$s</xliff:g>” and <xliff:g id="count" example="9">%4$d</xliff:g> more</item>
+        <item quantity="other">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”, “<xliff:g id="item_name" example="Bread">%2$s</xliff:g>”, “<xliff:g id="item_name" example="Eggs">%3$s</xliff:g>” and <xliff:g id="count" example="9">%4$d</xliff:g> more</item>
+    </plurals>
+    <string name="log_names_more">“<xliff:g id="item_name" example="Milk">%1$s</xliff:g>”, “<xliff:g id="item_name" example="Bread">%2$s</xliff:g>”, “<xliff:g id="item_name" example="Eggs">%3$s</xliff:g>” and more</string>
+    <string name="log_time_range"><xliff:g id="first_time" example="08:40">%1$s</xliff:g>–<xliff:g id="last_time" example="08:52">%2$s</xliff:g></string>
+    <string name="log_day_today">Today</string>
+    <string name="log_day_yesterday">Yesterday</string>
+    <string name="log_day_not_sent">Not sent yet</string>
+    <string name="log_title">Changes</string>
+    <string name="log_show_older">Show older</string>
+    <string name="log_looked_back">No changes to show back to <xliff:g id="date" example="3 December">%1$s</xliff:g>, <xliff:g id="time" example="14:05">%2$s</xliff:g>.</string>
+    <string name="log_end_shared">The list was shared on <xliff:g id="date" example="1 December 2026">%1$s</xliff:g>. You see only changes made since then.</string>
+    <string name="log_end_start">The log starts on <xliff:g id="date" example="20 November 2026">%1$s</xliff:g>. Nothing older was recorded.</string>
+    <string name="log_end_older_versions">Changes made in an older version of <xliff:g id="app_name">Tally</xliff:g> can be missing.</string>
+    <string name="log_only_you">Only you can see the changes below. They were made before the list was shared on <xliff:g id="date" example="1 December 2026">%1$s</xliff:g>.</string>
+    <string name="log_offline">Offline: some changes may be missing</string>
+    <string name="log_not_on_phone">The changes of this list are not on this phone yet. Loading them needs a connection.</string>
+    <string name="log_failed">Could not read the changes</string>
+    <string name="log_notice">Some changes could not be loaded</string>
+    <string name="log_older_unread">Could not read older changes. Try again.</string>
+    <string name="log_none_title">No changes recorded yet</string>
+    <string name="log_none_body">Here you will see what is added, renamed, ticked or removed, who did it and when.</string>
 </resources>

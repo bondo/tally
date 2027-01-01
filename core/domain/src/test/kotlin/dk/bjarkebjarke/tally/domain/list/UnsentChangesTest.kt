@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 // trace: M2-18.1
+// trace: M2-411 SYNC-01.4
 
 /** M2.md L19: a listener's latest `hasPendingWrites` picks wireframe 39 for the sign-out question. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -78,6 +79,18 @@ class UnsentChangesTest :
                 reports.forEach { (id, pending) -> unsent.report("l$id", pending) }
                 unsent.seen shouldBe reports.groupBy { it.first }.values.any { it.last().second }
             }
+        }
+
+        // M2-411: the flag stays up over a second change, so the report is what tells that there is one to date.
+        test("each pending report raises changes, also while the flag is up; one with nothing pending does not") {
+            val unsent = UnsentChanges()
+            unsent.report("a", true)
+            val first = unsent.changes.value
+            unsent.report("a", true)
+            val second = unsent.changes.value
+            (second > first) shouldBe true
+            unsent.report("a", false)
+            unsent.changes.value shouldBe second
         }
 
         // M2-35.1 R1-01: a kept detached write ends once Firestore has sent it, or the bar would stay for ever.

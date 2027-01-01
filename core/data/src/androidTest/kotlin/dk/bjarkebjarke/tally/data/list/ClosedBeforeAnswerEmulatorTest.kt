@@ -7,18 +7,20 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
-import dk.bjarkebjarke.tally.data.SlowLink
 import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import dk.bjarkebjarke.tally.testing.android.HeldDocument
+import dk.bjarkebjarke.tally.testing.android.SlowLink
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -53,7 +55,7 @@ class ClosedBeforeAnswerEmulatorTest {
     private class Phone(
         val link: SlowLink,
         val uid: String,
-        auth: FirebaseAuth,
+        val auth: FirebaseAuth,
         val session: FirestoreSession,
     ) {
         val user = session.firestore().document("users/$uid")
@@ -247,13 +249,36 @@ class ClosedBeforeAnswerEmulatorTest {
             }
         }
 
-    /** Taps Share on [listId], every [POLL_MS], till the phone is [online]: the client answers a server read. */
+    // trace: M2-270.6.1
+
+    /** As a Share: the first choice of My order reads the items, which Ann may not read as the connection returns. */
+    @Test
+    fun aChoiceOfMyOrderWhileTheConnectionReturnsLeavesTheListToBeOpened() =
+        onSlowPhone(SLOW_MS) { phone ->
+            val listId = othersList()
+            EmulatorRest.commitAsAdmin(update("lists/$listId", "itemCount" to int(1)), idempotent = true)
+            access(listId, phone.uid)
+            phone.lists.overview().first { it?.lists?.size == 1 } // the list, without its item
+            val orders = FirestoreItemOrders(phone.session, phone.auth)
+            val choose: suspend () -> Unit = { orders.choose(listId, ItemOrder.HAND) }
+            phone.link.cut()
+            phone.shareUntil(online = false, listId, choose)
+            access(listId, "bob")
+            phone.link.restore()
+            phone.shareUntil(online = true, listId, choose)
+            delay(2 * SLOW_MS) // the last denial has come
+            access(listId, phone.uid)
+            assertOpens(phone, listId)
+        }
+
+    /** Does [tap], a Share of [listId], every [POLL_MS] till the phone is [online]: it answers a server read. */
     private suspend fun Phone.shareUntil(
         online: Boolean,
         listId: String,
+        tap: suspend () -> Unit = { lists.share(listId) },
     ) = withTimeout(WAIT_MS) {
         while (runCatching { user.get(Source.SERVER).await() }.isSuccess != online) {
-            withTimeoutOrNull(2 * SLOW_MS) { lists.share(listId) }
+            withTimeoutOrNull(2 * SLOW_MS) { tap() }
             delay(POLL_MS)
         }
     }

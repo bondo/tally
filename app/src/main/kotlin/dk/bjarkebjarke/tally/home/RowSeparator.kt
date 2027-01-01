@@ -25,11 +25,12 @@ import dk.bjarkebjarke.tally.TallyTheme
 internal fun AfterSeparator(
     color: Color,
     style: TextStyle,
+    alignment: Alignment.Vertical = Alignment.CenterVertically,
     content: @Composable () -> Unit,
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = alignment,
     ) {
         Text("\u00B7", Modifier.clearAndSetSemantics { testTag = SEPARATOR_TAG }, color = color, style = style)
         content()

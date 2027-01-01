@@ -8,6 +8,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dk.bjarkebjarke.tally.testing.android.AuthDropReport
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
+import dk.bjarkebjarke.tally.testing.android.SlowLink
 import java.util.UUID
 
 /**
@@ -26,6 +27,7 @@ object FirebaseEmulator {
     private const val UNREACHABLE_APP_NAME = "unreachable"
     private const val UNREACHABLE_PORT = 1
     private const val SLOW_APP_NAME = "slow"
+    private const val RETIRED_APP_NAME = "retired"
     private const val LOOPBACK = "127.0.0.1"
     private const val RULES_FILE = "firestore.rules"
     private const val ALLOW_ALL_RULES =
@@ -117,6 +119,16 @@ object FirebaseEmulator {
         auth(app)
         FirebaseFirestore.getInstance(app).useEmulator(LOOPBACK, port)
         return app
+    }
+
+    /**
+     * For a session of a test that has ended ([TestSessions]): a new app's instance, so it shares no files, pointed at
+     * the port nothing listens on, so it reaches no server.
+     */
+    fun retiredFirestore(app: FirebaseApp): FirebaseFirestore {
+        val name = "$RETIRED_APP_NAME-${UUID.randomUUID()}"
+        val throwaway = FirebaseApp.initializeApp(app.applicationContext, app.options, name)
+        return FirebaseFirestore.getInstance(throwaway).also { it.useEmulator(HOST, UNREACHABLE_PORT) }
     }
 
     private var configuredUnreachable: FirebaseFirestore? = null

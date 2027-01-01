@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.openlist
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -31,13 +33,16 @@ import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.list.ArchivedLists
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDenial
+import dk.bjarkebjarke.tally.domain.list.ItemOrders
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.ListDeletion
 import dk.bjarkebjarke.tally.domain.list.ListKind
+import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.ListSortStore
 import dk.bjarkebjarke.tally.domain.list.ListTypeFilter
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.QueuedChangeStore
 import dk.bjarkebjarke.tally.domain.list.TallyList
@@ -65,6 +70,7 @@ import dk.bjarkebjarke.tally.testing.FakeGoogleCredentials
 import dk.bjarkebjarke.tally.testing.FakeHouseholdDetails
 import dk.bjarkebjarke.tally.testing.FakeHouseholdNotices
 import dk.bjarkebjarke.tally.testing.FakeHouseholds
+import dk.bjarkebjarke.tally.testing.FakeItemOrders
 import dk.bjarkebjarke.tally.testing.FakeItems
 import dk.bjarkebjarke.tally.testing.FakeLastOpenedStore
 import dk.bjarkebjarke.tally.testing.FakeListSortStore
@@ -78,7 +84,7 @@ import dk.bjarkebjarke.tally.testing.FakeQueuedChangeStore
 import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -89,6 +95,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import javax.inject.Inject
 
 /** The household reads of the delete-account step, which this test never reaches: nobody is signed in to them. */
 internal object SignedOutStart : HouseholdStart {
@@ -156,6 +163,8 @@ class OpenListOfflineBannerWiringTest {
 
     private val sortStore = FakeListSortStore()
 
+    private var onTheirWay = false
+
     private val list = TallyList("l1", ListKind.PLAIN, "Indkøb", "sam", null, Instant.EPOCH, Instant.EPOCH, 0, 0)
 
     init {
@@ -174,15 +183,34 @@ class OpenListOfflineBannerWiringTest {
 
     private var deletes = 0
 
-    /** As the data layer: a shared list's delete is in the phone's copy at once, and its answer does not come. */
+    /** What a shared list's delete comes to; null while its answer does not come. */
+    private val answer = CompletableDeferred<ListDeletion>()
+
+    @Inject
+    lateinit var changes: SharingChanges
+
+    private var stops = 0
+
+    /** What Stop sharing comes to, once the server has answered. */
+    private val stopped = CompletableDeferred<ListSharing>()
+
+    /** Whether the server holds the flag of a shared list's delete at once, so that the phone's copy has it. */
+    private var landed = true
+
+    /** As the data layer: a private list's delete is in the phone's copy at once, a shared one's once it [landed]. */
     @BindValue @JvmField
     val lists: Lists =
         object : Lists by fakeLists {
             override suspend fun delete(listId: String): ListDeletion {
                 deletes++
                 if (fakeLists.all.single().sharedWith == null) return fakeLists.delete(listId)
-                fakeItems.seed(list.copy(sharedWith = "h1", deleting = true))
-                awaitCancellation()
+                if (landed) fakeItems.seed(list.copy(sharedWith = "h1", deleting = true))
+                return answer.await()
+            }
+
+            override suspend fun stopSharing(listId: String): ListSharing {
+                stops++
+                return stopped.await()
             }
         }
 
@@ -193,7 +221,10 @@ class OpenListOfflineBannerWiringTest {
     }
 
     @BindValue @JvmField
-    val items: Items = fakeItems
+    val items: Items =
+        object : Items by fakeItems {
+            override fun open(listId: String) = if (onTheirWay) flowOf(OpenList.Loading) else fakeItems.open(listId)
+        }
 
     @BindValue @JvmField
     val lastOpened: LastOpenedStore = FakeLastOpenedStore()
@@ -206,6 +237,9 @@ class OpenListOfflineBannerWiringTest {
 
     @BindValue @JvmField
     val pinnedLists: PinnedLists = FakePinnedLists()
+
+    @BindValue @JvmField
+    val itemOrders: ItemOrders = FakeItemOrders()
 
     @BindValue @JvmField
     val archivedLists: ArchivedLists = FakeArchivedLists()
@@ -280,6 +314,17 @@ class OpenListOfflineBannerWiringTest {
         openTheList()
         compose.waitForIdle()
         check(bannerCount() == 0) { "banner shown online" }
+    }
+
+    // trace: M2-384 ITEM-05.10
+    @Test
+    fun theOpenedListHasItsNameWhileItsItemsAreOnTheirWay() {
+        onTheirWay = true
+        openTheList()
+        // the Lists screen, which shows the name too, is gone once its button is
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Create list").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Indkøb").assertIsDisplayed()
+        compose.onNodeWithText("Add item").assertDoesNotExist()
     }
 
     // trace: M2-128.1 SYNC-02.3 SYNC-02.4 SYNC-02.5
@@ -398,6 +443,98 @@ class OpenListOfflineBannerWiringTest {
         deletes shouldBe 1
     }
 
+    /**
+     * [back] leaves a shared list while its delete, tapped twice, is sent; the connection is lost after that:
+     * [frames] later, while the list still fades out, or by default with the home settled. Then the list is lost.
+     */
+    private fun leftWhileItsDeleteIsSent(
+        frames: Int? = null,
+        back: () -> Unit,
+    ) {
+        landed = false
+        fakeConnectivity.online = true
+        share()
+        openTheList()
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Add item").fetchSemanticsNodes().isNotEmpty() }
+        repeat(2) {
+            compose.onNodeWithContentDescription("List menu").performClick()
+            compose.onNodeWithText("Delete list").performClick()
+            compose.onNodeWithText("Delete").performClick()
+            compose.onNodeWithText("Add item").assertIsDisplayed()
+        }
+        compose.mainClock.autoAdvance = frames == null
+        back()
+        if (frames == null) {
+            compose.waitUntil(TIMEOUT_MS) {
+                compose.onAllNodesWithText("Create list").fetchSemanticsNodes().isNotEmpty()
+            }
+        } else {
+            repeat(frames) { compose.mainClock.advanceTimeByFrame() }
+            compose.onNodeWithText("Add item").assertExists() // the list still fades out
+        }
+        compose.onNodeWithText(NEEDS_CONNECTION).assertDoesNotExist()
+        answer.complete(ListDeletion.NeedsConnection)
+        compose.mainClock.autoAdvance = true
+        compose.waitUntil(TIMEOUT_MS) {
+            compose.onAllNodesWithText(NEEDS_CONNECTION).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText(GONE).assertDoesNotExist()
+        deletes shouldBe 1
+        compose.mainClock.advanceTimeBy(SHOWN_MS)
+        fakeItems.denials.tryEmit(ItemDenial("l1", "1", DeniedWrite.AccessLost)) // by another member
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText(GONE).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private val arrow = { compose.onNodeWithContentDescription("Back").performClick().let {} }
+    private val systemBack = {
+        compose.activityRule.scenario
+            .onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            .let {}
+    }
+
+    // trace: M2-330.1.1 LIST-04.3 SYNC-03.1 SYNC-02.4
+    @Test
+    fun aDeleteThatLostItsConnectionIsSaidOnTheHomeWhenItsListWasLeftWithTheArrow() =
+        leftWhileItsDeleteIsSent(back = arrow)
+
+    // trace: M2-330.1.1 LIST-04.3 SYNC-03.1 SYNC-02.4
+    @Test
+    fun aDeleteThatLosesItsConnectionWhileItsListFadesOutAfterTheArrowIsSaidOnTheHome() =
+        leftWhileItsDeleteIsSent(FADING_FRAMES, arrow)
+
+    // trace: M2-330.1.1 LIST-04.3 SYNC-03.1 SYNC-02.4
+    @Test
+    fun aDeleteThatLostItsConnectionIsSaidOnTheHomeWhenItsListWasLeftWithTheSystemBack() =
+        leftWhileItsDeleteIsSent(back = systemBack)
+
+    // trace: M2-330.1.1 LIST-04.3 SYNC-03.1 SYNC-02.4
+    @Test
+    fun aDeleteThatLosesItsConnectionWhileItsListFadesOutAfterTheSystemBackIsSaidOnTheHome() =
+        leftWhileItsDeleteIsSent(FADING_FRAMES, systemBack)
+
+    // trace: M2-335.1
+    @Test
+    fun stopSharingIsOffInTheMenuWhileItIsSentAndThatItFailedIsSaidOnTheList() {
+        hilt.inject()
+        changes.send("l2", ShareKind.Stop) // the menu of l1 stays on
+        fakeConnectivity.online = true
+        share()
+        openTheList()
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Add item").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("List menu").performClick()
+        compose.onNodeWithText("Stop sharing").performClick()
+        compose.onNodeWithText("Stop sharing").performClick() // the dialog's
+        compose.waitUntil(TIMEOUT_MS) { stops == 2 }
+        changes.state.value.onTheirWay.keys shouldBe setOf("l1", "l2") // one for the app, not for each activity
+        compose.onNodeWithContentDescription("List menu").performClick()
+        compose.onNodeWithText("Stop sharing").assertIsNotEnabled()
+        stopped.complete(ListSharing.Failed)
+        compose.waitUntil(TIMEOUT_MS) {
+            compose.onAllNodesWithText(SHARING_FAILED).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Stop sharing").assertIsEnabled()
+    }
+
     // trace: M2-330 LIST-04.3 SYNC-03.1 SYNC-02.4
     @Test
     fun offlineAListSharedWhileItsDeleteIsAskedAboutStaysAndItsLaterLossIsToldOf() {
@@ -408,7 +545,7 @@ class OpenListOfflineBannerWiringTest {
         share() // on another phone of mine
         compose.waitForIdle()
         compose.onNodeWithText("Delete").performClick()
-        compose.onNodeWithText("This needs a connection").assertIsDisplayed()
+        compose.onNodeWithText(NEEDS_CONNECTION).assertIsDisplayed()
         compose.onNodeWithText("Add item").assertIsDisplayed()
         deletes shouldBe 0
         fakeItems.seed(list.copy(sharedWith = "h1", deleting = true)) // by another member
@@ -428,9 +565,12 @@ class OpenListOfflineBannerWiringTest {
 
     private companion object {
         const val GONE = "This list is no longer available"
+        const val NEEDS_CONNECTION = "This needs a connection"
+        const val SHARING_FAILED = "Could not change sharing. Try again."
         const val PAST_GRACE_MS = 6_000L // the listeners are kept 5 s
         const val SHOWN_MS = 10_000L // longer than a short snackbar
         const val TIMEOUT_MS = 5_000L
+        const val FADING_FRAMES = 15 // of about 45
         const val BANNER = "Offline: changes are sent when you are online again"
     }
 }

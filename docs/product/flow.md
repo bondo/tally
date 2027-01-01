@@ -7,11 +7,11 @@ Source: the [v1 user stories](stories.md) and the owner decisions they record (Q
 OQ-23 to OQ-33, the two list types; state issue #15). This document adds no product decision: every step names the story it comes from, and anything still
 open is marked **OQ-n** as in [stories section 11](stories.md#11-open-questions). New questions this flow raised are in
 [section 10](#10-new-open-questions).
-Parts marked **M3** (undo and redo, section 5.1; an account deletion that takes days) come after v1; **owner-approved 2026-12-24** (M3-O4, comment 8029096135 on #1430), but the words for changes that one tap skips, a draft until M3-O13.
-The log of changes, also M3 (section 5.2), is a draft until M3-O9.
+Parts marked **M3** (undo and redo, section 5.1; an account deletion that takes days) come after v1; **owner-approved 2026-12-24** (M3-O4, comment 8029096135 on #1430), and the words for changes that one tap skips 2026-12-26 (M3-O13, comment 8103884923 on #1704).
+The log of changes, also M3 (section 5.2), is owner-approved 2026-12-25 (M3-O9).
 Parts marked **M4** (packing lists and trips, sections 4.1 and 5.4) are **owner-approved 2026-12-26** (M4-O2, comments 8073670572 and 8104247596 on issue 1704).
 The six texts of [section 8.1](#81-texts-of-code-review-4) are **owner-approved 2026-12-26** (M2-O6, comment 8103976316 on issue 1704).
-The texts and privacy words of [section 8.2](#82-texts-of-code-review-5) are **a draft until the owner approves them** (M2-O8).
+The texts and privacy words of [section 8.2](#82-texts-of-code-review-5) are **owner-approved 2026-12-27** (M2-O8, comments 8114871132 and 8114890318 on issue 1704).
 
 ## How to read this
 
@@ -62,10 +62,10 @@ flowchart TD
     lists -- "Create list, type Trip" --> strip["Start a trip<br>TRIP-01, M4"]
     open -- "Start a trip, on a packing list" --> strip
     strip -- "Start trip" --> open
-    lists -- "Archived row, only with archived lists" --> archived["Archived<br>LIST-06"]
+    lists -- "Archived row, only with archived lists of the type shown" --> archived["Archived<br>LIST-06"]
     archived -- "tap a list" --> open
     open -- "back, when opened from Archived" --> archived
-    archived -- "back, or no archived list left" --> lists
+    archived -- "back, or no archived list of the type shown left" --> lists
     lists --> household["Household<br>HH-01..06"]
     lists --> account["Account<br>AUTH-03, AUTH-04, AUTH-09, AUTH-11"]
     open -- "back" --> lists
@@ -396,7 +396,7 @@ Redo is **"Gentag"** in Danish (owner, 2026-12-24, 8026746539).
 | of a new name only | Undone: “Milk” renamed to “Oat milk” | Fortrudt: »Mælk« omdøbt til »Havremælk« |
 | of any other edit | Undone: “Heart” changed | Fortrudt: »Heart« ændret |
 | of the list's new name (ITEM-06.11) | Undone: list renamed to “Mobiles” | Fortrudt: listen omdøbt til »Mobiles« |
-| of a move in My order (ITEM-08.15; draft, M2-O5) | Undone: “Milk” moved | Fortrudt: »Mælk« flyttet |
+| of a move in My order (ITEM-08.15) | Undone: “Milk” moved | Fortrudt: »Mælk« flyttet |
 | Redo of an added item | Redone: “Heart” added | Gentaget: »Heart« tilføjet |
 | of a removed item | Redone: “Heart” removed | Gentaget: »Heart« fjernet |
 | of any other change | Redone: … (as at Undo) | Gentaget: … (as at Undo) |
@@ -407,12 +407,12 @@ Redo is **"Gentag"** in Danish (owner, 2026-12-24, 8026746539).
 | Redo after the second Undo | the conflict message again, with its button | konfliktbeskeden igen, med dens knap |
 | Conflict, I had removed the item | “Oat milk” is back, with the changes from Anna | »Havremælk« er tilbage med ændringerne fra Anna |
 | any conflict message, no name known | … from someone else | … fra en anden |
-| One tap skipped changes with nothing left to take back, Undo or Redo (ITEM-06.3; draft, M3-O13) | 1 change skipped: the same thing was changed later; 30 changes skipped: the same things were changed later | 1 ændring sprunget over: det samme er ændret senere; 30 ændringer sprunget over: det samme er ændret senere |
+| One tap skipped changes with nothing left to take back, Undo or Redo (ITEM-06.3) | 1 change skipped: the same thing was changed later; 30 changes skipped: the same things were changed later | 1 ændring sprunget over: det samme er ændret senere; 30 ændringer sprunget over: det samme er ændret senere |
 | Someone else changed it since, and nothing else is left to undo | Not undone: someone else changed “Dove” | Ikke fortrudt: en anden har ændret »Dove« |
 | the same at Redo | Not redone: someone else changed “Dove” | Ikke gentaget: en anden har ændret »Dove« |
 | Someone else renamed the list since (ITEM-06.11) | Not undone: someone else renamed the list | Ikke fortrudt: en anden har omdøbt listen |
 | the same at Redo | Not redone: someone else renamed the list | Ikke gentaget: en anden har omdøbt listen |
-| The place has changed since a move, and nothing else is left to undo (ITEM-08.15; draft, M2-O5) | Not undone: the order has changed since “Milk” was moved | Ikke fortrudt: rækkefølgen er ændret, siden »Mælk« blev flyttet |
+| The place has changed since a move, and nothing else is left to undo (ITEM-08.15) | Not undone: the order has changed since “Milk” was moved | Ikke fortrudt: rækkefølgen er ændret, siden »Mælk« blev flyttet |
 | the same at Redo | Not redone: the order has changed since “Milk” was moved | Ikke gentaget: rækkefølgen er ændret, siden »Mælk« blev flyttet |
 | Cannot tell while offline, Undo or Redo | This needs a connection: someone else may have changed “Dove” | Det kræver internetforbindelse: en anden kan have ændret »Dove« |
 | the same for the list's name | This needs a connection: someone else may have renamed the list | Det kræver internetforbindelse: en anden kan have omdøbt listen |
@@ -423,7 +423,7 @@ The messages for a number, per night, per person and packed (M4) are in section 
 
 ### 5.2 The log of changes
 
-For M3, **a draft until the owner approves it** (M3-O9). Wireframes 57 to 71; the rules behind it are H17 to H22 in [M3](../milestones/M3.md). The log only shows
+For M3, owner-approved 2026-12-25 (M3-O9). Wireframes 57 to 71; the rules behind it are H17 to H22 in [M3](../milestones/M3.md). The log only shows
 changes: nothing on it changes the list, and Undo and Redo stay on the open list (section 5.1).
 
 ```mermaid
@@ -467,12 +467,12 @@ flowchart TD
   A line follows its change while the log is open: once it is sent it gets its time and moves under its day, and if it is refused it goes. That is no extra read, as the open list listens to my own changes anyway.
 * **Loading:** nothing under the top bar, as on the open list. While older ones load, "Show older" is off; the lines stay and do not jump. When the first page is only moves,
   "No changes to show back to …" stands there alone, above "Show older".
-* **Offline:** the bar at the top says that changes may be missing, in place of the usual one. Back online with the log open, it reads the newest changes again once by itself, and the bar goes. The lines stay until the answer is there.
+* **Offline:** the bar at the top (proposed, M2-O11: at the bottom, section 6) says that changes may be missing, in place of the usual one. Back online with the log open, it reads the newest changes again once by itself, and the bar goes. The lines stay until the answer is there.
 * **A read that fails** while the phone is online: refused also the second time (M3 H20), a server error, or no answer in 10 seconds, which is all that a used-up daily limit shows. One person's changes that cannot be
   read fail the whole page, as the others alone could have gaps nobody sees. Lines that are on the screen always stay:
   * *Nothing on the screen yet:* a full screen with "Try again" (71). It works like the full error of Lists (section 8), drawn as the empty states are. "No changes recorded yet" never shows then.
   * *The read after being offline:* the lines stay, my unsent ones too. In place of the offline bar a notice stands above them, "Some changes could not be loaded" with "Try again", which looks and retries like the
-    one on Lists (54, 55). The offline bar is fixed, but the notice is the first item of the scrolling log, above the list's name, and scrolls away with the lines as on Lists (owner, 8060436741). "Show older" is gone until that works, as the lines may have gaps; offline again, the bar and "Show older" are back as in 66.
+    one on Lists (54, 55). The offline bar is fixed (proposed, M2-O11: at the bottom, section 6), but the notice is the first item of the scrolling log, above the list's name, and scrolls away with the lines as on Lists (owner, 8060436741). "Show older" is gone until that works, as the lines may have gaps; offline again, the bar and "Show older" are back as in 66.
   * *"Show older":* a message, and the button works again.
 * **What others change** while the log is open shows when it is opened again, and so does what I change on another phone. When I lose the list, the log and the list close with the message there is today (SYNC-02).
 * **TalkBack:** the day headings and "Not sent yet" are headings; a line is read as one: what was done, the years, the time. A line for many in a row says whether it is folded, in the system's words. After "Show older"
@@ -544,7 +544,7 @@ Every text is one whole string per language and case. Only separate facts stand 
 
 ### 5.3 My order
 
-**A draft until the owner approves it** (M2-O5; Undo and Redo of a move are for M3). Wireframes 72 to 86; the rules behind it are in section 9 of [M2](../milestones/M2.md).
+**Owner-approved** (M2-O5, comment 8062555976 on #1542; Undo and Redo of a move are for M3). Wireframes 72 to 86; the rules behind it are in section 9 of [M2](../milestones/M2.md).
 
 ```mermaid
 flowchart TD
@@ -660,6 +660,34 @@ The lines for the log are here so that the words are approved once; M4-04.1 sett
 ## 6. Offline and sync
 
 The user does nothing to sync (SYNC-01). A small banner shows the offline and waiting states (OQ-14).
+
+**Proposed (M2-412, issue #1942; a draft, not owner-approved: M2-O11; wireframes 115 to 127).** Until it is approved and
+built, the banner above stays as it is.
+
+* **Online, a change waits** (past the limit of M2-411): no bar. A cloud with a small clock stands in the top bar of the
+  open list, also while its items are not read yet, of Lists and of Archived lists, before the other actions, which stay
+  where they are. No row moves when it comes or goes. The list name has 48 dp less while it shows: at normal font about
+  18 letters fit beside it on a 360 dp phone and 22 on a 411 dp one, at 200 % about 8 to 10 on 360 dp against 11 to 13
+  without it (measured by the design review; the drawn phone is narrower, 344 dp). The log of changes shows no icon, as
+  its bar says nothing of waiting changes today (115, 117, 118, 122, 124). The other sign drawn, an arrow up, can be read
+  as a button that uploads (127).
+* **A tap** shows "Changes are waiting to be sent" / "Ændringer venter på at blive sendt" under the icon. A tap
+  elsewhere, Back or the icon going away closes it; no timer does (116).
+* **Offline:** the bar, with the words it has today, lies over the bottom of the screen on the open list, Lists,
+  Archived lists and the log of changes. The list keeps its height, and the empty room under its last row is at all times
+  the room there is today (112 dp on the open list) plus the height of the bar at the current text size, so the rows never
+  move, also at the end of a list (125, 126). An open message, such as the one with Undo, can still cover part of the last
+  row until it is closed, as today. A centred message (an empty list, a list not on this phone) stands still too: it is placed as if there were
+  no bar, and where it is too long for that it can be scrolled clear of the bar. The Add item and Create list buttons and
+  the messages with Undo stand above the bar, so the buttons move up and down with it (119, 121, 123). The price of the
+  room: some more empty space at the very end of a list, also online. A row that is moved into view or gets the focus is
+  not left under the bar. The other choice drawn, to keep the bar at the top and always keep its room, costs an empty band
+  while online (120).
+* **TalkBack:** the icon is a button whose name is the text above, with the same words in both languages as the bar has
+  today. It is read once, politely, for each wait: when the icon appears, not again on the next screen while the same
+  wait goes on, and nothing when it goes. A double tap opens the text, which is not read a second time. The offline bar is read when it appears, as today, and comes last in the order of the screen.
+* **Not only colour:** the icon is a shape of its own (the offline bar has the cloud with a line through it and words).
+* **Texts:** none is new.
 
 ```mermaid
 stateDiagram-v2
@@ -790,7 +818,8 @@ server error) and the other gives lists, a notice stands above them (LIST-01.9 t
 | Notice | Some lists could not be loaded | Nogle lister kunne ikke hentes |
 | Button (the existing string) | Try again | Prøv igen |
 
-* **Place and look:** the first item of the scrolling list, under the offline bar when that shows: a card with the error
+* **Place and look:** the first item of the scrolling list, under the offline bar when that shows (proposed, M2-O11: the
+  bar is at the bottom, section 6): a card with the error
   icon, the text and a text button under it at the end, in the error container colours (built like the existing
   too-many-attempts card, `TooManyAttemptsCard`, but with the corners of the list rows; the icon is centred on the
   first line of the text at every font scale). With no list of the chosen type (LIST-07.4) it stands above that
@@ -810,7 +839,7 @@ server error) and the other gives lists, a notice stands above them (LIST-01.9 t
   next start. When the server answers it, the notice goes, with no message.
 * **TalkBack:** the notice text is a polite live region, read when it appears and again when a retry ends without success,
   not when it is scrolled back into view. The icon is silent. The order is the top bar, the offline bar, the type chip
-  when it shows, the text, "Try again", the lists.
+  when it shows, the text, "Try again", the lists (proposed, M2-O11: the offline bar comes last instead).
 * **Beside the other states:** with no list to show, also after a retry, the screen is the full error state instead
   (issue #862), and the empty state (LIST-01.3) never shows after a failed read.
 
@@ -818,7 +847,8 @@ The log of changes (M3, section 5.2) does the same: a full error with "Try again
 notice like this one above the changes that are already on the screen (LIST-08.12).
 
 While the server has not answered and the phone holds none of my lists, the Lists screen does not say "No lists yet"
-(LIST-01.16). Offline or on a silent connection it says this instead, under the offline bar when that shows, with
+(LIST-01.16). Offline or on a silent connection it says this instead, under the offline bar when that shows (proposed, M2-O11: the
+bar is at the bottom), with
 "Create list" as always:
 
 | English | Danish |
@@ -843,7 +873,7 @@ No error is shown when the account picker is cancelled (AUTH-01). Danish text mu
 | | English | Danish | Where | Row |
 |---|---|---|---|---|
 | 1 | Signing in… | Logger ind… | A line under the button on Sign-in and Email sign-in, from the tap (with Google: once the account is picked) until the next screen or an error (AUTH-07.6) | M2-373 |
-| 2 | The email could not be sent. Tap Send again. | E-mailen kunne ikke sendes. Tryk på Send igen. | Verify email, in place of "We sent a link to …", until "Send again" has worked or the app is started again (AUTH-06.9) | M2-373 |
+| 2 | The email could not be sent. Tap Send again. | E-mailen kunne ikke sendes. Tryk på Send igen. | Verify email, in place of "We sent a link to …", until "Send again" has worked or the app is started again (AUTH-06.9) | M2-373.1 |
 | 3 | You were signed out. Sign in again. | Du er blevet logget ud. Log ind igen. | A line above the buttons of Sign-in, until someone signs in (AUTH-02.2) | M2-374 |
 | 4 | Changes that were not sent are lost. | Ændringer, der ikke var sendt, er gået tabt. | After text 3, only when the phone knew of such changes (AUTH-02.3) | M2-374 |
 | 5 | Your phone is out of storage. The change was not saved. | Din telefon har ikke mere lagerplads. Ændringen blev ikke gemt. | The short message at the bottom, on the open list and Lists (SYNC-01.6), and where a list is shared or the name is saved (SYNC-01.7) | M2-375, M2-372.1 |
@@ -853,7 +883,7 @@ TalkBack reads each one when it appears.
 
 ### 8.2 Texts of code review 5
 
-**A draft until the owner approves it** (M2-O8; 8103932019 on #1704). First what the screens say, then changes to the privacy text.
+**Owner-approved 2026-12-27** (M2-O8, comments 8114871132 and 8114890318 on issue 1704; asked for by 8103932019 on #1704). First what the screens say, then changes to the privacy text.
 
 | | English | Danish | Where | Row |
 |---|---|---|---|---|
@@ -865,7 +895,7 @@ TalkBack reads each one when it appears.
 
 TalkBack reads each one when it appears. "This list is full" stays where the phone knows it at the tap: on the add sheet and for Undo and Redo, also the Undo in the message about a removal. Texts 2 and 3 are for what the server refuses afterwards, an item that an Undo or Redo made offline was to bring back too.
 
-**Privacy text** (`docs/privacy`, M2-387). Those files stay as they are until the approval.
+**Privacy text** (`docs/privacy`, M2-387). M2-387 put these words into those files.
 
 **P1. When an account id goes from items** (section 7, "Items you added to other people's lists …"). In place of "the app then removes it":
 
@@ -877,7 +907,7 @@ TalkBack reads each one when it appears. "This list is full" stays where the pho
 * English: A deleted household is kept as a record without its name and its members. It still holds the random account id of its last owner (it is needed to clean the household up), when the household was made and, if it had invites, what section 2 says is kept about them. Other ids of people who are no longer members are removed from it when the household is deleted, and the app starts to remove them from items on lists when someone who can see the list next opens it. Your own name and email address are not kept with these ids.
 * Danish: En slettet husstand gemmes som en post uden navn og medlemmer. Den indeholder stadig det tilfældige konto-id for den sidste ejer (det skal bruges til at rydde husstanden op), hvornår husstanden blev oprettet, og, hvis den har haft invitationer, det, som afsnit 2 siger gemmes om dem. Andre id'er for folk, der ikke længere er medlemmer, fjernes fra den, når husstanden slettes, og appen begynder at fjerne dem fra tingene på listerne, når en, der kan se listen, næste gang åbner den. Dit eget navn og din e-mailadresse gemmes ikke sammen med disse id'er.
 
-**P3. The same for the history of a list** (section 7; these words also wait for M3-O10). In place of "Otherwise it is removed at the latest when … it stays":
+**P3. The same for the history of a list** (section 7; in the words on the history of a list, which M3-O10 approved in comment 8114953439 on issue 1704). In place of "Otherwise it is removed at the latest when … it stays":
 
 * English: Otherwise the app starts to remove it at the latest when someone who can see the list next opens it, and on a long list that can take some minutes. On a list that nobody opens, it stays.
 * Danish, in place of "Ellers fjernes det senest, når … bliver det stående": Ellers begynder appen at fjerne det, senest når en, der kan se listen, næste gang åbner den, og på en lang liste kan det tage nogle minutter. På en liste, ingen åbner, bliver det stående.

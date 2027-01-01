@@ -44,6 +44,9 @@ sealed interface Renaming {
     /** The users doc holds the name, and so does the own member doc while the caller is in a household. */
     data object Renamed : Renaming
 
+    /** The phone has too little free space (`FreeSpace`, M2-372.1.2.1): looked at before the server is asked. */
+    data object NoRoom : Renaming
+
     /**
      * Signed out, a read or the batch failed (offline, or the rules refused it: a name they do not accept, or a
      * household deleted meanwhile, whose self-heal settles it). Nothing was written.

@@ -1,13 +1,16 @@
 package dk.bjarkebjarke.tally.session
 
 import android.content.Context
+import android.os.StatFs
 import android.os.SystemClock
 import androidx.credentials.CredentialManager
+import androidx.datastore.preferences.preferencesDataStoreFile
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dk.bjarkebjarke.tally.AppDispatchers
 import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.data.session.CredentialManagerGoogleCredentials
 import dk.bjarkebjarke.tally.data.session.FirebaseAuthentication
@@ -23,6 +26,8 @@ import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.household.HouseholdLocalUserData
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
+import dk.bjarkebjarke.tally.domain.list.DeletedEntriesStore
+import dk.bjarkebjarke.tally.domain.list.HistoryBudget
 import dk.bjarkebjarke.tally.domain.list.LastOpenedLocalUserData
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
 import dk.bjarkebjarke.tally.domain.list.QueuedRecord
@@ -34,13 +39,27 @@ import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
 import dk.bjarkebjarke.tally.domain.session.SecondFactorResolver
+import dk.bjarkebjarke.tally.domain.session.SessionEnds
+import dk.bjarkebjarke.tally.domain.session.SessionNoteLocalUserData
+import dk.bjarkebjarke.tally.domain.session.SessionNoteStore
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
+import dk.bjarkebjarke.tally.list.lastOpenedDataStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import java.util.Optional
+import javax.inject.Inject
 import javax.inject.Singleton
+
+/** What the phone notes of the session itself (M2-374): the [note], and the [deletion] of the account (M1-32.4). */
+class SessionMarks
+    @Inject
+    constructor(
+        val note: SessionNoteStore,
+        val deletion: DeletionMarker,
+    )
 
 /**
  * The session (AUTH-02) and what Google sign-in (AUTH-01) and sign-out (AUTH-03) are built from: Firebase Auth,
@@ -91,27 +110,30 @@ object SessionModule {
         emulator: Optional<FirestoreEmulator>,
         @ApplicationScope scope: CoroutineScope,
         queued: QueuedRecord,
-    ): FirestoreSession = FirestoreSession(emulator.orElse(null), scope, queued)
+        @ApplicationContext context: Context,
+        deleted: DeletedEntriesStore,
+    ): FirestoreSession {
+        val freeSpace = { StatFs(context.dataDir.path).availableBytes }
+        return FirestoreSession(emulator.orElse(null), freeSpace, scope, queued, HistoryBudget(deleted))
+    }
 
     /**
      * M1-186: the sign-out's clear also deletes the household-name copy and the notice; M2-26: then the last-opened
-     * times; M1-32.4: then the marker. M2-132: before all of it, "Send crash reports" goes off.
+     * times. M2-132: before all of it, "Send crash reports" goes off. After all of it, as SessionEnds counts on, the
+     * note of the open session goes (M2-374), then the marker (M1-32.4).
      */
     @Provides
     fun localUserData(
         session: FirestoreSession,
         notices: SelfHealNotices,
         lastOpened: LastOpenedStore,
-        marker: DeletionMarker,
+        marks: SessionMarks,
         crashReports: CrashReports,
-    ): LocalUserData =
-        CrashReportsLocalUserData(
-            DeletionMarkerLocalUserData(
-                LastOpenedLocalUserData(HouseholdLocalUserData(session, notices), lastOpened),
-                marker,
-            ),
-            crashReports,
-        )
+    ): LocalUserData {
+        val lists = LastOpenedLocalUserData(HouseholdLocalUserData(session, notices), lastOpened)
+        val all = CrashReportsLocalUserData(lists, crashReports)
+        return DeletionMarkerLocalUserData(SessionNoteLocalUserData(all, marks.note), marks.deletion)
+    }
 
     /** The account picker opens in MainActivity while it is started ([StartedActivity]). */
     @Provides
@@ -154,8 +176,12 @@ object SignInAndSignOutModule {
         clearFirst: ClearBeforeSignIn,
     ): GoogleSignIn = GoogleSignIn(connectivity, credentials, authentication, clearFirst)
 
-    /** Steps 2 to 5 run in the application scope: signing out ends the screen that asked (M1-14). */
+    /**
+     * Steps 2 to 5 run in the application scope: signing out ends the screen that asked (M1-14). One for the app, so
+     * that a new screen sees the sign-out that still runs (M2-381.2).
+     */
     @Provides
+    @Singleton
     fun signOut(
         connectivity: Connectivity,
         userData: LocalUserData,
@@ -175,9 +201,34 @@ object SignInAndSignOutModule {
         session: SessionState,
         userData: LocalUserData,
         @ApplicationScope scope: CoroutineScope,
-    ): SignedOutCleanup = SignedOutCleanup(session, userData, scope)
+        ends: SessionEnds,
+    ): SignedOutCleanup = SignedOutCleanup(session, userData, scope, ends)
+
+    /** M2-374: the cleanup notes how a session ended, for the sign-in screen. */
+    @Provides
+    fun sessionEnds(
+        marks: SessionMarks,
+        queued: QueuedRecord,
+    ): SessionEnds = SessionEnds(marks.note, { marks.deletion.uid() != null }, queued::unanswered)
 
     /** #405: every sign-in clears first after a signed-out clear failed; the cleanup remembers that it failed. */
     @Provides
     fun clearBeforeSignIn(cleanup: SignedOutCleanup): ClearBeforeSignIn = cleanup
+}
+
+/** A module of its own: the instrumented tests replace it, as two DataStores on one file fail (M2-374). */
+@Module
+@InstallIn(SingletonComponent::class)
+object SessionNoteModule {
+    @Provides
+    @Singleton
+    fun sessionNoteStore(
+        @ApplicationContext context: Context,
+        dispatchers: AppDispatchers,
+    ): SessionNoteStore =
+        DataStoreSessionNoteStore(
+            lastOpenedDataStore(CoroutineScope(dispatchers.io + SupervisorJob())) {
+                context.preferencesDataStoreFile("session_note")
+            },
+        )
 }

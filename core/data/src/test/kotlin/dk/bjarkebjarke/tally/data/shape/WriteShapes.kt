@@ -20,6 +20,8 @@ internal object WriteShapes {
     private const val LIST = "lists/{listId}"
     private const val ITEM = "$LIST/items/{itemId}"
     private const val ORDER = "$LIST/order/hand"
+    private const val LOG = "$LIST/history/{logId}"
+    private const val ENTRY = "$LOG/changes/{entryId}"
     private const val MOVED = "{itemId}"
     private const val OTHER = "{otherItemId}"
     private val years = ItemFields("n", 1999, 2000)
@@ -194,10 +196,14 @@ internal object WriteShapes {
             WriteShape("list.create", Method.Set, LIST, "creator", null, ListPayloads.list("k", "n", "u", 1)),
             WriteShape("list.rename", Method.Update, LIST, "creator", null, ListPayloads.listName("n")),
             WriteShape("list.share", Method.Update, LIST, "creator", null, ListPayloads.sharedWith("h")),
+            WriteShape("list.share.history", Method.Update, LIST, "creator", null, ListPayloads.sharedFromNow("h")),
             WriteShape("list.stopSharing", Method.Update, LIST, "creator", null, ListPayloads.sharedWith(null)),
             WriteShape("list.unshare", Method.Update, LIST, "creator", "list.unshare", ListPayloads.sharedWith(null)),
             WriteShape("list.flagDeleting", Method.Update, LIST, "creator", null, ListPayloads.deleting()),
             WriteShape("list.deleteItem", Method.Delete, ITEM, "creator", "list.delete.items"),
+            WriteShape("list.delete.entry", Method.Delete, ENTRY, "creator", "list.delete.history"),
+            WriteShape("list.delete.log", Method.Delete, LOG, "creator", "list.delete.history"),
+            WriteShape("list.clearHistory", Method.Update, LIST, "creator", null, ListPayloads.historyCleared()),
             WriteShape("list.delete", Method.Delete, LIST, "creator", "list.delete"),
             WriteShape("list.delete.order", Method.Delete, ORDER, "creator", "list.delete"),
             WriteShape("order.start", Method.Set, ORDER, "member", "order.start", OrderPayloads.start(listOf("i"))),
@@ -279,7 +285,7 @@ internal object WriteShapes {
                 "item.anonymise.former",
                 ItemPayloads.anonymised(createdBy = true, updatedBy = true),
             ),
-        )
+        ) + HistoryShapes.all
 
     /** An update() of `order/hand`; the item ids stay placeholders, as they are part of the field names. */
     private fun move(

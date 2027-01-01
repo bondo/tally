@@ -25,8 +25,19 @@ interface HouseholdDetails {
      */
     suspend fun openInvites(householdId: String): List<OpenInvite>?
 
-    /** HH-02: deletes the invite [code], as its creator or the owner; false when it was refused or failed. */
-    suspend fun revokeInvite(code: String): Boolean
+    /** HH-02: deletes the invite [code], as its creator or the owner. */
+    suspend fun revokeInvite(code: String): Revoking
+}
+
+/** How a revoke of an invite ended. */
+enum class Revoking {
+    Revoked,
+
+    /** The phone has too little free space (`FreeSpace`, M2-372.1.2): nothing was sent. */
+    NoRoom,
+
+    /** Signed out, refused or failed. */
+    Failed,
 }
 
 /** The household doc as M1-19's screen shows it (PLAN 3.1 Reads). */

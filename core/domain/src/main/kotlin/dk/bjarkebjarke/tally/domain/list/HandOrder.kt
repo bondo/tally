@@ -37,14 +37,18 @@ fun menuMoves(
 }
 
 /**
- * One move as it is written: [places] to set, entries [takeOut] to delete (K12), and [before], the moved item's place
- * to put back on Undo; null takes its entry out.
+ * One move of [item] as it is written: [places] to set, entries [takeOut] to delete (K12), and [before], the moved
+ * item's place to put back on Undo; null takes its entry out.
  */
 data class HandMove(
+    val item: ListItem,
     val places: Map<String, String>,
     val takeOut: Set<String>,
     val before: String?,
-)
+) {
+    /** What Undo takes back of it: the places it gave to other items stay (K4, K16). */
+    val change get() = HistoryChange.Move(before, places[item.id])
+}
 
 /** How many entries without an item are left alone before a move takes them out (K12). */
 private const val KEPT_ORPHANS = 500
@@ -82,11 +86,17 @@ private fun stepped(rows: List<Row>): List<Row> {
  * ids whose `createdAt` is this phone's guess.
  */
 class HandOrder(
-    start: List<String>,
+    private val start: List<String>,
     private val placed: Map<String, String>,
 ) {
     // The first of a repeated id wins.
     private val startIndex = start.withIndex().reversed().associate { it.value to it.index }
+
+    /** The place that [id] was given, null for none: the item is then where its start or its time puts it. */
+    fun place(id: String): String? = placed[id]?.takeIf(Places::valid)
+
+    /** This order once [move] is written. */
+    fun after(move: HandMove) = HandOrder(start, placed - move.takeOut + move.places)
 
     fun sort(
         items: List<ListItem>,
@@ -100,7 +110,7 @@ class HandOrder(
         val (open, set) =
             items
                 .map { item ->
-                    val stored = placed[item.id]?.takeIf(Places::valid) ?: startIndex[item.id]?.let(Places::ofStart)
+                    val stored = place(item.id) ?: startIndex[item.id]?.let(Places::ofStart)
                     Row(item, stored ?: Places.ofCreation(item.createdAt), stored == null && item.id in unconfirmed)
                 }.partition { it.open }
         // An unconfirmed add stays after everything, also when this phone's clock is behind.
@@ -124,12 +134,13 @@ class HandOrder(
         val places = Placement(others, moved, from, to).places()
         val orphans = placed.keys - items.map { it.id }.toSet()
         return HandMove(
+            moved.item,
             places,
             if (orphans.size > KEPT_ORPHANS) orphans else emptySet(),
             // Taking the entry out puts an unconfirmed add back, unless another one now has an entry: only then is this
             // phone's guess stored.
-            placed[id]?.takeIf(Places::valid)
-                ?: moved.place.takeIf { moved.open && others.any { row -> row.open && row.item.id in places } },
+            place(id)
+                ?: moved.place.takeIf { !moved.open || others.any { row -> row.open && row.item.id in places } },
         )
     }
 }

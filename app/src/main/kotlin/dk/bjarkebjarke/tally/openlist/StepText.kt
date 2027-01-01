@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.openlist
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.domain.list.HistoryChange
@@ -22,6 +23,16 @@ internal fun stepText(
 
         is ItemStep.ChangedSince -> {
             notSteppedText(name(step.name), stepped.redo)
+        }
+
+        is ItemStep.MovedSince -> {
+            val since = if (stepped.redo) R.string.open_list_not_redone_moved else R.string.open_list_not_undone_moved
+            stringResource(since, name(step.name))
+        }
+
+        is ItemStep.Skipped -> {
+            val skipped = pluralStringResource(R.plurals.open_list_steps_skipped, step.count, step.count)
+            stepText(stepped.copy(step = step.end), name)?.let { "$it\n$skipped" } ?: skipped
         }
 
         ItemStep.ListFull -> {
@@ -70,6 +81,10 @@ private fun undoneText(
                 stringResource(R.string.open_list_undone_changed, name(nameAfter(done, change)))
             }
         }
+
+        is HistoryChange.Move -> {
+            stringResource(R.string.open_list_undone_moved, name(done.name))
+        }
     }
 
 /** [done]'s change is the one a Redo queued. */
@@ -99,6 +114,10 @@ private fun redoneText(
             } else {
                 stringResource(R.string.open_list_redone_changed, name(nameAfter(done, change)))
             }
+        }
+
+        is HistoryChange.Move -> {
+            stringResource(R.string.open_list_redone_moved, name(done.name))
         }
     }
 

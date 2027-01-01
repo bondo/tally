@@ -98,12 +98,19 @@ private fun World.land(
     return true
 }
 
-/** Anna and two phones of mine that are offline at times: each changes, undoes and redoes what it knows of. */
-private fun twoPhones(rnd: Random): World {
-    val world = World()
-    val seen = arrayOfNulls<Instant>(2)
+/**
+ * Anna and two phones of mine that are offline at times: each changes, undoes and redoes what it knows of, [times] in
+ * all, after what is in [world], which both my phones have seen.
+ */
+internal fun twoPhones(
+    rnd: Random,
+    world: World = World(),
+    times: Int = rnd.nextInt(4, 20),
+): World {
+    val start = (world.mine + world.annas).mapNotNull { it.at }.maxOrNull()
+    val seen = arrayOf(start, start)
     val own = List(2) { mutableSetOf<String>() }
-    repeat(rnd.nextInt(4, 20)) {
+    repeat(times) {
         val phone = rnd.nextInt(3) // 2: Anna
         if (phone == 2) return@repeat world.randomChange(ANNA, rnd)
         if (rnd.nextInt(3) == 0) seen[phone] = Instant.ofEpochMilli(world.clock.toLong())
@@ -124,9 +131,20 @@ private fun twoPhones(rnd: Random): World {
     return world
 }
 
+/** The same, or often after a history in which steps wrote over each other for ever, and with some Undos at the end. */
+private fun anyTwoPhones(rnd: Random): World {
+    if (rnd.nextInt(3) > 0) return twoPhones(rnd)
+    val world = twoPhones(rnd, World().play(stepsRunOutHistories.random(rnd)), times = rnd.nextInt(4))
+    return world.also { repeat(rnd.nextInt(8)) { _ -> it.tap() } }
+}
+
 /** Not a tick, and an add only if one of [entries] undid it. */
 private fun HistoryEntry.canConflict(entries: List<HistoryEntry>) =
     change !is SetHave && (change !is Add || entries.any { it.undoes == id })
+
+/** What I did to the item of [redo] from the change that it puts on again up to it: that may stay above it. */
+private fun List<HistoryEntry>.under(redo: HistoryEntry) =
+    takeWhile { it != redo }.dropWhile { it.id != redo.redoes }.filter { it.itemId == redo.itemId }
 
 /** What this step takes back, beside its entries: of an edit only the fields that it changes. */
 private fun HistoryStep?.means(): Any? {
@@ -167,7 +185,7 @@ class HistoryTest :
             stacksOf(entry("a", 1), *odd.toTypedArray()) shouldBe listOf("a", "")
             stacksOf(entry("a", 1), entry("r", 2, redoes = "a")) shouldBe listOf("a", "")
             History.stacks(odd).unknown shouldBe setOf("x", "y")
-            // The whole log: my tick `x` was refused as Anna had ticked first, but its Undo was not, so `x` is nowhere.
+            // The notes of an open list: Anna had ticked first, so my tick `x` was refused, but its Undo not yet.
             val whole = listOf(entry("a", 1), entry("u", 2, undoes = "x"), entry("b", 3))
             stacksOf(*whole.toTypedArray()) shouldBe listOf("ab", "")
             History.stacks(whole).unknown shouldBe setOf("x")
@@ -244,34 +262,55 @@ class HistoryTest :
             val world = World().play("1 Milk>Rye; 1 Milk>Mine; $late")
             val others = mapOf(ANNA to world.annas)
             val next = { count: Int -> History.stacks(world.mine.takeLast(count), others = others).next(true)?.change }
-            next(5) shouldBe rename("Mine", MILK)
+            next(5) shouldBe null // as if my Tea had written over that Undo
             next(6) shouldBe rename("Tea", MILK)
         }
 
-        test(
-            "random: the newest entries of two phones give the next Undo and Redo of the whole log, back to the bases",
-        ) {
-            var (right, wrong) = 0 to 0
-            checkAll(5000, Arb.long()) { seed ->
-                val world = twoPhones(Random(seed))
-                val others = mapOf(ANNA to world.annas)
-                val whole = History.stacks(world.mine, others = others).let { listOf(it.next(false), it.next(true)) }
-                for (count in 1..<world.mine.size) {
-                    val (older, newest) = world.mine.dropLast(count) to world.mine.takeLast(count)
-                    val stacks = History.stacks(newest, others = others)
-                    val undo = stacks.next(redo = false)
-                    if (undo == null || stacks.unknown.isNotEmpty()) continue
-                    val change = newest.first { it.id == undo.id }.let { it.undoes ?: it.redoes ?: it.id }
-                    val about = newest.dropWhile { it.id != change }.map { it.undoes ?: it.redoes ?: it.id }.toSet()
-                    val bases = newest.filter { it.id in about && it.canConflict(newest) }.map { it.base }
-                    val far = older.none { entry -> bases.any { it == null || entry.at!! > it } }
-                    val same = listOf(undo, stacks.next(redo = true)).map { it.means() } == whole.map { it.means() }
-                    withClue("$count of ${world.mine} ${world.annas}") { (same || !far) shouldBe true }
-                    if (far && undo.half != null) right++
-                    if (!same) wrong++
+        // trace: M3-11.1.3.1
+        test("a Redo leaves my other phone's removal above it: the entries go back to the base of that one too") {
+            val world = World(MILK, "Bread")
+            world.play("1 Milk>Rye/1970; 2 Rye/1970>Mine/1970; 1 Milk>-; Anna ->Mine/1970")
+            world.by(ME, "Bread", SetHave(true))
+            world.play("2 Mine/1970>Rye/1970 U3; 7 Rye/1970>Mine/1970 R3")
+            val others = mapOf(ANNA to world.annas)
+            val next = { count: Int -> History.stacks(world.mine.takeLast(count), others = others).next(false)?.last }
+            next(5) shouldBe world.mine[3]
+            next(6) shouldBe world.mine[2]
+        }
+
+        // The random test below found this one, in a longer form.
+        // trace: M3-11.1.3.1.1 ITEM-06.2
+        test("my add was undone and she put it back: a rename that stands again is next, with older entries read too") {
+            val world = World(MILK, "Bread")
+            world.by(ME, "Bread", SetHave(true))
+            world.play("2 ->Milk; 3 Milk>Tea; 3 Milk>- U3; Anna ->Tea; 4 Tea>Mine; 4 Mine>Tea U7")
+            for (count in 5..6) {
+                val stacks = History.stacks(world.mine.takeLast(count), others = mapOf(ANNA to world.annas))
+                withClue("the newest $count") { stacks.next(redo = false)?.id shouldBe "4" }
+            }
+        }
+
+        // #1868: the shortest forms of the two histories that the random test below found.
+        // trace: M3-29 SYNC-04.1 SYNC-04.3
+        test("a value that was back on the list when I made my change: the whole log gives it as the newest do") {
+            val year = "1 Milk>Milk/1980; 2 Milk/1980>Rye; 2 Milk/1980>Milk U2; 3 Rye>Milk/1980 U3"
+            val hers = "1 Milk>Milk/1980; Anna Milk/1980>Milk; Anna Milk>Milk/1980; 1 Milk/1980>Milk U2"
+            val milk = ItemFields(MILK, 1980)
+            for ((history, right) in listOf(
+                "$year; 1 Milk>Mine; 5 Milk/1980>Mine" to Edit(ItemFields("Mine", 1980), ItemFields("Mine")),
+                "$hers; 5 Milk>Milk/1980 U5 Other; 6 Milk/1980>Rye; 6 Rye>Milk/1980 U7; 7 Rye>-" to
+                    Remove(World().values(MILK).copy(fields = milk), mine = false),
+            )) {
+                val world = World().play(history)
+                val whole = world.mine.size
+                for (count in listOf(whole, if (right is Edit) 2 else 3)) {
+                    val stacks = History.stacks(world.mine.takeLast(count), others = mapOf(ANNA to world.annas))
+                    withClue("the newest $count of $whole: $history") {
+                        stacks.unknown shouldBe emptySet()
+                        stacks.next(redo = false)?.change shouldBe right
+                    }
                 }
             }
-            listOf(right, wrong).forEach { it shouldBeGreaterThan 50 } // about 150 and 270
         }
 
         test("an edit's fields are those whose value it changes") {
@@ -281,6 +320,37 @@ class HistoryTest :
             Edit(old, old.copy(releaseYear = null)).fields shouldBe setOf(ItemField.ReleaseYear)
             Edit(old, ItemFields("Oat milk", 1980, 2004)).fields shouldBe ItemField.entries.toSet()
             Edit(old, old.copy(reReleaseYear = 2004)).fields shouldBe setOf(ItemField.ReReleaseYear)
+        }
+    })
+
+/** Apart, so that PIT runs the quick tests above on a mutant without these random histories (#1770). */
+class HistoryRandomTest :
+    FunSpec({
+        test(
+            "random: the newest entries of two phones give the next Undo and Redo of the whole log, back to the bases",
+        ) {
+            var (right, wrong) = 0 to 0
+            checkAll(5000, Arb.long()) { seed ->
+                val world = anyTwoPhones(Random(seed))
+                val others = mapOf(ANNA to world.annas)
+                val whole = History.stacks(world.mine, others = others).let { listOf(it.next(false), it.next(true)) }
+                for (count in 1..<world.mine.size) {
+                    val (older, newest) = world.mine.dropLast(count) to world.mine.takeLast(count)
+                    val stacks = History.stacks(newest, others = others)
+                    val undo = stacks.next(redo = false)
+                    if (undo == null || stacks.unknown.isNotEmpty()) continue
+                    val change = newest.first { it.id == undo.id }.let { it.undoes ?: it.redoes ?: it.id }
+                    val since = newest.dropWhile { it.id != change }
+                    val about = (since + since.flatMap(newest::under)).map { it.undoes ?: it.redoes ?: it.id }.toSet()
+                    val bases = newest.filter { it.id in about && it.canConflict(newest) }.map { it.base }
+                    val far = older.none { entry -> bases.any { it == null || entry.at!! > it } }
+                    val same = listOf(undo, stacks.next(redo = true)).map { it.means() } == whole.map { it.means() }
+                    withClue("$count of ${world.mine} ${world.annas}") { (same || !far) shouldBe true }
+                    if (far && undo.half != null) right++
+                    if (!same) wrong++
+                }
+            }
+            listOf(right, wrong).forEach { it shouldBeGreaterThan 50 } // about 150 and 270
         }
 
         test("random changes, Undos and Redos: the stacks are a plain editor's, in any order of arrival") {

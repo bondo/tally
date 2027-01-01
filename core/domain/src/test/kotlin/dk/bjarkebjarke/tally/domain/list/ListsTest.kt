@@ -162,10 +162,17 @@ class ListsTest :
                 lists.share("a") shouldBe ListSharing.Done
                 lists.all.single().sharedWith shouldBe "h"
                 (lists.all.single().updatedAt > Instant.EPOCH) shouldBe true
-                lists.share("a") shouldBe ListSharing.Failed // shared already
+                val shared = lists.all
+                lists.share("a") shouldBe ListSharing.Done // M2-335: shared already, and nothing written
+                lists.all shouldBe shared
+                lists.householdId = "other"
+                lists.share("a") shouldBe ListSharing.Failed // shared with another household
+                lists.all shouldBe shared
                 lists.stopSharing("a") shouldBe ListSharing.Done
                 lists.all.single().sharedWith shouldBe null
-                lists.stopSharing("a") shouldBe ListSharing.Failed // private already
+                val private = lists.all
+                lists.stopSharing("a") shouldBe ListSharing.Done // private already
+                lists.all shouldBe private
             }
         }
 
@@ -242,6 +249,19 @@ class ListsTest :
                 FinishedDeletes(ends.associateBy { "$it" }, answered).complete shouldBe answered
                 FinishedDeletes((ends + ListDeletion.Left).associateBy { "$it" }, answered).complete shouldBe false
                 FinishedDeletes(mapOf("a" to ListDeletion.Left), answered).complete shouldBe false
+            }
+        }
+
+        // trace: M3-12.1.2.2
+        test("a run is complete when all that stopped wait for the day's budget, not when one stopped for more") {
+            val ends = listOf(ListDeletion.Deleted, ListDeletion.Failed, ListDeletion.ReadOnly, ListDeletion.Left)
+            checkAll(Arb.list(Arb.element(ends), 0..6), Arb.boolean()) { ended, answered ->
+                val lists = ended.withIndex().associate { (i, end) -> "l$i" to end }
+                val stopped = lists.filterValues { it == ListDeletion.Left }.keys
+                FinishedDeletes(lists, answered, waiting = stopped).complete shouldBe answered
+                for (more in stopped) {
+                    FinishedDeletes(lists, answered, waiting = lists.keys - more).complete shouldBe false
+                }
             }
         }
 

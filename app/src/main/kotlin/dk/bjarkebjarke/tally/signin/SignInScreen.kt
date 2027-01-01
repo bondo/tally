@@ -60,6 +60,7 @@ import dk.bjarkebjarke.tally.SignInMarkSize
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.domain.session.SessionNote
 import kotlinx.coroutines.launch
 
 /** The sign-in step of the start gates: [viewModel]'s state on the stateless [SignInScreen]. */
@@ -71,19 +72,21 @@ fun SignInRoute(
     googleEnabled: Boolean = BuildConfig.GOOGLE_SIGN_IN_ENABLED,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val sessionEnd by viewModel.sessionEnd.collectAsStateWithLifecycle()
     OnOpened(viewModel::opened)
     val email = {
         viewModel.emailChosen()
         onEmail()
     }
-    SignInScreen(state, viewModel::continueWithGoogle, email, viewModel::messageShown, modifier, googleEnabled)
+    val google = viewModel::continueWithGoogle
+    SignInScreen(state, google, email, viewModel::messageShown, modifier, googleEnabled, sessionEnd)
 }
 
 /**
  * AUTH-01, wireframe 01: the app name, "Continue with Google" as the main button and "Use email and password" as the
  * second. No connection and a code step that ended are a line above the buttons; the other messages (no Google account,
  * failure) are a snackbar; a closed picker shows nothing. With [googleEnabled] off (M1-86, v1) there is no Google
- * button and "Use email and password" is the only one.
+ * button and "Use email and password" is the only one. [sessionEnd] is a line above the buttons too (AUTH-02.2).
  */
 @Composable
 fun SignInScreen(
@@ -93,6 +96,7 @@ fun SignInScreen(
     onMessageShow: () -> Unit,
     modifier: Modifier = Modifier,
     googleEnabled: Boolean = BuildConfig.GOOGLE_SIGN_IN_ENABLED,
+    sessionEnd: SessionNote? = null,
 ) {
     val snackbar = remember { SnackbarHostState() }
     val message =
@@ -108,7 +112,7 @@ fun SignInScreen(
     }
     Scaffold(modifier.fillMaxSize(), snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         // The Scaffold's padding is the one source of the system bars' insets (R1-01).
-        SignInContent(state, googleEnabled, onGoogle, onEmail, Modifier.padding(padding))
+        SignInContent(state, sessionEnd, googleEnabled, onGoogle, onEmail, Modifier.padding(padding))
     }
 }
 
@@ -116,6 +120,7 @@ fun SignInScreen(
 @Composable
 private fun SignInContent(
     state: SignInUiState,
+    sessionEnd: SessionNote?,
     googleEnabled: Boolean,
     onGoogle: () -> Unit,
     onEmail: () -> Unit,
@@ -139,21 +144,15 @@ private fun SignInContent(
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
-        if (state.message?.isLine == true) {
-            Text(
-                stringResource(state.message.text()),
-                Modifier.padding(top = Spacing.l).semantics { liveRegion = LiveRegionMode.Polite },
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-            )
-        }
+        sessionEnd?.text()?.let { Line(it) }
+        if (state.message?.isLine == true) Line(state.message.text())
         // One group, as wireframe 01's `.stack`: 4 dp between the buttons' bounds, so about 12 dp between the pills.
         Column(Modifier.padding(top = Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             if (googleEnabled) {
                 Button(onGoogle, Modifier.fillMaxWidth(), enabled = !state.busy) {
                     ButtonLabel(R.drawable.ic_login, R.string.signin_google, SIGN_IN_GOOGLE_ICON_TAG)
                 }
+                if (state.signingIn) SigningInLine()
             }
             OutlinedButton(onEmail, Modifier.fillMaxWidth().testTag(SIGN_IN_EMAIL_BUTTON_TAG)) {
                 ButtonLabel(
@@ -173,6 +172,18 @@ private fun SignInContent(
         )
     }
 }
+
+/** A line above the buttons, read out when it appears. */
+@Composable
+private fun Line(
+    @StringRes text: Int,
+) = Text(
+    stringResource(text),
+    Modifier.padding(top = Spacing.l).semantics { liveRegion = LiveRegionMode.Polite },
+    color = MaterialTheme.colorScheme.error,
+    style = MaterialTheme.typography.bodyMedium,
+    textAlign = TextAlign.Center,
+)
 
 /**
  * A button's leading icon and its label, centred also when the label wraps (200 % font scale). The icon is inline
@@ -237,6 +248,14 @@ private fun SignInMessage.text(): Int =
         SignInMessage.EmailHasPasswordAccount -> R.string.signin_email_has_password
         SignInMessage.Failed -> R.string.signin_failed
         SignInMessage.CodeStepEnded -> R.string.second_factor_expired_sign_in
+    }
+
+@StringRes
+private fun SessionNote.text(): Int? =
+    when (this) {
+        SessionNote.Open -> null
+        SessionNote.Ended -> R.string.signin_session_ended
+        SessionNote.EndedUnsentLost -> R.string.signin_session_ended_unsent
     }
 
 @Preview(locale = "da")

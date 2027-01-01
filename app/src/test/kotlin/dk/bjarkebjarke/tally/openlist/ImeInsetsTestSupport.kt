@@ -27,15 +27,19 @@ internal fun ComposeTestRule.dispatchImeInset(px: Int) =
     }
 
 /**
- * Dispatches a navigation bar of [px] on the right to every window, as on a sideways phone. Only the navigation bar:
- * a system bars inset would also count as a status bar, whose padding consumes the side.
+ * Dispatches a navigation bar of [px] on the right ([onLeft]: left) to every window, as on a sideways phone.
+ * Only the navigation bar: a system bars inset would also count as a status bar, whose padding consumes the side.
  */
-internal fun ComposeTestRule.dispatchSideNavigationBar(px: Int) =
-    runOnUiThread {
-        val insets =
-            WindowInsetsCompat
-                .Builder()
-                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, px, 0))
-                .build()
-        windowRoots().forEach { ViewCompat.dispatchApplyWindowInsets(it, insets) }
-    }
+internal fun ComposeTestRule.dispatchSideNavigationBar(
+    px: Int,
+    onLeft: Boolean = false,
+) = runOnUiThread {
+    val insets =
+        WindowInsetsCompat
+            .Builder()
+            .setInsets(
+                WindowInsetsCompat.Type.navigationBars(),
+                Insets.of(if (onLeft) px else 0, 0, if (onLeft) 0 else px, 0),
+            ).build()
+    windowRoots().forEach { ViewCompat.dispatchApplyWindowInsets(it, insets) }
+}

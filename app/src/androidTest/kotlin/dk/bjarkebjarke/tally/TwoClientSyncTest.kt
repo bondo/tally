@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
@@ -25,10 +26,14 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import dk.bjarkebjarke.tally.data.list.FirestoreItemOrders
 import dk.bjarkebjarke.tally.data.list.FirestoreItems
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.list.ItemFields
+import dk.bjarkebjarke.tally.domain.list.ItemOrder
 import dk.bjarkebjarke.tally.domain.list.OpenList
+import dk.bjarkebjarke.tally.domain.list.OpenOrder
+import dk.bjarkebjarke.tally.domain.list.OrderChoice
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
 import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
@@ -41,6 +46,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -81,6 +87,7 @@ class TwoClientSyncTest {
     }
     private val sessionA = FirestoreSession { firestoreA() }
     private val itemsA by lazy { FirestoreItems(sessionA, authA) }
+    private val ordersA by lazy { FirestoreItemOrders(sessionA, authA) }
 
     /** The id of the household's list and of its two items, seeded by [seedHousehold]. */
     private lateinit var listId: String
@@ -141,6 +148,34 @@ class TwoClientSyncTest {
         untilOnA { state -> state.items.single { it.id == heat }.have }
         assertTrue(haveOnA(heat))
     }
+
+    // trace: M2-270.9.2 ITEM-08.5
+    @Test
+    fun aMoveUpOnBIsSeenByA() {
+        startBOnTheOpenList()
+        val onA = openOnA() // A holds the list and both items, so it can start My order
+        assertEquals(OrderChoice.Queued, runBlocking { ordersA.choose(listId, ItemOrder.HAND) })
+
+        val handle = context.getString(R.string.open_list_move_handle, HEAT)
+        waitOnB("the handles of My order") {
+            compose.onAllNodes(hasContentDescription(handle)).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription(handle).performClick() // Heat is second, after the older Alien
+        compose.onNodeWithText(context.getString(R.string.open_list_move_up)).performClick()
+
+        val seen =
+            runBlocking {
+                withTimeout(WAIT_MS) {
+                    ordersA.open(listId).first { it is OpenOrder.ByHand && namesByHand(it, onA).first() == HEAT }
+                }
+            }
+        assertEquals(listOf(HEAT, ALIEN), namesByHand(seen as OpenOrder.ByHand, onA))
+    }
+
+    private fun namesByHand(
+        order: OpenOrder.ByHand,
+        open: OpenList.Open,
+    ) = order.order.sort(open.items).map { it.name }
 
     // --- client B: the app -------------------------------------------------------------------------------------
 
@@ -247,6 +282,14 @@ class TwoClientSyncTest {
         return user.uid
     }
 
+    /** 20 letters and digits, as the app's ids are: the rules refuse any other in a list's order. */
+    private fun newItemId() =
+        UUID
+            .randomUUID()
+            .toString()
+            .replace("-", "")
+            .take(ITEM_ID_LENGTH)
+
     /** Past the rules (the emulator's admin access): the household of [a] and [b] and its list with two items. */
     private fun seedHousehold(
         a: String,
@@ -254,8 +297,8 @@ class TwoClientSyncTest {
     ) {
         val household = "hh${UUID.randomUUID().toString().take(ID_LENGTH)}"
         listId = "li${UUID.randomUUID().toString().take(ID_LENGTH)}"
-        alien = "it${UUID.randomUUID().toString().take(ID_LENGTH)}"
-        heat = "it${UUID.randomUUID().toString().take(ID_LENGTH)}"
+        alien = newItemId()
+        heat = newItemId()
         val now = Date()
         EmulatorRest.seedFields("users/$a", mapOf("householdId" to household, "name" to "Ann"))
         EmulatorRest.seedFields("users/$b", mapOf("householdId" to household, "name" to "Ben"))
@@ -315,6 +358,7 @@ class TwoClientSyncTest {
         const val HEAT = "Heat"
         const val RENAMED = "Aliens"
         const val ID_LENGTH = 12
+        const val ITEM_ID_LENGTH = 20
         const val WAIT_S = 10L
         const val WAIT_MS = 10_000L
 

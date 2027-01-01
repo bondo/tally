@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.StayAtTop
@@ -38,6 +39,7 @@ internal fun Rows(
     actions: ListsActions,
     onOpenList: (String) -> Unit,
     onOpenArchive: () -> Unit,
+    room: Dp,
 ) {
     val scroll = rememberLazyListState()
     val notice = state.partialNotice
@@ -45,7 +47,13 @@ internal fun Rows(
     LazyColumn(
         Modifier.fillMaxSize(),
         state = scroll,
-        contentPadding = PaddingValues(start = Spacing.l, end = Spacing.l, top = Spacing.s, bottom = Sizes.fab * 2),
+        contentPadding =
+            PaddingValues(
+                start = Spacing.l,
+                end = Spacing.l,
+                top = Spacing.s,
+                bottom = Sizes.fab * 2 + room,
+            ),
         verticalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
         if (notice != null) item(key = NOTICE_KEY) { PartialReadCard(notice, actions.heard, actions.onRetry) }
@@ -55,7 +63,8 @@ internal fun Rows(
 }
 
 /**
- * No row to show: every list not archived is of the other type (LIST-07.4), or they could not be read (LIST-01.13).
+ * No list row to show: every list not archived, or with none of those every archived one, is of the other type
+ * (LIST-07.4), or they could not be read (LIST-01.13).
  * Under the partial-read notice when there is one, and over the Archived row when there are archived lists
  * (LIST-06.2): all scroll.
  */
@@ -64,21 +73,23 @@ internal fun HiddenLists(
     state: ListsUiState.Loaded,
     actions: ListsActions,
     onOpenArchive: () -> Unit,
+    room: Dp,
 ) {
     val showAll = { actions.onShowType(ListTypeFilter.ALL) }
     val notice = state.partialNotice
     val archived = state.archived.size
     // a failed read comes here only for the Archived row, and has no notice
-    if (notice == null && archived == 0) return NoListOfType(state.type, showAll)
+    if (notice == null && archived == 0) return NoListOfType(state.type, showAll, under = room)
     var card by remember { mutableIntStateOf(0) }
     var row by remember { mutableIntStateOf(0) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val screen = constraints.maxHeight
-        // room under the Archived row, so that it starts clear of the Create list button and can scroll above it
+        // room under the Archived row, so that, with no bar, it starts clear of Create list and can scroll above it
         val below = with(LocalDensity.current) { (Sizes.fab * 2).roundToPx() }
         // the card's height is remembered after its notice has gone
         val taken = (if (notice == null) 0 else card) + if (archived == 0) 0 else row + below
-        val padding = if (archived == 0) PaddingValues() else PaddingValues(bottom = Sizes.fab * 2)
+        // the Offline bar's room is not [taken]: the message stands where it would with no bar
+        val padding = PaddingValues(bottom = if (archived == 0) room else Sizes.fab * 2 + room)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             if (notice != null) {
                 item(key = NOTICE_KEY) {
@@ -123,6 +134,6 @@ private fun NoticedRowsPreview() {
     val rows = listOf(ListRow("a", "Indk\u00F8b", Progress(2, 11), Sharing.Private))
     TallyTheme {
         val state = ListsUiState.Loaded(rows, partialNotice = PartialNotice(1))
-        Rows(state, ListsActions({}, {}, {}, {}, {}), onOpenList = {}, onOpenArchive = {})
+        Rows(state, ListsActions({}, {}, {}, {}, {}), onOpenList = {}, onOpenArchive = {}, room = Spacing.xl)
     }
 }

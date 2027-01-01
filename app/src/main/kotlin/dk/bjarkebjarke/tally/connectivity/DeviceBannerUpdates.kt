@@ -20,7 +20,7 @@ class DeviceBannerUpdates
         private val connectivity: ConnectivityUpdates,
         private val unsent: UnsentUpdates,
     ) : BannerUpdates {
-        override fun updates(): Flow<BannerState> = bannerState(connectivity.updates(), unsent.updates())
+        override fun updates(): Flow<BannerState> = bannerState(connectivity.updates(), unsent.overdue)
     }
 
 @Module

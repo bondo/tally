@@ -41,6 +41,8 @@ import dk.bjarkebjarke.tally.domain.household.HouseholdNameStore
 import dk.bjarkebjarke.tally.domain.household.HouseholdStart
 import dk.bjarkebjarke.tally.domain.household.Households
 import dk.bjarkebjarke.tally.domain.household.SelfHealNotices
+import dk.bjarkebjarke.tally.domain.list.DeletedEntriesStore
+import dk.bjarkebjarke.tally.domain.list.HistoryBudget
 import dk.bjarkebjarke.tally.domain.list.Items
 import dk.bjarkebjarke.tally.domain.list.LastOpenedLocalUserData
 import dk.bjarkebjarke.tally.domain.list.LastOpenedStore
@@ -54,6 +56,10 @@ import dk.bjarkebjarke.tally.domain.session.GoogleSignIn
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAuthentication
+import dk.bjarkebjarke.tally.domain.session.SessionEnds
+import dk.bjarkebjarke.tally.domain.session.SessionNote
+import dk.bjarkebjarke.tally.domain.session.SessionNoteLocalUserData
+import dk.bjarkebjarke.tally.domain.session.SessionNoteStore
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import dk.bjarkebjarke.tally.domain.session.SignOut
 import dk.bjarkebjarke.tally.domain.start.EmailVerification
@@ -64,6 +70,7 @@ import dk.bjarkebjarke.tally.domain.start.UpdateRechecks
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.household.PreferencesHouseholdNameStore
 import dk.bjarkebjarke.tally.household.RefusalCheckedDetails
+import dk.bjarkebjarke.tally.list.DataStoreDeletedEntries
 import dk.bjarkebjarke.tally.list.DataStoreLastOpenedStore
 import dk.bjarkebjarke.tally.list.DataStoreQueuedChangeStore
 import dk.bjarkebjarke.tally.openlist.OpenListAsks
@@ -92,6 +99,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowStatFs
 import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
 import java.util.Optional
@@ -100,6 +108,7 @@ import javax.inject.Provider
 import kotlin.coroutines.ContinuationInterceptor
 
 // trace: M2-153
+// trace: M2-374 AUTH-02.2
 
 /** M1-30: the app is a Hilt app, its activity is an entry point, and the graph binds the app's own implementations. */
 @HiltAndroidTest
@@ -164,6 +173,9 @@ class AppGraphTest {
     lateinit var userData: LocalUserData
 
     @Inject
+    lateinit var sessionEnds: SessionEnds
+
+    @Inject
     lateinit var lastOpenedStore: LastOpenedStore
 
     @Inject
@@ -180,6 +192,9 @@ class AppGraphTest {
 
     @Inject
     lateinit var firestoreSession: FirestoreSession
+
+    @Inject
+    lateinit var deletedEntries: DeletedEntriesStore
 
     @Inject
     lateinit var credentials: GoogleCredentials
@@ -239,14 +254,38 @@ class AppGraphTest {
     /** M2-42 (R1-01, R2-01 of PR 757): on the benchmark build's emulator, every instance the session makes. */
     @Test
     fun aSessionOnAnEmulatorConnectsEachNewInstanceThere() {
+        hilt.inject()
         val session =
             SessionModule.firestoreSession(
                 Optional.of(FirestoreEmulator("10.0.2.2", 8080)),
                 CoroutineScope(SupervisorJob()),
                 QueuedRecord(FakeQueuedChangeStore(), CoroutineScope(SupervisorJob())),
+                RuntimeEnvironment.getApplication(),
+                deletedEntries,
             )
         // The second is a new instance after the first ended, as after a sign-out's clear.
         repeat(2) { hostOfANewInstance(session) shouldBe "10.0.2.2:8080" }
+    }
+
+    // trace: M2-372 SYNC-01.5
+    // Before each change the session reads what the app may still use, not all that is free.
+    @Test
+    fun theSessionReadsTheSpaceTheAppMayStillUse() {
+        hilt.inject()
+        val data = RuntimeEnvironment.getApplication().dataDir.path
+        val free = field<() -> Long>(firestoreSession, "freeSpace")
+        listOf(0, 3, 256).forEach { blocks ->
+            ShadowStatFs.registerStats(data, 1_000, 500, blocks)
+            free() shouldBe blocks * ShadowStatFs.BLOCK_SIZE.toLong()
+        }
+    }
+
+    // trace: M3-12.1.2 ITEM-06.10
+    @Test
+    fun theSessionCountsTheDaysDeletedEntriesOnThePhone() {
+        hilt.inject()
+        val budget = field<HistoryBudget>(firestoreSession, "historyBudget")
+        deletedEntries.shouldBeInstanceOf<DataStoreDeletedEntries>() shouldBeSameInstanceAs field<Any>(budget, "store")
     }
 
     /** Where an instance from [session]'s factory connects (by name: no Firestore here); then ended, by a clear. */
@@ -399,10 +438,13 @@ class AppGraphTest {
         hilt.inject()
         session.shouldBeInstanceOf<FirebaseAuthentication>()
         authentication shouldBeSameInstanceAs session
-        userData.shouldBeInstanceOf<CrashReportsLocalUserData>()
-        field<CrashReports>(userData, "crashReports").shouldBeInstanceOf<PreferencesCrashReports>()
-        val marked = field<LocalUserData>(userData, "userData").shouldBeInstanceOf<DeletionMarkerLocalUserData>()
-        val lastOpened = field<LocalUserData>(marked, "userData").shouldBeInstanceOf<LastOpenedLocalUserData>()
+        userData.shouldBeInstanceOf<DeletionMarkerLocalUserData>()
+        val noted = field<LocalUserData>(userData, "userData").shouldBeInstanceOf<SessionNoteLocalUserData>()
+        // M2-374: the note the sign-out closes is the one the cleanup and the sign-in screen read
+        field<SessionNoteStore>(sessionEnds, "store") shouldBeSameInstanceAs field<SessionNoteStore>(noted, "store")
+        val crash = field<LocalUserData>(noted, "userData").shouldBeInstanceOf<CrashReportsLocalUserData>()
+        field<CrashReports>(crash, "crashReports").shouldBeInstanceOf<PreferencesCrashReports>()
+        val lastOpened = field<LocalUserData>(crash, "userData").shouldBeInstanceOf<LastOpenedLocalUserData>()
         field<LastOpenedStore>(lastOpened, "store").shouldBeInstanceOf<DataStoreLastOpenedStore>()
         field<LastOpenedStore>(lastOpened, "store") shouldBeSameInstanceAs lastOpenedStore
         val household = field<LocalUserData>(lastOpened, "userData").shouldBeInstanceOf<HouseholdLocalUserData>()
@@ -472,8 +514,17 @@ class AppGraphTest {
     fun theDeletionAndTheSignOutShareOneMarker() {
         hilt.inject()
         val marker = field<DeletionMarker>(deleteAccount, "marker").shouldBeInstanceOf<PreferencesDeletionMarker>()
-        val marked = field<LocalUserData>(userData, "userData")
-        field<DeletionMarker>(marked, "marker") shouldBeSameInstanceAs marker
+        field<DeletionMarker>(userData, "marker") shouldBeSameInstanceAs marker
+        // M2-374: the end of a session is not told of while that marker says that the account is deleted here
+        runBlocking {
+            sessionEnds.opened()
+            marker.save("me")
+            sessionEnds.ended()
+            sessionEnds.told().first() shouldBe null
+            marker.delete()
+            sessionEnds.ended()
+            sessionEnds.told().first() shouldBe SessionNote.Ended
+        }
     }
 
     /** M1-88: the graph builds [googleSignIn] and [signOut] too; SignInAndSignOutWiringTest checks what they use. */

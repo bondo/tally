@@ -116,6 +116,23 @@ class JoinScreenTest {
         text("Join household").assertIsEnabled()
     }
 
+    // trace: M2-372.1.2.1
+    @Test
+    @Config(qualifiers = "en")
+    fun aJoinOnAFullPhoneSaysSoWithJoinEnabled() {
+        show(JoinUiState.Open("Vestergade 12", message = JoinMessage.OutOfStorage))
+        text("Your phone is out of storage. The change was not saved.").assert(announced)
+        text("Join household").assertIsEnabled()
+    }
+
+    // trace: M2-372.1.2.1
+    @Test
+    @Config(qualifiers = "da")
+    fun danishAJoinOnAFullPhoneSaysSo() {
+        show(JoinUiState.Open("Vestergade 12", message = JoinMessage.OutOfStorage))
+        text("Din telefon har ikke mere lagerplads. Ændringen blev ikke gemt.").assertExists()
+    }
+
     @Test
     @Config(qualifiers = "en")
     fun anUnusableInviteHasItsOwnHeadlineAndLeadsToTheLists() {
