@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 657/693 (94%) | 36 |
+| M2 | Inventory lists | 658/693 (94%) | 35 |
 | M3 | Undo, redo and a log of changes | 100/122 (81%) | 22 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 657/693 done (94%), 36 open.
+**Progress:** 658/693 done (94%), 35 open.
 
 ### Tasks
 
@@ -932,8 +932,8 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-412 | Design&#58; a small sign that changes wait to be sent, and an Offline bar that does not move the ro… | done | none | implementer | [#1943](https://github.com/bondo/tally/issues/1943) |
 | M2-412.1 | UI&#58; the Offline bar lies over the bottom of the open list, and no row moves | done | M2-412, M2-O11 | implementer |  |
 | M2-412.2 | UI&#58; the Offline bar lies over the bottom of the log of changes | done | M2-412.1, M2-412.5 | implementer |  |
-| M2-412.2.1 | UI&#58; the Offline bar lies over the bottom of Lists and Archived lists | in progress | M2-412.2 | implementer | [#1965](https://github.com/bondo/tally/issues/1965) |
-| M2-412.3 | UI&#58; the waiting icon in the top bar, in place of the bar while online | blocked | M2-412.2, M2-412.2.1, M2-411 | implementer |  |
+| M2-412.2.1 | UI&#58; the Offline bar lies over the bottom of Lists and Archived lists | done | M2-412.2 | implementer |  |
+| M2-412.3 | UI&#58; the waiting icon in the top bar, in place of the bar while online | ready | M2-412.2, M2-412.2.1, M2-411 | implementer |  |
 | M2-412.4 | The waiting icon and the Offline bar are approved and built&#58; their proposed marks go (docs) | blocked | M2-412.3, M2-412.5 | implementer |  |
 | M2-412.5 | UI&#58; on the open list, a row that is focused or dragged is not left under the Offline bar | done | M2-412.1 | implementer |  |
 | M2-403 | UI&#58; a tap anywhere at the end of a row opens the menu of the move handle | done | M2-270.9.2 | implementer |  |
@@ -1220,23 +1220,22 @@ flowchart LR
     n16["M2-382.8.2 Lint: convert the strings that StringSh… (blocked)"]:::blocked
     n17["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n18["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n19["M2-412.2.1 UI: the Offline bar lies over the botto… (in progress)"]:::progress
-    n20["M2-412.3 UI: the waiting icon in the top bar, i… (blocked)"]:::blocked
-    n21["M2-412.4 The waiting icon and the Offline bar a… (blocked)"]:::blocked
-    n22["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n23["M2-414 The waiting bar also counts a pin or a… (ready)"]:::ready
-    n24["M2-415 Tooling: the spawn messages and the n… (ready)"]:::ready
-    n25["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
-    n26["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
-    n27["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n28["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n29["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n30["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n31["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n32["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n33["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
-    n34["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n35["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n19["M2-412.3 UI: the waiting icon in the top bar, i… (ready)"]:::ready
+    n20["M2-412.4 The waiting icon and the Offline bar a… (blocked)"]:::blocked
+    n21["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
+    n22["M2-414 The waiting bar also counts a pin or a… (ready)"]:::ready
+    n23["M2-415 Tooling: the spawn messages and the n… (ready)"]:::ready
+    n24["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
+    n25["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
+    n26["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n27["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n28["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n29["M2-127.8 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n30["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
+    n31["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n32["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
+    n33["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n34["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1268,16 +1267,14 @@ flowchart LR
     n30 --> n6
     n31 --> n6
     n32 --> n6
-    n33 --> n6
     n15 --> n16
     n16 --> n17
     n14 --> n18
     n19 --> n20
-    n20 --> n21
-    n27 --> n28
-    n17 --> n28
-    n35 --> n31
-    n32 --> n33
+    n26 --> n27
+    n17 --> n27
+    n34 --> n30
+    n31 --> n32
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1848,7 +1845,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 188 | 39 |
-| Class B | 157 | 17 |
+| Class B | 158 | 17 |
 | Class C | 117 | 154 |
 
 Apart, in no slice: 474 done rows without a class, 25 docs-only rows.
@@ -1884,11 +1881,10 @@ Apart, in no slice: 474 done rows without a class, 25 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +25
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +24
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
-- **task** M2-412.3: waits on M2-412.2.1
 - **task** M2-412.4: waits on M2-412.3
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
 - **task** M2-127.9: waits on M2-O9
