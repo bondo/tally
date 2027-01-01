@@ -663,6 +663,7 @@ export const FORMS: Form[] = [
     },
     // An account deletion closes the person's own logs on other people's lists (M3.md H9), also one from before the share,
     // on a list that is being deleted, where a member leaves that to the creator (H11), and on one whose sharing stops meanwhile.
+    // The open list closes one from before the share too, of a former member.
     {
         name: "in a log from before the share",
         groups: [CLOSE, CLOSE_FORMER],
