@@ -1,6 +1,7 @@
 """Tests for scripts/spawn_msg.py (M1-161: implementer; M1-179: reviewer; M1-180: approver, gh fetch;
 M1-201: implementer for a new branch without a PR). Run: python3 -I scripts/test_spawn_msg.py"""
 
+import base64
 import io
 import json
 import re
@@ -579,6 +580,55 @@ class ReviewerTest(Base):
         code, out, _ = self.review(comments=[broken])
         self.assertEqual(code, 0)
         self.assertIn("round 1,", out)
+
+    # trace: M2-415
+    def finished(self, patch):
+        code, out, err = self.review(patch=patch)
+        self.assertEqual((code, err), (0, ""), out)
+        found = re.search(r"Tasks this PR claims to finish: (unread \(.*?\)|.*?)\.(?:\s|$)", out)
+        assert found is not None, out
+        return found.group(1)
+
+    # trace: M2-415
+    def test_the_id_of_a_flip_comes_from_its_own_hunk_never_an_earlier_one(self):  # the #1954 patch
+        patch = (
+            '@@ -3517,7 +3517,7 @@ assignee = "implementer"\n'
+            ' depends_on = ["M3-17"]\n-notes = "a"\n+notes = "b"\n \n [[task]]\n id = "M3-18"\n'
+            '@@ -5231,12 +5231,12 @@ id = "M3-30"\n title = "t"\n milestone = "M3"\n-status = "todo"\n+status = "done"\n'
+        )
+        self.assertEqual(self.finished(patch), "M3-30")
+
+    # trace: M2-415
+    def test_the_id_on_the_hunk_line_is_read(self):  # the #1952 patch: a row with an issue line
+        patch = '@@ -8714,7 +8714,7 @@ id = "M2-407"\n title = "t"\n issue = 1899\n milestone = "M2"\n-status = "todo"\n+status = "done"\n'
+        self.assertEqual(self.finished(patch), "M2-407")
+
+    # trace: M2-415
+    def test_a_flip_whose_hunk_names_no_id_is_unread_not_an_earlier_row(self):
+        early = '@@ -1,3 +1,3 @@\n [[task]]\n id = "M1-1"\n-title = "a"\n+title = "b"\n'
+        known = '@@ -20,3 +20,3 @@ id = "M1-2"\n title = "c"\n-status = "todo"\n+status = "done"\n'
+        flip = '-status = "todo"\n+status = "done"\n'
+        for name, patch in (
+            ("the @@ line holds another field", early + '@@ -40,4 +40,4 @@ title = "d"\n issue = 5\n milestone = "M2"\n' + flip),
+            ("no text on the @@ line", early + '@@ -40,4 +40,4 @@\n milestone = "M2"\n' + flip),
+            ("a cut-off id", '@@ -40,4 +40,4 @@ id = "M1-9\n milestone = "M2"\n' + flip),
+            ("the next row begins in the hunk", '@@ -9,5 +9,5 @@ id = "M1-3"\n notes = "n"\n \n [[task]]\n' + flip),
+            ("a removed row's id", '@@ -9,5 +9,5 @@ title = "t"\n-id = "M1-OLD"\n' + flip),
+            ("one of two flips", known + '@@ -40,3 +40,3 @@ title = "d"\n milestone = "M2"\n' + flip),
+        ):
+            with self.subTest(name):
+                self.assertTrue(self.finished(patch).startswith("unread (the docs/tasks.toml patch"), self.finished(patch))
+
+    # trace: M2-415
+    def test_unread_ids_still_say_whether_more_than_status_changed_and_give_no_milestone_tag(self):
+        patch = '@@ -40,4 +40,4 @@ title = "d"\n milestone = "M2"\n-status = "todo"\n+status = "done"\n'
+        _, out, _ = self.review(patch=patch)
+        self.assertNotIn("Task rows", out)
+        _, out, _ = self.review(patch=patch + '+id = "M1-77"\n')
+        self.assertIn("Task rows", out)
+        code, out, err = run("reviewer", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH)
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("tags=tally:process,", out)
 
     def test_task_rows_line_only_when_more_than_status_lines_change(self):
         _, out, _ = self.review(patch=ROW_PATCH)
@@ -1476,6 +1526,82 @@ class EnvironmentTest(unittest.TestCase):
     def test_a_negation_of_something_else_keeps_tooling(self):
         for notes in ("No data impact. Tooling environment.", "Not the app: tooling env, tests first."):
             self.assertEqual(spawn_msg.pick_environment([notes], [])[0], "tooling", notes)
+
+
+class ApproverContentProfileTest(Base):
+    """M2-415 (3): a tasks.toml PR with a file merge_ready.py's `general` content checks refuse is not the Sonnet approver's."""
+
+    TASKS = {"filename": "docs/tasks.toml", "patch": STATUS_PATCH}
+    DRAFT = {"filename": "docs/milestones/M2.md", "status": "modified", "patch": "@@ -9 +9 @@\n-a\n+b\n"}
+    PASSING = "# M2\n\nStatus: working draft, not owner-approved (see issue #15).\n"
+    FAILING = "# M2\n\nStatus: working draft, reworded.\n\nnot owner-approved\n"
+    KOTLIN = "app/src/test/kotlin/dk/bjarkebjarke/tally/C.kt"
+    XML = "app/src/main/res/values/strings.xml"
+
+    def contents(self, text, path="docs/milestones/M2.md"):
+        return {f"{path}@{ref}": text for ref in ("main", HEAD)}
+
+    def profile(self, files, contents=None):
+        write_review_dir(self.dir, files=files, **({} if contents is None else {"contents.json": json.dumps(contents)}))
+        code, out, err = run("approver", "--profile", "--offline", str(self.dir), "--orchestrator", ORCH)
+        self.assertEqual((code, err), (0, ""), out)
+        return out.split()[1]
+
+    # trace: M2-415
+    def test_a_milestone_file_that_fails_the_status_check_needs_the_opus_approver(self):
+        self.assertEqual(self.profile([self.TASKS, self.DRAFT], self.contents(self.FAILING)), "approver")
+
+    # trace: M2-415
+    def test_a_passing_milestone_file_or_tasks_toml_alone_stays_sonnet(self):
+        self.assertEqual(self.profile([self.TASKS, self.DRAFT], self.contents(self.PASSING)), "approver-sonnet")
+        self.assertEqual(self.profile([self.TASKS]), "approver-sonnet")
+
+    # trace: M2-415
+    def test_a_milestone_only_pr_keeps_the_opus_approver(self):
+        for text in (self.PASSING, self.FAILING):
+            self.assertEqual(self.profile([self.DRAFT], self.contents(text)), "approver")
+
+    # trace: M2-415
+    def test_a_file_that_cannot_be_read_is_never_sonnet(self):
+        self.assertEqual(self.profile([self.TASKS, self.DRAFT]), "approver")
+        xml = {"filename": self.XML, "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+b\n"}
+        self.assertEqual(self.profile([self.TASKS, xml]), "approver")
+
+    # trace: M2-415 (nit R2-01 of #1957)
+    def test_kotest_config_and_a_res_xml_alias_need_the_opus_approver(self):
+        kt = {"filename": self.KOTLIN, "status": "added", "patch": "@@ -0,0 +1 @@\n+object C : AbstractProjectConfig()\n"}
+        self.assertEqual(self.profile([self.TASKS, kt]), "approver")
+        self.assertEqual(self.profile([self.TASKS, {**kt, "patch": "@@ -0,0 +1 @@\n+class C\n"}]), "approver-sonnet")
+        xml = {"filename": self.XML, "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+b\n"}
+        alias = '<resources><item name="a" type="xml">@xml/b</item></resources>'
+        self.assertEqual(self.profile([self.TASKS, xml], self.contents(alias, self.XML)), "approver")
+        self.assertEqual(self.profile([self.TASKS, xml], self.contents("<resources/>", self.XML)), "approver-sonnet")
+
+    # trace: M2-415
+    def test_a_fetched_pr_is_judged_through_merge_readys_api(self):
+        def fetch(dest, run_, slug, number):
+            write_review_dir(dest, files=[self.TASKS, self.DRAFT])
+
+        for text, want in ((self.PASSING, "approver-sonnet"), (self.FAILING, "approver"), (None, "approver")):
+            asked = []
+
+            class Api:
+                def get(self, path, text=text, asked=asked):
+                    asked.append(path)
+                    if text is None:
+                        raise merge_ready.ApiError("HTTP 502")
+                    return {"content": base64.b64encode(text.encode()).decode()}
+
+            with (
+                mock.patch.object(spawn_msg, "fetch", fetch),
+                mock.patch.object(spawn_msg.repo_slug, "resolve", return_value="o/r"),
+                mock.patch.object(spawn_msg.orch_wake, "make_runner", return_value=None),
+                mock.patch.object(merge_ready, "GhApi", Api),
+            ):
+                code, out, err = run("approver", "--profile", "--pr", "7", "--orchestrator", ORCH)
+            self.assertEqual((code, err), (0, ""), out)
+            self.assertEqual(out.split()[1], want, text)
+            self.assertIn("repos/o/r/contents/docs/milestones/M2.md?ref=", " ".join(asked))
 
 
 class ApproverProfileTest(unittest.TestCase):
