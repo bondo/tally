@@ -108,7 +108,7 @@
   .waitsign { position: relative; display: inline-flex; } .waitsign .clk { position: absolute; right: -3px; bottom: 0; font-size: 14px; border-radius: 50%; background: var(--surface); font-variation-settings: 'FILL' 0, 'wght' 700, 'GRAD' 0, 'opsz' 20; }
   .compare { display: flex; flex-direction: column; gap: var(--sp-xl); padding-top: var(--sp-l); } .compare > div > .t-labelLarge { padding: 0 var(--sp-l); }
   .endlist { display: flex; flex-direction: column; justify-content: flex-end; } .endlist > .row { flex: none; }
-  .endroom { height: calc(2 * var(--sz-fab) + 56px); flex: none; } /* today's room plus the bar */
+  .endroom { height: calc(2 * var(--sz-fab) + 56px); flex: none; } /* the screen's own room plus the bar */
   .endlist.off .fab { bottom: calc(var(--sp-l) + 56px); }
   .offline.app { padding: var(--sp-s) var(--sp-l); gap: var(--sp-m); font-size: var(--bodyMedium-size); line-height: var(--bodyMedium-lh); } .offline.app .ms { font-size: 24px; }
   .phone.oneLine .topbar .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 0; } /* the app's bar: one line */
@@ -1175,7 +1175,7 @@ const SCREENS = [
     f: s => endOfList(s, true) },
   { id: '126', oneLine: true, t: 'The same end of the list, online', refs: 'SYNC-01.9. The bar has gone and the rows stand where they stood in 125; only the button moved down. The price: the height of the bar as more empty room, seen only at the very end.',
     f: s => endOfList(s, false) },
-  { id: '127', oneLine: true, t: 'The sign: waiting or upload', refs: 'SYNC-01.8. 1, a cloud with a small clock, was chosen and is drawn in 115 to 124: it says that something waits. 2, a cloud with an arrow up, was not chosen: it can be read as a button that uploads.',
+  { id: '127', oneLine: true, t: 'The sign: waiting or upload', refs: 'SYNC-01.8. 1, a cloud with a small clock, was chosen and is drawn in 115 to 118, 122 and 124: it says that something waits. 2, a cloud with an arrow up, was not chosen: it can be read as a button that uploads.',
     f: s => `<div class="compare">${[[1, waitIcon(s)], [2, waitIcon(s, ic('cloud_upload'))]].map(([n, sign]) => `<div><div class="t-labelLarge var">${n}</div>${
       topbar(LISTS[0].name, { back: true, actions: `${sign}${iconBtn('more_vert')}` })}</div>`).join('')}</div>` },
 ];

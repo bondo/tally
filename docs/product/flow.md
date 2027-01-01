@@ -661,7 +661,8 @@ The lines for the log are here so that the words are approved once; M4-04.1 sett
 
 The user does nothing to sync (SYNC-01). A small banner shows the offline state, and a small sign in the top bar that changes wait (OQ-14).
 
-**Decided and built (M2-412, issue #1942; owner, comment 8247124975 on #1841; wireframes 115 to 127).**
+**Decided and built (M2-412, issue #1942; owner, comment 8247124975 on #1841; wireframes 115 to 127, but for choice B in 120 and the
+arrow of 127).**
 
 * **Online, a change waits** (past the limit of M2-411): no bar. A cloud with a small clock stands in the top bar of the
   open list, also while its items are not read yet, of Lists and of Archived lists, before the other actions, which stay
@@ -672,18 +673,18 @@ The user does nothing to sync (SYNC-01). A small banner shows the offline state,
   can be read as a button that uploads (127).
 * **A tap** shows "Changes are waiting to be sent" / "Ændringer venter på at blive sendt" under the icon. A tap
   elsewhere, Back or the icon going away closes it; no timer does (116).
-* **Offline:** the bar lies over the bottom of the screen on the open list, Lists, Archived lists and the log of changes. The list keeps its height, and the empty room under its last row is at all times
-  the screen's own room (112 dp on the open list) plus the height of the bar at the current text size, so the rows never
-  move, also at the end of a list (125, 126). An open message, such as the one with Undo, can still cover part of the last
-  row until it is closed, as today. A centred message (an empty list, a list not on this phone) stands still too: it is placed as if there were
-  no bar, and where it is too long for that it can be scrolled clear of the bar. The Add item and Create list buttons and
+* **Offline:** the bar lies over the bottom of the screen on the open list, Lists, Archived lists and the log of changes.
+  The list keeps its height, and the empty room under its last row is at all times the screen's own room (112 dp on the
+  open list) plus the height of the bar at the current text size, so the rows never move, also at the end of a list (125,
+  126). An open message, such as the one with Undo, can still cover part of the last row until it is closed. A centred
+  message (an empty list, a list not on this phone) stands still too: it is placed as if there were no bar, and where it is too long for that it can be scrolled clear of the bar. The Add item and Create list buttons and
   the messages with Undo stand above the bar, so the buttons move up and down with it (119, 121, 123). The price of the
   room: some more empty space at the very end of a list, also online. A row that is moved into view or gets the focus is
   not left under the bar. The other choice drawn, to keep the bar at the top and always keep its room, was not chosen: it
   costs an empty band while online (120).
 * **TalkBack:** the icon is a button whose name is the text above, in both languages. It is read once, politely, for each
   wait: when the icon appears, not again on the next screen while the same wait goes on, and nothing when it goes. A
-  double tap opens the text, which is not read a second time. The offline bar is read when it appears, as today, and comes
+  double tap opens the text, which is not read a second time. The offline bar is read when it appears, and comes
   last in the order of the screen.
 * **Not only colour:** the icon is a shape of its own (the offline bar has the cloud with a line through it and words).
 * **Texts:** none is new.
@@ -818,8 +819,7 @@ server error) and the other gives lists, a notice stands above them (LIST-01.9 t
 | Button (the existing string) | Try again | Prøv igen |
 
 * **Place and look:** the first item of the scrolling list, also when the offline bar shows (it lies at the bottom, section
-  6): a card with the error
-  icon, the text and a text button under it at the end, in the error container colours (built like the existing
+  6): a card with the error icon, the text and a text button under it at the end, in the error container colours (built like the existing
   too-many-attempts card, `TooManyAttemptsCard`, but with the corners of the list rows; the icon is centred on the
   first line of the text at every font scale). With no list of the chosen type (LIST-07.4) it stands above that
   message, below the type chip. Rows, sort, type filter and Create list work as always.
