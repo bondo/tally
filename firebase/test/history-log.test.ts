@@ -12,7 +12,7 @@ import * as h from "./harness";
 // They find a list's logs by a query from its createdAt on, and anyone their own by uid. M3-08.1 (H10): they
 // read the entries of a log. M3-08.1.1 (H7 to H9, H18): each writes entries into their own, with the change;
 // M3-08.1.1.1 (H2, H5): that of an Undo or Redo names the step before it. M3-08.1.2 (H5): the step of an Undo of a
-// late one. M3-19 (H12): one of the list's name.
+// late one. M3-19 (H12): one of the list's name. M3-25.1 (H12, M2.md K16): one of a move in My order.
 // M3-09 (H9, H10): a share of a list with a history starts what a member reads anew, and a log is closed when
 // its writer goes. M3-09.1 (H11, H13): entries and logs are deleted with their list. Each test seeds its world
 // with rules off.
@@ -998,7 +998,14 @@ describe("writing an entry with its change", () => {
     // Each differs from an allowed one of the first test in one thing.
     test.each<[string, Change, Fields]>([
         ["another time", RENAMED, { at: at(9) }],
-        ["an unknown key, a move's", RENAMED, { move: true }],
+        ["an unknown key", RENAMED, { color: "red" }],
+        ["a move's mark on a rename", RENAMED, { move: true }],
+        ["a move's mark on a rename, with a name", RENAMED, { move: true, name: "Milk" }],
+        ["a move's mark on a tick", TICKED, { move: true }],
+        ["a move's mark on an add", ADDED, { move: true }],
+        ["a move's mark on a removal", REMOVED, { move: true }],
+        ["a move's mark of false", TICKED, { move: false }],
+        ["a place on a tick", TICKED, { before: { have: false, place: "G" } }],
         ["a base that is no time", RENAMED, { base: "now" }],
         ["another key in before", RENAMED, { before: { name: "Milk", color: "red" } }],
         ["createdAt on an edit", RENAMED, { before: {}, after: { createdAt: at(0) }, name: "A" }],
@@ -1280,7 +1287,7 @@ describe("writing an entry with its change", () => {
             ["a late step of a Redo", { redoes: cid(2), step: "late" }],
             ["another step", { undoes: cid(1), step: "both" }],
             ["a step of null", { undoes: cid(1), step: null }],
-            ["an unknown key, a move's", { move: true }],
+            ["a move's mark", { move: true }],
             ["another time", { at: at(9) }],
             ["a base that is no time", { base: "now" }],
             ["no base", { base: OUT }],
@@ -1408,6 +1415,241 @@ describe("writing an entry with its change", () => {
                 expect(
                     await stored(`${logDoc("shared", id(log))}/changes/${cid(9)}`),
                 ).toMatchObject({ ...FOOD, after: { name } });
+        });
+    });
+
+    // A move in My order (H12, M2.md K16, K17): the mark `move`, the item's name, no base, and before and after with its
+    // place alone or empty, in the batch of the move. PLACES is the stored order document's: item has none, moved has G.
+    // trace: M3-25.1 ITEM-08.16
+    describe("of a move", () => {
+        const { FieldPath, FieldValue } = firebase.firestore;
+        const OUT = FieldValue.delete();
+        const PLACES: Fields = { [id("moved")]: "G" };
+        const HISTORY = { historyFrom: at(3), sort: "HAND" };
+        const orderDoc = (lid: string): string => `${listDoc(lid)}/order/hand`;
+        const itemOf = (entry: Fields): string =>
+            typeof entry.item === "string" ? entry.item : id("item");
+        // The place the item gets (OUT: none any more; null: no move) and the entry, in one batch, as the app sends them.
+        const move =
+            (
+                uid: string,
+                more: Fields = {},
+                place: unknown = "V",
+                lid = "shared",
+                log = uid,
+                n = cid(9),
+            ) =>
+            async (db: h.Db): Promise<void> => {
+                const entry = Object.entries({
+                    ...{ item: id("item"), before: { place: "G000V" }, after: { place: "V" } },
+                    ...{ at: NOW, base: null, name: "Milk", move: true, ...more },
+                });
+                const kept = Object.fromEntries(entry.filter(([, v]) => v !== OUT));
+                const batch = db.batch();
+                const order = db.doc(orderDoc(lid));
+                if (place !== null)
+                    batch.update(order, new FieldPath("placed", itemOf(kept)), place);
+                batch.set(db.doc(`${logDoc(lid, id(log))}/changes/${n}`), kept);
+                await batch.commit();
+            };
+        const placesOf = async (lid = "shared"): Promise<unknown> =>
+            (await c(ALICE).verified.doc(orderDoc(lid)).get()).get("placed");
+        const MOVED: Fields = { item: id("moved"), before: { place: "G" } };
+        // An entry of the place the item has, without a move, which passes: only the entry's own rule judges it.
+        const still = (uid: string, lid = "shared"): Request =>
+            move(uid, { ...MOVED, after: { place: "G" } }, null, lid, uid, cid(10));
+        const TAKEN_OUT: Fields = { ...MOVED, after: {}, undoes: cid(1) };
+        beforeEach(async () => {
+            await seedLists(HISTORY);
+            const order = { start: id("item"), startedAt: at(0), placed: PLACES };
+            await seed(Object.fromEntries(Object.keys(LISTS).map((lid) => [orderDoc(lid), order])));
+        });
+
+        test.each<[string, Fields, unknown?]>([
+            ["a first move, from the place it was shown by", {}],
+            ["a first move of an add not confirmed, from no place", { before: {} }],
+            ["a second move", MOVED],
+            ["a move under a name the item no longer has", { name: "a".repeat(200) }],
+            ["to the longest place", { after: { place: "z".repeat(50) } }, "z".repeat(50)],
+            ["from a place that nobody stored", { ...MOVED, before: { place: "W0000001AbV" } }],
+            ["an Undo", { ...MOVED, undoes: cid(1) }],
+            ["an Undo of a Redo", { ...MOVED, undoes: cid(0) }],
+            ["an Undo that takes the place out again", TAKEN_OUT, OUT],
+            ["a Redo", { ...MOVED, redoes: cid(2) }],
+            ["a Redo that gives a place again", { before: {}, redoes: cid(2) }],
+            ["a move of an item that is gone", { item: id("gone") }],
+        ])(
+            "verified only: %s, by a member and by a list's creator",
+            async (_, more, place = "V") => {
+                await h.verifiedOnly(c(BOB), move(BOB, more, place));
+                await h.verifiedOnly(c(ALICE), move(ALICE, more, place, "private"));
+                const after = { ...PLACES, [itemOf(more)]: place };
+                for (const lid of ["shared", "private"])
+                    expect(await placesOf(lid)).toEqual(place === OUT ? {} : after);
+            },
+        );
+
+        test("a move that gives a neighbour a new place too (K4), and one without an entry", async () => {
+            await assertSucceeds(move(BOB, {}, "V")(c(BOB).verified));
+            const both = { ...PLACES, [id("item")]: "H", [id("next")]: "I" };
+            const entry = { item: id("item"), before: { place: "V" }, after: { place: "H" } };
+            const batch = c(BOB).verified.batch();
+            batch.update(c(BOB).verified.doc(orderDoc("shared")), { placed: both });
+            batch.set(c(BOB).verified.doc(`${logDoc("shared", id("bob"))}/changes/${cid(8)}`), {
+                ...{ ...entry, at: NOW, base: null, name: "Milk", move: true },
+            });
+            await assertSucceeds(batch.commit());
+            const alone = { placed: { ...both, [id("item")]: "X" } };
+            for (const uid of [ALICE, BOB])
+                await h.verifiedOnly(c(uid), (db) => db.doc(orderDoc("shared")).update(alone));
+        });
+
+        // Each differs from an allowed one in one thing.
+        test.each<[string, Fields, unknown?]>([
+            ["no name", { name: OUT }],
+            ["a blank name", { name: " " }],
+            ["a name of 201 characters", { name: "a".repeat(201) }],
+            ["a name that is no text", { name: 7 }],
+            ["no mark", { move: OUT }],
+            ["a mark of false", { move: false }],
+            ["a mark of null", { move: null }],
+            ["a mark that is a text", { move: "true" }],
+            ["a before of null", { before: null }],
+            ["an after of null", { after: null }],
+            ["both null", { before: null, after: null }],
+            ["no before", { before: OUT }],
+            ["no after", { after: OUT }],
+            ["no after, its place taken out", { ...TAKEN_OUT, after: OUT }, OUT],
+            ["a before that is a text", { before: "G000V" }],
+            ["an after that is a text", { after: "V" }],
+            ["another key in before", { before: { place: "G", have: false } }],
+            ["another key alone in before", { before: { name: "Milk" } }],
+            ["another key in after", { after: { place: "V", name: "Milk" } }],
+            ["another key alone in after", { ...TAKEN_OUT, after: { name: "Milk" } }, OUT],
+            ["my account id in before", { before: { place: LONG, createdBy: BOB } }],
+            ["an empty old place", { before: { place: "" } }],
+            ["an old place of 51 characters", { before: { place: "1".repeat(51) } }],
+            ["an old place with a 0 at the end", { before: { place: "V0" } }],
+            ["an old place with a space", { before: { place: "V V" } }],
+            ["an old place that is no text", { before: { place: 7 } }],
+            ["an old place of null", { before: { place: null } }],
+            ["another place than the one written", { after: { place: "W" } }],
+            ["the old place in after", { ...MOVED, after: { place: "G" } }],
+            ["no place in after, one written", { ...MOVED, after: {} }],
+            ["a place in after, it taken out", { ...TAKEN_OUT, after: { place: "V" } }, OUT],
+            ["the old place in after, it taken out", { ...TAKEN_OUT, after: MOVED.before }, OUT],
+            ["a base", { base: at(5) }],
+            ["no base", { base: OUT }],
+            ["another time", { at: at(9) }],
+            ["a step of an Undo", { undoes: cid(1), step: "other" }],
+            ["a late step of an Undo", { undoes: cid(2), step: "late" }],
+            ["a step without an Undo", { step: "before" }],
+            ["mine", { mine: true }],
+            ["an unknown key", { color: "red" }],
+            ["both an Undo and a Redo", { undoes: cid(2), redoes: cid(2) }],
+            ["an Undo of null", { undoes: null }],
+            ["an Undo of an entry its log does not hold", { undoes: cid(3) }],
+            ["a Redo of a change, not of its Undo", { redoes: cid(1) }],
+        ])("denied, with its move: %s", async (_, more, place = "V") => {
+            await assertFails(move(BOB, more, place)(c(BOB).verified));
+            expect(await placesOf()).toEqual(PLACES);
+            await assertSucceeds(move(BOB)(c(BOB).verified));
+        });
+
+        // No move could be of these: no place is stored under such an id, so each entry stands alone.
+        test("denied: an item of null, a number or an id of 19 or 21 characters", async () => {
+            const [short, long] = [id("item").slice(1), `${id("item")}x`];
+            for (const item of [null, 7, "", short, long, `${id("item").slice(1)}_`, "a/items/b"])
+                await assertFails(move(BOB, { item, after: {} }, null)(c(BOB).verified));
+        });
+
+        test("denied: without the move, or for another item's place; on a list without an order", async () => {
+            const db = c(BOB).verified;
+            await assertFails(move(BOB, {}, null)(db));
+            await assertFails(move(BOB, { ...MOVED, after: {} }, null)(db));
+            const batch = db.batch();
+            batch.update(db.doc(orderDoc("shared")), new FieldPath("placed", id("next")), "V");
+            const entry = { item: id("item"), before: {}, after: { place: "V" }, name: "Milk" };
+            const path = `${logDoc("shared", id("bob"))}/changes/${cid(9)}`;
+            batch.set(db.doc(path), { ...entry, at: NOW, base: null, move: true });
+            await assertFails(batch.commit());
+            expect(await placesOf()).toEqual(PLACES);
+            await env.withSecurityRulesDisabled((admin) =>
+                admin.firestore().doc(orderDoc("shared")).delete(),
+            );
+            await assertFails(move(BOB, { after: {} }, null)(db));
+        });
+
+        // Accepted: the rules cannot tell a move to the place the item has from no move, as the order document has no
+        // time of its last move; and two phones that make one move offline both send it, so the second must pass.
+        test("a move to the place it has: my other phone made it first; and such an entry alone", async () => {
+            const entry = (place: unknown, n: number): Promise<void> =>
+                move(BOB, {}, place, "shared", BOB, cid(n))(c(BOB).verified);
+            await assertSucceeds(entry("V", 7));
+            await assertSucceeds(entry("V", 8));
+            await assertSucceeds(entry(null, 9));
+            for (const uid of [ALICE, BOB]) await h.verifiedOnly(c(uid), still(uid));
+        });
+
+        test("denied, with its move: in another's log, a closed one or one that is not there", async () => {
+            for (const log of ["alice", "closed", "none"])
+                await assertFails(move(BOB, {}, "V", "shared", log)(c(BOB).verified));
+            for (const log of ["bob", "closed"])
+                await assertFails(move(ALICE, {}, "V", "shared", log)(c(ALICE).verified));
+            expect(await placesOf()).toEqual(PLACES);
+        });
+
+        // K11, H9: a move made offline while I was removed is refused with its entry; my next one goes into my new log.
+        test("denied, with its move: into my log once it is closed; a new one takes both", async () => {
+            const db = c(BOB).verified;
+            await db.doc(logDoc("shared", id("bob"))).update({ uid: null, until: NOW });
+            await assertFails(move(BOB)(db));
+            expect(await placesOf()).toEqual(PLACES);
+            await db.doc(logDoc("shared", id("new"))).set({ uid: BOB, since: NOW });
+            await assertSucceeds(move(BOB, {}, "V", "shared", "new")(db));
+        });
+
+        // H9: bob's log is from 5 ms, alice's from 0; hers, on her own list, always counts.
+        test("denied: in my log from before the last share or my return, but not on my own list", async () => {
+            await seedLists({ ...HISTORY, historyFrom: at(6) });
+            await assertFails(move(BOB)(c(BOB).verified));
+            await assertSucceeds(move(ALICE)(c(ALICE).verified));
+            await seedLists(HISTORY);
+            await seed({ [`households/${HOME}/members/${BOB}`]: { joinedAt: at(6) } });
+            await assertFails(move(BOB)(c(BOB).verified));
+            await seed({ [`households/${HOME}/members/${BOB}`]: { joinedAt: at(5) } });
+            await assertSucceeds(move(BOB)(c(BOB).verified));
+        });
+
+        test("denied: on a list without a history or a deleting one", async () => {
+            for (const wrong of [{ sort: "HAND" }, { ...HISTORY, deleting: true }]) {
+                await seedLists(wrong);
+                for (const uid of [ALICE, BOB])
+                    for (const request of [move(uid), still(uid)])
+                        await assertFails(request(c(uid).verified));
+            }
+        });
+
+        test.each(OTHERS)("denied: by %s, into their own log", async (_, uid, lid) => {
+            await seed({ [logDoc(lid, id(uid))]: { uid, since: at(5) } });
+            for (const request of [move(uid, {}, "V", lid), still(uid, lid)])
+                await assertFails(request(c(uid).verified));
+        });
+
+        test("denied: by a tombstone member", () =>
+            onlyWhileLive(still(DAN, "toms"), move(DAN, {}, "V", "toms")));
+
+        // The whole way (H2, K16) of the move of an add not confirmed: its Undo takes the place out, its Redo puts it back.
+        test("a move, its Undo and its Redo, each naming the one before it", async () => {
+            const step = (n: number, more: Fields, place: unknown = "V"): Promise<void> =>
+                move(BOB, more, place, "shared", BOB, cid(n))(c(BOB).verified);
+            await step(3, { before: {} });
+            await step(4, { before: { place: "V" }, after: {}, undoes: cid(3) }, OUT);
+            expect(await placesOf()).toEqual(PLACES);
+            await assertFails(step(5, { before: {}, redoes: cid(3) }));
+            await step(5, { before: {}, redoes: cid(4) });
+            expect(await placesOf()).toEqual({ ...PLACES, [id("item")]: "V" });
+            await assertFails(step(7, { before: { place: "V" }, after: {}, undoes: cid(6) }, OUT));
         });
     });
 

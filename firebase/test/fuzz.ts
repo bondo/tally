@@ -253,16 +253,19 @@ export const ORDERS: [Variant, ...Variant[]] = [
 ];
 
 // Entries (M3-08.1.1): a change's writes to the item and its entry. "alone" is a removal's entry of an item that is
-// not there, without a write, so that only the entry's own rule judges it. The last three are of the list's name (M3-19):
-// its rename, and an entry of the name it has, beside the deleting flag and without a write.
+// not there, without a write, so that only the entry's own rule judges it. The next three are of the list's name (M3-19):
+// its rename, and an entry of the name it has, beside the deleting flag and without a write. The last two are of My order
+// (M3-25.1): a move of I1 from its place to another, and one that takes it out.
 const fields = (of: m.Doc): m.Fields => new m.Fields(of);
 const MILK = fields({ name: "Milk", have: false, createdAt: m.T0 });
 const now = (uid: string): m.Doc => ({ updatedAt: m.NOW, updatedBy: uid });
 type Edit = (uid: string, lid: string) => [m.Write[], m.Doc];
 const UNTICKED = fields({ have: false });
 const named = (name: string): m.Fields => fields({ name });
+const at = (place: string): m.Fields => fields({ place });
 const KEPT: m.Doc = { item: null, before: named("Fish"), after: named("Food") };
-type Kind = "tick" | "rename" | "remove" | "add" | "alone" | "list" | "flag" | "still";
+type Kind =
+    "tick" | "rename" | "remove" | "add" | "alone" | "list" | "flag" | "still" | "move" | "back";
 const CHANGES: Record<Kind, Edit> = {
     tick: (uid, lid) => [
         [up(item(lid), { have: true, ...now(uid) }), up(list(lid), count(I1, 2, 2))],
@@ -290,6 +293,14 @@ const CHANGES: Record<Kind, Edit> = {
     ],
     flag: (_uid, lid) => [[up(list(lid), { deleting: true, updatedAt: m.NOW })], KEPT],
     still: () => [[], KEPT],
+    move: (_uid, lid) => [
+        [placed(lid, MOVED)],
+        { before: at("G"), after: at("V"), name: "Milk", move: true },
+    ],
+    back: (_uid, lid) => [
+        [placed(lid, {})],
+        { before: at("G"), after: fields({}), name: "Milk", move: true, undoes: I1 },
+    ],
 };
 // Each variant of "entry: write": the model's verdict for a member, the change, what its entry has instead, and the
 // log, the entry's id, the keys of the list and the member's joinedAt when not the usual ones.
@@ -344,6 +355,17 @@ export const ENTRIES: [Written, ...Written[]] = [
     [NO, "tick", { item: null }],
     [NO, "flag", {}],
     [NO, "still", {}],
+    [YES, "move", {}],
+    [YES, "move", { before: fields({}), redoes: I2 }],
+    [YES, "back", {}],
+    [NO, "move", { after: at("W") }],
+    [NO, "move", { name: "" }],
+    [NO, "move", { move: false }],
+    [NO, "move", { base: m.T0 }],
+    [NO, "move", { step: "other", undoes: I1 }],
+    [NO, "move", { before: at("V0") }],
+    [NO, "move", { before: fields({ place: "G", createdBy: ALICE }) }],
+    [NO, "back", { item: `${I1}x` }],
 ];
 
 // The n-th variant of a document: users doc holding null or an id, member doc of either role,
@@ -979,6 +1001,7 @@ export const TEMPLATES: Record<string, (n: number) => Draft> = {
         const [uid, lid] = writer(want === NO && v >= ENTRIES.length ? n - (n % 2) : n);
         const [writes, entry] = CHANGES[change](uid, lid);
         const world = around.none ? { ...ITEMED } : logged(lid, around.list);
+        if (change === "move" || change === "back") world[m.order(lid)] = ORDER;
         world[log(lid, G1)] = { uid, since: m.T0 };
         world[log(lid, G2)] = { uid: BOB, since: m.T0 };
         world[`${log(lid, G1)}/changes/${I1}`] = { item: I1, at: m.T0 };
@@ -1042,7 +1065,19 @@ const KEYS: Record<string, string[]> = {
     items: [...m.ITEM_KEYS, ...m.YEARS],
     order: Object.keys(ORDER),
     history: ["uid", "since", "until"],
-    changes: ["item", "before", "after", "at", "base", "name", "undoes", "redoes", "step", "mine"],
+    changes: [
+        "item",
+        "before",
+        "after",
+        "at",
+        "base",
+        "name",
+        "undoes",
+        "redoes",
+        "step",
+        "mine",
+        "move",
+    ],
 };
 
 const KINDS = "value value value field field field rename rename clone clone drop extra op id omit";
