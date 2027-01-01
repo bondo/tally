@@ -18,7 +18,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
-// trace: M2-35.1 SYNC-01.4
+// trace: M2-35.1 SYNC-01.4 M2-412.3.1 SYNC-01.8
 
 /** M2-35, M2-35.1 (SYNC-01, OQ-14): the bar is on while offline or a change is long unsent, and follows each. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -33,7 +33,7 @@ class OfflineBannerViewModelTest {
     private val unsentUpdates = UnsentUpdates { unsent.updates }
 
     private fun model(connectivity: FakeConnectivity) =
-        OfflineBannerViewModel(DeviceBannerUpdates(connectivity, unsentUpdates))
+        OfflineBannerViewModel(DeviceBannerUpdates(connectivity, unsentUpdates), unsentUpdates)
 
     @Test
     fun noBannerBeforeAnythingIsKnownAndWhileOnlineWithNothingUnsent() =
@@ -85,5 +85,21 @@ class OfflineBannerViewModelTest {
             connectivity.online = true
             unsent.report("overview", false)
             seen shouldBe listOf(BannerState.None, BannerState.Offline, BannerState.Waiting, BannerState.None)
+        }
+
+    // M2-412.3.1: a wait lasts while a change is long unsent, whether the phone is online or not.
+    @Test
+    fun theIconIsDueAgainOnlyAfterTheWaitHasEndedNotAfterOffline() =
+        runTest {
+            val connectivity = FakeConnectivity(online = true)
+            val announcement = model(connectivity).waitAnnouncement
+            unsent.report("overview", true)
+            advanceTimeBy(WAITING_LIMIT_MS + 1)
+            announcement.said()
+            connectivity.online = false
+            connectivity.online = true
+            announcement.due shouldBe false
+            unsent.report("overview", false)
+            announcement.due shouldBe true
         }
 }
