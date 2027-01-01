@@ -339,7 +339,8 @@ class AccountListsEmulatorTest {
             }
             assertEquals(OwnLists.Gone, withTimeout(WAIT_MS) { account.deleteOwnLists(uid.getValue("Ann")) })
             for (id in listOf(first, second)) assertGone(id)
-            assertEquals(listOf(PassStep.FLAG, PassStep.READ, PassStep.FLAG), steps) // no pass over the second
+            // Both flags go before the first pass (M3-13.3.1); no pass over the second.
+            assertEquals(listOf(PassStep.FLAG, PassStep.FLAG, PassStep.READ), steps)
         }
 
     // trace: M2-142

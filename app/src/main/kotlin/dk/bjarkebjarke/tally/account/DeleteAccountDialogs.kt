@@ -46,8 +46,8 @@ const val DELETE_ACCOUNT_MORE_BELOW_TAG = "delete_account_more_below"
 
 /**
  * The Delete account dialog of [state] (AUTH-04): transfer first (wireframe 38), the confirm (wireframe 19), the
- * password prompt of the recent sign-in, or, with no step, the error of a check that did not answer. Every button waits
- * while a check or a run is going on.
+ * password prompt of the recent sign-in, that it takes days (wireframe 52), or, with no step, the error of a check that
+ * did not answer. Every button waits while a check or a run is going on.
  */
 @Composable
 fun DeleteAccountDialogs(
@@ -69,6 +69,10 @@ fun DeleteAccountDialogs(
 
         DeleteAccountStep.Password -> {
             PasswordDialog(state, actions)
+        }
+
+        DeleteAccountStep.NextDay -> {
+            NextDayDialog()
         }
     }
 }
@@ -193,7 +197,7 @@ private fun PasswordDialog(
  * side where text is cut off, so that the scroll is not a hidden one.
  */
 @Composable
-private fun DialogText(content: @Composable ColumnScope.() -> Unit) {
+internal fun DialogText(content: @Composable ColumnScope.() -> Unit) {
     val scroll = rememberScrollState()
     // The dividers lie over the text, so that showing one never takes the room that the text needs.
     Box {

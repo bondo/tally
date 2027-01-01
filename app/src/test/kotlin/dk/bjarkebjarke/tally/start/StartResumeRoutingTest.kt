@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyAppNoOps
@@ -24,6 +25,7 @@ import dk.bjarkebjarke.tally.account.idleDeleteAccount
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
 import dk.bjarkebjarke.tally.domain.account.DeletionMarker
+import dk.bjarkebjarke.tally.domain.account.OwnLists
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.domain.session.SecondFactor
 import dk.bjarkebjarke.tally.domain.session.TotpAnswer
@@ -66,6 +68,7 @@ import org.robolectric.Shadows.shadowOf
 // trace: M2-49.3.4 AUTH-04.4 AUTH-09.3
 // trace: M2-49.5.6 AUTH-04.4 AUTH-09.3
 // trace: M2-369 START-01.1 START-01.6 AUTH-04.4
+// trace: M3-13.3.1 AUTH-04.5
 
 /** M1-32.8 (AUTH-04): the start finishes an unfinished account deletion after the update gate, before the others. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -85,6 +88,7 @@ class StartResumeRoutingTest {
         object : DeletionMarker by marker {
             override suspend fun uid() = marker.uid().also { markerReads++ }
         }
+    private var ownLists = OwnLists.Gone
     private var profile = AccountProfile("Sam", "sam@example.com", hasPassword = true)
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
@@ -117,8 +121,8 @@ class StartResumeRoutingTest {
         reauthAnswer: PasswordAnswer = PasswordAnswer.Done,
         gate: UpdateGate = update,
     ): StartViewModel {
-        val deleteAccount =
-            idleDeleteAccount(connectivity, IdleServer(ownerWithMembers, authAnswer, hold), readMarker, reauthAnswer)
+        val server = IdleServer(ownerWithMembers, authAnswer, hold, ownLists)
+        val deleteAccount = idleDeleteAccount(connectivity, server, readMarker, reauthAnswer)
         val viewModel =
             StartViewModel(
                 gate,
@@ -199,6 +203,23 @@ class StartResumeRoutingTest {
         awaitReady(viewModel)
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
         compose.onNodeWithText(home).assertExists()
+    }
+
+    /** Opened again, maybe on the next day, it is a new start, which goes on with the deletion. */
+    @Test
+    fun aDeletionThatTakesDaysAndEndsInTheBackgroundClosesTheAppThen() {
+        val hold = CompletableDeferred<Unit>()
+        ownLists = OwnLists.Waiting
+        start(hold = hold)
+        val activity = compose.activity
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        compose.waitForIdle()
+        activity.isFinishing shouldBe false
+        hold.complete(Unit)
+        compose.waitUntil(AWAIT_MS) {
+            shadowOf(Looper.getMainLooper()).idle()
+            activity.isFinishing
+        }
     }
 
     @Test

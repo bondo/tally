@@ -4,8 +4,10 @@ import android.content.Context
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -13,8 +15,12 @@ import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import dk.bjarkebjarke.tally.account.DELETE_ACCOUNT_NEXT_DAY_TAG
 import dk.bjarkebjarke.tally.domain.account.DeletionMarker
 import dk.bjarkebjarke.tally.domain.config.MinVersionStore
+import dk.bjarkebjarke.tally.domain.list.DeletedEntries
+import dk.bjarkebjarke.tally.domain.list.DeletedEntriesStore
+import dk.bjarkebjarke.tally.domain.list.HistoryBudget
 import dk.bjarkebjarke.tally.signin.SIGN_IN_EMAIL_BUTTON_TAG
 import dk.bjarkebjarke.tally.testing.android.AuthEmulator
 import dk.bjarkebjarke.tally.testing.android.EmulatorAccounts
@@ -28,17 +34,21 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Instant
+import java.util.Date
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 // trace: M2-369 START-01.1 START-01.6 AUTH-04.4
+// trace: M3-13.3.1 AUTH-04.5
 
 /**
  * M2-369: an unfinished account deletion on a version too old, on the emulator suite with the app's own update gate,
  * deletion marker and deletion. "Update the app" shows and the account and the marker stay; once the version is new
  * enough, the next start finishes the deletion. The user has just signed in, so a deletion that did start would go
  * through without asking, and the account would be gone by the time the update screen shows.
+ * M3-13.3.1: one whose history takes days says so at each start, and closes the app.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -54,6 +64,9 @@ class UpdateBeforeDeletionTest {
 
     @Inject
     lateinit var marker: DeletionMarker
+
+    @Inject
+    lateinit var deletedEntries: DeletedEntriesStore
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val steps = JourneySteps(compose, context) { }
@@ -97,6 +110,41 @@ class UpdateBeforeDeletionTest {
         start()
         steps.awaitTag(SIGN_IN_EMAIL_BUTTON_TAG)
         compose.waitUntil(JourneySteps.TIMEOUT_MS) { !AuthEmulator.accountExists(uid) }
+    }
+
+    /** This phone has deleted all it may today, so the history of the own list waits; the list is flagged. */
+    @Test
+    fun aDeletionThatTakesDaysSaysSoAtEachStartAndItsButtonClosesTheApp() {
+        val uid = signedInWithAnUnfinishedDeletion()
+        val list = listWithAHistory(uid)
+        requireVersion(installed)
+        val today = HistoryBudget.dayOf(Instant.now())
+        runBlocking { deletedEntries.save(DeletedEntries(today, HistoryBudget.WITH_ACCOUNT)) }
+        repeat(2) {
+            start()
+            steps.awaitTag(DELETE_ACCOUNT_NEXT_DAY_TAG)
+            compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
+            steps.text(R.string.delete_account_close_app).performClick()
+            steps.await("the app to close") { scenario?.state == Lifecycle.State.DESTROYED }
+            scenario?.close()
+        }
+        assertEquals("the list is flagged", "true", AdminReads.field("lists/$list", "deleting"))
+        assertTrue("the account stays", AuthEmulator.accountExists(uid))
+        assertEquals("the marker stays", uid, runBlocking { marker.uid() })
+    }
+
+    /** [uid]'s own list, with one entry in its history. */
+    private fun listWithAHistory(uid: String): String {
+        val id = "takes-days-${UUID.randomUUID()}"
+        val now = Date()
+        val own = mapOf("kind" to "PLAIN", "name" to "Films", "createdBy" to uid, "sharedWith" to null)
+        val counts = mapOf("schemaVersion" to 1, "itemCount" to 0, "haveCount" to 0)
+        val times = mapOf("createdAt" to now, "updatedAt" to now, "historyFrom" to now)
+        EmulatorRest.seedFields("lists/$id", own + counts + times)
+        val log = "lists/$id/history/${"0".repeat(20)}"
+        EmulatorRest.seedFields(log, mapOf("uid" to null, "since" to now, "until" to now))
+        EmulatorRest.seedFields("$log/changes/${"0".repeat(20)}", mapOf("item" to "milk", "at" to now))
+        return id
     }
 
     private fun signedInWithAnUnfinishedDeletion(): String {

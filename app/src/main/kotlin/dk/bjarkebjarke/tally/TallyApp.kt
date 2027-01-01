@@ -18,6 +18,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
+import dk.bjarkebjarke.tally.account.CloseWhenLeft
 import dk.bjarkebjarke.tally.account.DeleteAccountActions
 import dk.bjarkebjarke.tally.account.DeleteAccountDialogs
 import dk.bjarkebjarke.tally.account.DeleteAccountStep
@@ -41,6 +42,7 @@ import dk.bjarkebjarke.tally.signin.VerifyEmailUiState
 import dk.bjarkebjarke.tally.start.NameStepActions
 import dk.bjarkebjarke.tally.start.NameStepScreen
 import dk.bjarkebjarke.tally.start.NameStepUiState
+import dk.bjarkebjarke.tally.start.ResumeState
 import dk.bjarkebjarke.tally.start.StartUiState
 import dk.bjarkebjarke.tally.start.StartViewModel
 import kotlinx.coroutines.flow.first
@@ -79,6 +81,7 @@ fun TallyApp(
     homeNotice: HomeNotice? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    CloseWhenLeft(viewModel.deletion) { (it as? ResumeState.Blocked)?.ui?.step == DeleteAccountStep.NextDay }
     // M2-21.2 (#713): each start value reaches the list delete's resume only after the frame that shows it, so a
     // home that still waits for its lists is not shown yet (M2-46).
     LaunchedEffect(state) {
