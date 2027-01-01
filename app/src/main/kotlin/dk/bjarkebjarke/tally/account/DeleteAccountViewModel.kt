@@ -21,11 +21,11 @@ import javax.inject.Inject
  * The Delete account dialogs' state (AUTH-04). [start] runs [DeleteAccount.check]: transfer first (wireframe 38) or the
  * confirm (wireframe 19). [confirm] asks for the recent sign-in by the account's method ([AccountProfile.hasPassword]):
  * the password prompt, or the Google picker at once; [submitPassword] and the picker run [DeleteAccount], one run at a
- * time. A wrong password marks its field, transfer first shows wireframe 38, a deletion that takes days wireframe 52
- * and Deleted empties the form (Firebase has signed out and the root shows sign-in). Each other result has its own
- * error on the step it happened on (a closed picker has none), with [DeleteAccountUiState.finishesAtNextStart] when the
- * deletion marker is kept; a run that ended can be started again. [togglePasswordShown] shows or hides the password.
- * The password is never kept in a saved state.
+ * time. A wrong password marks its field, transfer first shows wireframe 38 and Deleted empties the form (Firebase has
+ * signed out and the root shows sign-in). Each other result has its own error on the step it happened on (a closed
+ * picker has none), with [DeleteAccountUiState.finishesAtNextStart] when the deletion marker is kept; a run that ended
+ * can be started again. [togglePasswordShown] shows or hides the password. The password is never kept in a saved state.
+ * A deletion that takes days shows wireframe 52 (AUTH-04.5).
  */
 @HiltViewModel
 class DeleteAccountViewModel

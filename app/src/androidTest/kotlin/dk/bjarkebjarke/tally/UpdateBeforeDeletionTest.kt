@@ -136,21 +136,10 @@ class UpdateBeforeDeletionTest {
     private fun listWithAHistory(uid: String): String {
         val id = "takes-days-${UUID.randomUUID()}"
         val now = Date()
-        EmulatorRest.seedFields(
-            "lists/$id",
-            mapOf(
-                "kind" to "PLAIN",
-                "name" to "Films",
-                "createdBy" to uid,
-                "sharedWith" to null,
-                "schemaVersion" to 1,
-                "createdAt" to now,
-                "updatedAt" to now,
-                "itemCount" to 0,
-                "haveCount" to 0,
-                "historyFrom" to now,
-            ),
-        )
+        val own = mapOf("kind" to "PLAIN", "name" to "Films", "createdBy" to uid, "sharedWith" to null)
+        val counts = mapOf("schemaVersion" to 1, "itemCount" to 0, "haveCount" to 0)
+        val times = mapOf("createdAt" to now, "updatedAt" to now, "historyFrom" to now)
+        EmulatorRest.seedFields("lists/$id", own + counts + times)
         val log = "lists/$id/history/${"0".repeat(20)}"
         EmulatorRest.seedFields(log, mapOf("uid" to null, "since" to now, "until" to now))
         EmulatorRest.seedFields("$log/changes/${"0".repeat(20)}", mapOf("item" to "milk", "at" to now))
