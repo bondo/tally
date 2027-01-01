@@ -1,14 +1,20 @@
 package dk.bjarkebjarke.tally.openlist
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -17,11 +23,14 @@ import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.android.testing.UninstallModules
 import dk.bjarkebjarke.tally.FirebaseRule
 import dk.bjarkebjarke.tally.MainActivity
+import dk.bjarkebjarke.tally.connectivity.BannerModule
 import dk.bjarkebjarke.tally.connectivity.ConnectivityModule
+import dk.bjarkebjarke.tally.connectivity.DeviceBannerUpdates
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
+import dk.bjarkebjarke.tally.domain.connectivity.BannerUpdates
 import dk.bjarkebjarke.tally.domain.connectivity.Connectivity
 import dk.bjarkebjarke.tally.domain.connectivity.ConnectivityUpdates
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
@@ -46,6 +55,7 @@ import dk.bjarkebjarke.tally.domain.list.OpenList
 import dk.bjarkebjarke.tally.domain.list.PinnedLists
 import dk.bjarkebjarke.tally.domain.list.QueuedChangeStore
 import dk.bjarkebjarke.tally.domain.list.TallyList
+import dk.bjarkebjarke.tally.domain.list.UnsentUpdates
 import dk.bjarkebjarke.tally.domain.session.Authentication
 import dk.bjarkebjarke.tally.domain.session.GoogleCredentials
 import dk.bjarkebjarke.tally.domain.session.LocalUserData
@@ -85,6 +95,8 @@ import dk.bjarkebjarke.tally.testing.FakeSecondFactorResolver
 import dk.bjarkebjarke.tally.testing.FakeSessionState
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -143,6 +155,7 @@ internal object SignedOutStart : HouseholdStart {
     ConnectivityModule::class,
     HouseholdModule::class,
     ListModule::class,
+    BannerModule::class,
 )
 @RunWith(RobolectricTestRunner::class)
 @Config(application = HiltTestApplication::class, qualifiers = "en")
@@ -180,6 +193,19 @@ class OpenListOfflineBannerWiringTest {
 
     @BindValue @JvmField
     val connectivityUpdates: ConnectivityUpdates = fakeConnectivity
+
+    private val longUnsent = MutableStateFlow(false)
+
+    @BindValue @JvmField
+    val unsentUpdates: UnsentUpdates =
+        object : UnsentUpdates {
+            override fun updates(): Flow<Boolean> = longUnsent
+
+            override val overdue: Flow<Boolean> get() = longUnsent
+        }
+
+    @BindValue @JvmField
+    val bannerUpdates: BannerUpdates = DeviceBannerUpdates(fakeConnectivity, unsentUpdates)
 
     private var deletes = 0
 
@@ -314,6 +340,64 @@ class OpenListOfflineBannerWiringTest {
         openTheList()
         compose.waitForIdle()
         check(bannerCount() == 0) { "banner shown online" }
+    }
+
+    // trace: M2-412.3.1 SYNC-01.8
+    @Test
+    fun theWaitingIconSaidOnTheListsScreenIsNotSaidAgainOnTheOpenList() {
+        fakeConnectivity.online = true
+        longUnsent.value = true
+        compose.waitUntil(TIMEOUT_MS) {
+            compose.onAllNodesWithContentDescription(WAITING).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose
+            .onNodeWithContentDescription(WAITING)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        openTheList()
+        // the Lists screen and its icon are gone once its button is
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Create list").fetchSemanticsNodes().isEmpty() }
+        compose
+            .onNodeWithContentDescription(WAITING)
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+    }
+
+    private fun awaitWaitingIcon(shown: Boolean = true) =
+        compose.waitUntil(TIMEOUT_MS) {
+            compose.onAllNodesWithContentDescription(WAITING).fetchSemanticsNodes().isNotEmpty() == shown
+        }
+
+    // trace: M2-412.3.1 SYNC-01.8
+    @Test
+    fun aRecreatedActivityDoesNotSayTheSameWaitAgain() {
+        fakeConnectivity.online = true
+        longUnsent.value = true
+        awaitWaitingIcon()
+        compose.activityRule.scenario.recreate()
+        awaitWaitingIcon()
+        compose
+            .onNodeWithContentDescription(WAITING)
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+    }
+
+    // trace: M2-412.3.1 SYNC-01.8
+    @Test
+    fun aWaitThatEndedInTheBackgroundLeavesTheNextOneToBeSaidAfterTheActivityIsRecreated() {
+        fakeConnectivity.online = true
+        longUnsent.value = true
+        awaitWaitingIcon()
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        compose.waitForIdle()
+        // the Lists flow stops, and keeps that changes wait
+        ShadowLooper.idleMainLooper(PAST_GRACE_MS, TimeUnit.MILLISECONDS)
+        longUnsent.value = false
+        compose.activityRule.scenario.recreate()
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        awaitWaitingIcon(shown = false)
+        longUnsent.value = true
+        awaitWaitingIcon()
+        compose
+            .onNodeWithContentDescription(WAITING)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
     }
 
     // trace: M2-384 ITEM-05.10
@@ -571,6 +655,7 @@ class OpenListOfflineBannerWiringTest {
         const val SHOWN_MS = 10_000L // longer than a short snackbar
         const val TIMEOUT_MS = 5_000L
         const val FADING_FRAMES = 15 // of about 45
+        const val WAITING = "Changes are waiting to be sent"
         const val BANNER = "Offline: changes are sent when you are online again"
     }
 }

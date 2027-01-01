@@ -27,6 +27,7 @@ internal fun ArchivedRoute(
         onBack,
         onOpenList,
         banner = shown?.banner ?: BannerState.None,
+        waitAnnouncement = actions.waitAnnouncement,
         notice = notice,
         type = shown?.type ?: ListTypeFilter.ALL,
         onShowType = actions.onShowType,

@@ -70,6 +70,7 @@ import dk.bjarkebjarke.tally.StayAtTop
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.BottomBar
 import dk.bjarkebjarke.tally.connectivity.BringingClearOfBar
+import dk.bjarkebjarke.tally.connectivity.WaitAnnouncement
 import dk.bjarkebjarke.tally.connectivity.WaitingSign
 import dk.bjarkebjarke.tally.connectivity.WithOfflineBarRoom
 import dk.bjarkebjarke.tally.connectivity.scrollingClearOfBar
@@ -132,6 +133,7 @@ fun OpenListScreen(
     moved: Moved? = null,
     held: String? = null,
     drag: DragCallbacks = DragCallbacks(),
+    waitAnnouncement: WaitAnnouncement? = null,
 ) {
     val loaded = state as? OpenListUiState.Loaded
     // Its own host: an Undo that stays must not hold up the messages of the shared one (R2-01)
@@ -149,7 +151,7 @@ fun OpenListScreen(
                     }
                 },
                 actions = {
-                    WaitingSign(banner)
+                    WaitingSign(banner, waitAnnouncement)
                     loaded?.let { ListMenu(it, onRename, onDelete, onShare, onPin, onArchive, onSort) }
                 },
             )

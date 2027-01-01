@@ -29,6 +29,7 @@ import dk.bjarkebjarke.tally.StayAtTop
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.connectivity.BottomBar
 import dk.bjarkebjarke.tally.connectivity.BringingClearOfBar
+import dk.bjarkebjarke.tally.connectivity.WaitAnnouncement
 import dk.bjarkebjarke.tally.connectivity.WaitingSign
 import dk.bjarkebjarke.tally.connectivity.WithOfflineBarRoom
 import dk.bjarkebjarke.tally.connectivity.underBar
@@ -60,6 +61,7 @@ fun ArchivedListsScreen(
     banner: BannerState = BannerState.None,
     notice: HomeNotice? = null,
     type: ListTypeFilter = ListTypeFilter.ALL,
+    waitAnnouncement: WaitAnnouncement? = null,
 ) {
     val snackbar = remember { SnackbarHostState() }
     NoticeSnackbar(snackbar, notice?.notice, {}, { notice?.onOver() }, key = notice)
@@ -70,7 +72,7 @@ fun ArchivedListsScreen(
         topBar = {
             TopAppBar(
                 title = { ScreenTitle(stringResource(R.string.lists_archived_title)) },
-                actions = { WaitingSign(banner) },
+                actions = { WaitingSign(banner, waitAnnouncement) },
                 navigationIcon = {
                     IconButton(onBack) {
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.open_list_back))

@@ -33,7 +33,7 @@ class OfflineBannerViewModelTest {
     private val unsentUpdates = UnsentUpdates { unsent.updates }
 
     private fun model(connectivity: FakeConnectivity) =
-        OfflineBannerViewModel(DeviceBannerUpdates(connectivity, unsentUpdates))
+        OfflineBannerViewModel(DeviceBannerUpdates(connectivity, unsentUpdates), unsentUpdates)
 
     @Test
     fun noBannerBeforeAnythingIsKnownAndWhileOnlineWithNothingUnsent() =
@@ -85,5 +85,25 @@ class OfflineBannerViewModelTest {
             connectivity.online = true
             unsent.report("overview", false)
             seen shouldBe listOf(BannerState.None, BannerState.Offline, BannerState.Waiting, BannerState.None)
+        }
+
+    // M2-412.3.1: a wait lasts while a change is long unsent, whether the phone is online or not.
+    // trace: M2-412.3.1 SYNC-01.8
+    @Test
+    fun theIconIsDueAgainOnlyAfterTheWaitHasEndedNotAfterOffline() =
+        runTest {
+            val connectivity = FakeConnectivity(online = true)
+            val announcement = model(connectivity).waitAnnouncement
+            unsent.report("overview", true)
+            advanceTimeBy(WAITING_LIMIT_MS + 1)
+            announcement.said()
+            connectivity.online = false
+            connectivity.online = true
+            announcement.due shouldBe false
+            unsent.report("overview", false)
+            announcement.due shouldBe false // no wait, so nothing to say
+            unsent.report("overview", true)
+            advanceTimeBy(WAITING_LIMIT_MS + 1)
+            announcement.due shouldBe true
         }
 }

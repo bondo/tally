@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
 import dk.bjarkebjarke.tally.domain.connectivity.BannerUpdates
+import dk.bjarkebjarke.tally.domain.list.UnsentUpdates
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -20,7 +22,18 @@ class OfflineBannerViewModel
     @Inject
     constructor(
         banners: BannerUpdates,
+        unsent: UnsentUpdates,
     ) : ViewModel() {
+        /** Here, so that a change of screen or of the activity does not say the same wait again. */
+        val waitAnnouncement = WaitAnnouncement()
+
+        init {
+            // Not from [banner]: offline hides whether the wait goes on
+            viewModelScope.launch {
+                unsent.overdue.collect { if (it) waitAnnouncement.waitBegan() else waitAnnouncement.waitEnded() }
+            }
+        }
+
         val banner: StateFlow<BannerState> =
             banners
                 .updates()
