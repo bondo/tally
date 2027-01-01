@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 664/694 (95%) | 30 |
+| M2 | Inventory lists | 665/695 (95%) | 30 |
 | M3 | Undo, redo and a log of changes | 101/126 (80%) | 25 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 664/694 done (95%), 30 open.
+**Progress:** 665/695 done (95%), 30 open.
 
 ### Tasks
 
@@ -935,7 +935,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-412.2.1 | UI&#58; the Offline bar lies over the bottom of Lists and Archived lists | done | M2-412.2 | implementer |  |
 | M2-412.3 | UI&#58; the waiting icon in the top bar, in place of the bar while online | done | M2-412.2, M2-412.2.1, M2-411 | implementer |  |
 | M2-412.3.1 | UI&#58; TalkBack says the waiting icon once per wait | done | M2-412.3 | implementer |  |
-| M2-412.4 | The waiting icon and the Offline bar are approved and built&#58; their proposed marks go (docs) | ready | M2-412.3, M2-412.3.1, M2-412.5 | implementer |  |
+| M2-412.4 | The waiting icon and the Offline bar are approved and built&#58; their proposed marks go (docs) | in progress | M2-412.3, M2-412.3.1, M2-412.5 | implementer | [#1976](https://github.com/bondo/tally/issues/1976) |
 | M2-412.5 | UI&#58; on the open list, a row that is focused or dragged is not left under the Offline bar | done | M2-412.1 | implementer |  |
 | M2-403 | UI&#58; a tap anywhere at the end of a row opens the menu of the move handle | done | M2-270.9.2 | implementer |  |
 | M2-383 | The keyboard's Done key on New list closes the keyboard and makes no list | done | none | implementer |  |
@@ -1108,6 +1108,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-217.1 | Tooling&#58; CI runs the release-gate self-test on a change of a manifest that release or benchmark … | done | M2-217 | implementer |  |
 | M2-307 | Tooling&#58; a hand-started workflow that repeats a pair of emulator tests | done | M2-302 | implementer |  |
 | M2-408 | Tooling&#58; a Startup measurement whose app is gone prints why the process ended | done | none | implementer |  |
+| M2-408.1 | Tooling&#58; a Startup measurement is not ended by the uninstall before it | done | M2-408 | implementer |  |
 | M2-398 | Every call to an outside library succeeds once in a test with the real library&#58; the rule, and a li… | done | none | implementer |  |
 | M2-398.1 | Google sign-in&#58; creating the Credential Manager and clearing the credential state succeed with th… | done | M2-398 | implementer |  |
 | M2-398.2 | App start&#58; Crashlytics and the App Check installation succeed with the real library | done | M2-398 | implementer |  |
@@ -1220,7 +1221,7 @@ flowchart LR
     n15["M2-382.8.2 Lint: convert the strings that StringSh… (ready)"]:::ready
     n16["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n17["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n18["M2-412.4 The waiting icon and the Offline bar a… (ready)"]:::ready
+    n18["M2-412.4 The waiting icon and the Offline bar a… (in progress)"]:::progress
     n19["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n20["M2-414 The waiting bar also counts a pin or a… (ready)"]:::ready
     n21["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
@@ -1854,7 +1855,7 @@ flowchart LR
 |---|---|---|
 | Class A | 189 | 39 |
 | Class B | 160 | 17 |
-| Class C | 119 | 156 |
+| Class C | 120 | 156 |
 
 Apart, in no slice: 474 done rows without a class, 25 docs-only rows.
 
