@@ -212,7 +212,7 @@ class WriteShapesTest {
         (ten - nine.keys) shouldBe
             mapOf(
                 "history.close.account" to
-                    Recorded("update", LOG, "self", null, mapOf("uid" to "null", "until" to NOW)),
+                    Recorded("update", LOG, "member", null, mapOf("uid" to "null", "until" to NOW)),
             )
     }
 

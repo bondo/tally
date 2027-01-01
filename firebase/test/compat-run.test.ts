@@ -510,7 +510,7 @@ test(
     5 * h.SETUP_TIMEOUT,
 );
 
-// trace: M3-13.2 ITEM-06.12
+// trace: M3-13.2
 test(
     "compat-10 closes one's own log, and a rule that lets only others close it fails it",
     async () => {
@@ -1376,27 +1376,32 @@ const NARROWED: Narrowed[] = [
         ["list.delete"],
     ],
     // trace: M3-13.2
-    // The close of one's own log (compat-10), which asks nothing of the list.
+    // The close of one's own log (compat-10), which asks nothing of the list. Each of these rules lets the list's creator
+    // through, who never sends it: a row sent as the creator would not fail.
     ...(
         [
+            [PLAIN, "to COLLECTION lists", "LIST.kind == 'COLLECTION'"],
             [
-                MEMBER,
-                "to the list's creator",
-                "(LIST.createdBy == request.auth.uid || 'historyPrivate' in LIST)",
-            ],
-            [
-                "by a member, in a log from before the share",
+                "in a log from before the share",
                 "to logs since the share",
                 "resource.data.since >= LIST.historyFrom",
             ],
             ["on a list that is being deleted", "to lists that stay", "deleting(LIST) == false"],
+            [
+                "on a list no longer shared",
+                "to who still sees the list",
+                "inLiveHousehold(LIST.sharedWith)",
+            ],
             [ORDERED, "to lists without sort", "!('sort' in LIST)"],
         ] as const
     ).map(([form, to, only]): Narrowed => [
         form,
         `${to}, on the close of a log`,
         CLOSES,
-        `${CLOSES} && ${only.replaceAll("LIST", "get(listDoc(lid)).data")}`,
+        `${CLOSES} && (LIST.createdBy == request.auth.uid || ${only})`.replaceAll(
+            "LIST",
+            "get(listDoc(lid)).data",
+        ),
         ["history.close.account"],
     ]),
     // trace: M3-15.3.2
