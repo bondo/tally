@@ -9556,6 +9556,18 @@ depends_on = []
 notes = "Flaky Startup measurement, #1204, row 3 of the study there (last comment). Seen twice on main on 2026-12-29, set P-RTT: runs 52539019402 (3ce911d) and 52587217106 (225a746, passed on its one re-run): all uiautomator dumps fail with a null root node, app process none while MainActivity is listed as resumed, no crash or ANR line; an app death is not ruled out. FIRST make that failure print why the process ended (dumpsys activity exit-info, the ActivityManager and lmkd lines); no longer wait, no skip. Done when a test with a dead app process shows the reason in the failure text; #1204 stays open, and the cause gets its own row from the next failure"
 
 [[task]]
+id = "M2-408.1"
+title = "Tooling: a Startup measurement is not ended by the uninstall before it"
+issue = 1204
+milestone = "M2"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M2-408"]
+notes = "Flaky-test fix (MG8). Run 53127585129 (7acb786, set P-RTT, netem way), read with M2-408's lines: the uninstall of _prepare killed the app in front, the sign-in started a new process 1 s later, and the system's 'Destroy timeout of remove-task' of the old task killed it. As #1567: force-stop, wait until the system holds no activity of the app, then uninstall; also in startup_upgrade.py. No longer wait for a screen, no skip, no retry. #1204 stays open for its other forms"
+
+[[task]]
 id = "M2-398"
 title = "Every call to an outside library succeeds once in a test with the real library: the rule, and a list of the calls without one (docs)"
 milestone = "M2"
