@@ -81,6 +81,7 @@ private class Server(
     var named = true
     var anonymiseCalls = 0 // every call, a denied one too, which writes nothing (R1-01)
     var ownLists = true
+    var historyDays = 0 // runs of the own lists' delete that end with history left for a later day (M3.md H16)
     var refused = emptySet<String>()
     var readCount = 0
     var fullPhone = false
@@ -189,7 +190,13 @@ private class Server(
         return !named || ME !in members || deleted || write("anonymise") { named = false }
     }
 
-    override suspend fun deleteOwnLists(uid: String) = !ownLists || write("deleteOwnLists") { ownLists = false }
+    override suspend fun deleteOwnLists(uid: String): OwnLists =
+        when {
+            !ownLists -> OwnLists.Gone
+            historyDays-- > 0 -> OwnLists.Waiting.also { steps += "deleteHistory" }
+            write("deleteOwnLists") { ownLists = false } -> OwnLists.Gone
+            else -> OwnLists.Left
+        }
 
     override suspend fun deleteUserDoc(uid: String) = write("deleteUserDoc", householdId == null)
 
@@ -309,6 +316,36 @@ class DeleteAccountTest :
                 closed.delete(RecentSignIn.Google) shouldBe nothingWritten(DeleteAccountResult.Cancelled)
                 closed.steps shouldBe listOf("idToken")
                 listOf(offline, signedOut, wrong, coded, closed).forEach { it.marker.saved shouldBe null }
+            }
+        }
+
+        // trace: M3-13.3 AUTH-04.5
+        test("of several lists the worst end counts, so a failed one is not told of as waiting") {
+            listOf(OwnLists.Gone, OwnLists.Waiting).max() shouldBe OwnLists.Waiting
+            listOf(OwnLists.Left, OwnLists.Waiting, OwnLists.Gone).max() shouldBe OwnLists.Left
+        }
+
+        // trace: M3-13.3 AUTH-04.5
+        test("a history too long for one day keeps the account and the marker, and each later start goes on") {
+            runTest {
+                scenarios.forEach { (name, start) ->
+                    val server = start.first().apply { historyDays = 2 }
+                    val phone = DeletingPhone(server, backgroundScope)
+                    val waits = DeleteAccountRun(DeleteAccountResult.NextDay, wrote = true, resumes = true)
+                    withClue(name) {
+                        phone.delete(PASSWORD) shouldBe waits
+                        phone.steps shouldBe SIGNED_IN + start.second + "deleteHistory"
+                        val nextStart = DeletingPhone(server, backgroundScope, marker = phone.marker)
+                        nextStart.delete.resume() shouldBe waits
+                        server.authUser shouldBe true
+                        server.authAnswer = DeletionAnswer.RecentSignInRequired // the sign-in is a day old
+                        nextStart.delete.resume()?.result shouldBe DeleteAccountResult.SignInAgain
+                        server.authAnswer = DeletionAnswer.Done
+                        nextStart.delete(PASSWORD) shouldBe DELETED
+                        server.steps.count { it == "deleteHistory" } shouldBe 2
+                        server.accountGone()
+                    }
+                }
             }
         }
 

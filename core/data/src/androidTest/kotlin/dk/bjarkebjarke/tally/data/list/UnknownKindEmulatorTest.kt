@@ -6,6 +6,7 @@ import dk.bjarkebjarke.tally.data.household.FirestoreCurrentMembership
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorFixture
 import dk.bjarkebjarke.tally.data.household.acknowledge
 import dk.bjarkebjarke.tally.data.household.inviteCode
+import dk.bjarkebjarke.tally.domain.account.OwnLists
 import dk.bjarkebjarke.tally.domain.export.ExportRead
 import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.Leaving
@@ -252,7 +253,7 @@ class UnknownKindEmulatorTest {
             val account = FirestoreAccountLists(on.session, on.auth, { _, _ -> }, {})
             assertTrue(withTimeout(WAIT_MS) { account.anonymiseOwnItems(uid.getValue("Bob"), home) })
             assertEquals(mapOf("Ann 0" to both("Ann"), "Bob 1" to listOf(null, null)), authors(anns))
-            assertTrue(withTimeout(WAIT_MS) { account.deleteOwnLists(uid.getValue("Bob")) })
+            assertEquals(OwnLists.Gone, withTimeout(WAIT_MS) { account.deleteOwnLists(uid.getValue("Bob")) })
             assertEquals(List(2) { Triple(null, null, 0) }, own.map(::stored))
             assertEquals(Triple(MADE_UP, home, 2), stored(anns))
         }
