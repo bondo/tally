@@ -52,9 +52,9 @@ class NextDayDialogTest {
                     "On the last day you sign in once more, and then your account is deleted.",
             ).assertExists()
         compose.onAllNodes(hasClickAction()).assertCountEquals(1)
+        compose.runOnIdle { compose.activity.isFinishing shouldBe false }
         compose.onNodeWithText("Close Tally").performClick()
-        compose.waitForIdle()
-        scenario.state shouldBe Lifecycle.State.DESTROYED
+        compose.runOnIdle { compose.activity.isFinishing shouldBe true }
     }
 
     @Test
