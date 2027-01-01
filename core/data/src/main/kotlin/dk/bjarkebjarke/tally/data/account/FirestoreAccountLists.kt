@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.data.account
 
+import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -8,6 +9,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException.Code.NOT_FOUND
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
+import dk.bjarkebjarke.tally.data.list.DeletePasses
 import dk.bjarkebjarke.tally.data.list.ListDeletePass
 import dk.bjarkebjarke.tally.data.list.PassStep
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
@@ -74,24 +76,45 @@ class FirestoreAccountLists internal constructor(
      * The delete of every list [uid] created, private or shared, with every item on it, also the items others added
      * (AUTH-04.1): each list the server query `createdBy == uid` finds is flagged and deleted as Delete list does
      * (M2.md L4, [ListDeletePass]); one already flagged (a delete that ended after its flag) is not flagged again.
-     * The worst end of them; [OwnLists.Left] also when not signed in as [uid] or offline.
+     * Every flag is queued before the first pass, and the server takes this phone's writes in their order: a page that
+     * ends the day leaves no list that another phone still shows (AUTH-04.5). Once the day is over nothing is sent, no
+     * flag either ([OwnLists.Waiting]). The worst end of them; [OwnLists.Left] also when not signed in as [uid] or
+     * offline.
      */
     suspend fun deleteOwnLists(uid: String): OwnLists {
-        val own = listed(uid, CREATED_BY, uid) { null } ?: return OwnLists.Left
-        return own
-            .map { list -> inDay { if (list.flagged()) finish(uid, list.reference) else delete(uid, list.reference) } }
-            .maxOrNull() ?: OwnLists.Gone
+        val own = listed(uid, CREATED_BY, uid) { null }
+        return when {
+            own == null -> {
+                OwnLists.Left
+            }
+
+            own.isEmpty() -> {
+                OwnLists.Gone
+            }
+
+            session.historyBudget.over() -> {
+                OwnLists.Waiting
+            }
+
+            else -> {
+                val passes = session.deletePasses // of the flags' instance, also when a sign-out comes between
+                val flags = own.map { list -> if (list.flagged()) null else flag(list.reference) }
+                own.zip(flags) { list, flag -> delete(uid, list.reference, passes, flag) }.max()
+            }
+        }
     }
 
-    /** What [list] answers; [OwnLists.Waiting], and nothing sent, once the day is over. */
-    private suspend fun inDay(list: suspend () -> OwnLists): OwnLists =
-        if (session.historyBudget.over()) OwnLists.Waiting else list()
+    /** Delete list's flag (Update list shape 4), queued. */
+    private suspend fun flag(list: DocumentReference): Task<*> =
+        session
+            .startedWithRoom { list.update(ListPayloads.deleting().toFirestore()) }
+            .also { afterStep(PassStep.FLAG) }
 
     /**
      * The lists with [field] == [value] from the server, once the server also holds every write this phone queued (a
      * page or flag of a run that ended); null when not signed in as [uid], and on a failure what [failed] makes of it.
-     * One of those writes can be a page without an answer (H16). So once the day is over ([inDay]) it waits only when
-     * there are no lists, and never longer than a page may take ([HistoryBudget.answerIn]): then null.
+     * One of those writes can be a page without an answer (H16). So once the day is over ([HistoryBudget.over]) it
+     * waits only when there are no lists, and never longer than a page may take ([HistoryBudget.answerIn]): then null.
      */
     private suspend fun listed(
         uid: String,
@@ -114,18 +137,22 @@ class FirestoreAccountLists internal constructor(
     }
 
     /**
-     * Delete list's flag (Update list shape 4, queued), then its pass once the server holds the flag; on the instance a
-     * sign-out terminated, or with no room for it, the flag is a failed task, so the pass ends [ListDeletion.Left].
+     * The pass of the own [list], once the server holds its queued [flag]; null: it was [flagged] before ([finish]). On
+     * the instance a sign-out terminated, or with no room for it, the flag is a failed task, so the pass ends
+     * [ListDeletion.Left]. Not begun once the day is over.
      */
     private suspend fun delete(
         uid: String,
         list: DocumentReference,
+        passes: DeletePasses,
+        flag: Task<*>?,
     ): OwnLists {
-        val passes = session.deletePasses // of the flag's instance, also when a sign-out comes between
-        val flag = session.startedWithRoom { list.update(ListPayloads.deleting().toFirestore()) }
-        afterStep(PassStep.FLAG)
         val pass = ListDeletePass(session, list, uid, passes, afterStep)
-        return pass.left(pass.run(HistoryBudget.WITH_ACCOUNT) { flag.await() })
+        return when {
+            session.historyBudget.over() -> OwnLists.Waiting
+            flag == null -> finish(uid, list)
+            else -> pass.left(pass.run(HistoryBudget.WITH_ACCOUNT) { flag.await() })
+        }
     }
 
     /**

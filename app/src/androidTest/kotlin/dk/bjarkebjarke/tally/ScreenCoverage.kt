@@ -178,4 +178,9 @@ val SCREEN_COVERAGE =
             "delete_account_transfer_dialog",
             "DialogFlowTest#anOwnerWithAnotherMemberIsToldToTransferFirst",
         ),
+        ScreenCoverage(
+            "NextDayDialog",
+            "delete_account_next_day_dialog",
+            "UpdateBeforeDeletionTest#aDeletionThatTakesDaysSaysSoAtEachStartAndItsButtonClosesTheApp",
+        ),
     )
