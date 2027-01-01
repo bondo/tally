@@ -213,8 +213,11 @@ private fun DeleteAccountUiState.ended(
         }
     }
 
-/** Which dialog shows: none, transfer first (wireframe 38), the confirm (wireframe 19) or the password prompt. */
-enum class DeleteAccountStep { None, TransferFirst, Confirm, Password }
+/**
+ * Which dialog shows: none, transfer first (wireframe 38), the confirm (wireframe 19), the password prompt, or that the
+ * deletion goes on at the next start, on a later day (wireframe 52).
+ */
+enum class DeleteAccountStep { None, TransferFirst, Confirm, Password, NextDay }
 
 /** What a check or a run that ended without its end shows; a wrong password is [DeleteAccountUiState.passwordWrong]. */
 enum class DeleteAccountError {

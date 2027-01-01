@@ -202,6 +202,25 @@ class ResumeDeletionTest {
         marker.saved shouldBe ME
     }
 
+    // trace: M3-13 AUTH-04.5
+    @Test
+    fun aHistoryTooLongForOneDaySaysSoAtEachStartTillTheListsAreGone() {
+        server.ownLists = OwnLists.Waiting
+        repeat(2) {
+            val resume = resume()
+            val nextDay = blocked(DeleteAccountUiState(step = DeleteAccountStep.NextDay, required = true))
+            resume.state() shouldBe nextDay
+            resume.dismissed()
+            resume.confirm()
+            resume.state() shouldBe nextDay
+        }
+        server.steps shouldBe emptyList()
+        marker.saved shouldBe ME
+        server.ownLists = OwnLists.Gone
+        resume().state() shouldBe ResumeState.Done()
+        server.steps shouldBe listOf("deleteUserDoc", "deleteAuthUser")
+    }
+
     @Test
     fun theRightPasswordFinishesTheDeletion() {
         server.authAnswer = needsSignIn

@@ -328,6 +328,7 @@ export const SCENARIOS: Record<string, Record<string, Fields | null>> = {
     },
     "history.start": {},
     "history.log": STARTED,
+    "history.close.account": { ...STARTED, [P.log]: { uid: ALICE, since: T0 } },
     "history.add": NO_ITEM_LOGGED,
     "history.restore": { ...NO_ITEM_LOGGED, [P.entry]: REMOVAL },
     "history.edit": { ...LOGGED, ...REISSUED },
@@ -410,6 +411,7 @@ const MOVES = ["order.move", "order.move.several", "order.move.takeOut", "order.
 const ORDERS = ["order.start", "list.sort", ...MOVES];
 const HISTORY_GONE = ["list.delete.history", "list.clearHistory"];
 const H_START = ["history.start", "history.log"];
+const CLOSE = "history.close.account";
 const UNDOABLE = [
     ...["history.add", "history.edit", "history.clearYear", "history.tick", "history.remove"],
 ];
@@ -655,6 +657,28 @@ export const FORMS: Form[] = [
         groups: ["item.anonymise.account"],
         as: BOB,
         world: { [P.item]: { createdBy: BOB, updatedBy: BOB } },
+    },
+    // An account deletion closes the person's own logs on other people's lists (M3.md H9), also one from before the share
+    // and on a list that is being deleted, where a member leaves that to the creator (H11).
+    {
+        name: "by a member, not the creator",
+        groups: [CLOSE],
+        as: BOB,
+        world: { [P.log]: { uid: BOB } },
+    },
+    {
+        name: "by a member, in a log from before the share",
+        groups: [CLOSE],
+        as: BOB,
+        world: {
+            [P.list]: { historyFrom: new Date(1), historyPrivate: true },
+            [P.log]: { uid: BOB },
+        },
+    },
+    {
+        name: "on a list that is being deleted",
+        groups: [CLOSE],
+        world: { [P.list]: { deleting: true } },
     },
     {
         name: "of an item the list's creator added",
@@ -1087,7 +1111,7 @@ export const FORMS: Form[] = [
             ...["list.flagDeleting", "list.delete.items", "list.delete"],
             ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
             ...["item.tick", "item.delete", ...NULLED, "list.share.history", ...HISTORY_GONE],
-            ...[...H_START, ...ENTRIES],
+            ...[...H_START, ...ENTRIES, CLOSE],
         ],
         world: {
             [P.list]: { sort: "HAND" },

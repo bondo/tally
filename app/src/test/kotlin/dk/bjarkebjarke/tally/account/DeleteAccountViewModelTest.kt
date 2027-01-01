@@ -53,7 +53,6 @@ private class Server :
     var userDocDeleted = true
     var googleAnswer = DeletionAnswer.Done
     var authAnswer = DeletionAnswer.Done
-    var ownLists = OwnLists.Gone
 
     /** While set, deleting the user doc waits for it (a run in flight). */
     var gate: CompletableDeferred<Unit>? = null
@@ -110,7 +109,7 @@ private class Server :
         householdId: String,
     ) = true
 
-    override suspend fun deleteOwnLists(uid: String) = ownLists
+    override suspend fun deleteOwnLists(uid: String) = OwnLists.Gone
 
     override suspend fun deleteUserDoc(uid: String): Boolean {
         steps += "deleteUserDoc"
