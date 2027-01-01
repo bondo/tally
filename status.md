@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 666/695 (95%) | 29 |
-| M3 | Undo, redo and a log of changes | 102/127 (80%) | 25 |
+| M3 | Undo, redo and a log of changes | 103/127 (81%) | 24 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 83/87 (95%) | 4 |
@@ -1275,7 +1275,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 102/127 done (80%), 25 open.
+**Progress:** 103/127 done (81%), 24 open.
 
 ### Tasks
 
@@ -1343,7 +1343,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-13.1 | Data&#58; the open list takes a person who left or was removed out of their changes | blocked | M3-13, M3-13.4 | implementer |  |
 | M3-13.2 | Data&#58; the write shape that closes a log, with its compat fixture | done | M3-09, M3-15.3 | implementer |  |
 | M3-13.3 | Data&#58; an account deletion whose history takes days ends as NextDay, and each start goes on | done | M3-12.1.2, M3-O4 | implementer |  |
-| M3-13.3.1 | App&#58; the dialog of an account deletion whose history takes days | in progress | M3-13.3 | implementer | [#1977](https://github.com/bondo/tally/issues/1977) |
+| M3-13.3.1 | App&#58; the dialog of an account deletion whose history takes days | done | M3-13.3 | implementer |  |
 | M3-13.4 | Data&#58; the write shape that closes another person's log, with its compat fixture | in progress | M3-13.2 | implementer | [#1978](https://github.com/bondo/tally/issues/1978) |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
 | M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | done | M3-14, M3-O10 | implementer |  |
@@ -1423,83 +1423,79 @@ flowchart LR
     n5["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
     n6["M3-13 Data: an account deletion closes the pe… (ready)"]:::ready
     n7["M3-13.1 Data: the open list takes a person who… (blocked)"]:::blocked
-    n8["M3-13.3.1 App: the dialog of an account deletion … (in progress)"]:::progress
-    n9["M3-13.4 Data: the write shape that closes anot… (in progress)"]:::progress
-    n10["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
-    n11["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
-    n12["M3-17 Data: Undo and Redo act on my log (blocked)"]:::blocked
-    n13["M3-17.1 Data: Undo and Redo through a conflict,… (blocked)"]:::blocked
-    n14["M3-18 UI: Undo shows the other side of a con… (blocked)"]:::blocked
-    n15["M3-19.1 Data: undo and redo of a list's rename… (blocked)"]:::blocked
-    n16["M3-20 Done-when: two phones, one conflict, … (blocked)"]:::blocked
-    n17["M3-21 R12 screens vs wireframes for M3 (is… (blocked)"]:::blocked
-    n18["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
-    n19["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
-    n20["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
-    n21["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
-    n22["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
-    n23["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
-    n24["M3-29.1 Domain: what an Undo of mine showed… (ready)"]:::ready
+    n8["M3-13.4 Data: the write shape that closes anot… (in progress)"]:::progress
+    n9["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
+    n10["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
+    n11["M3-17 Data: Undo and Redo act on my log (blocked)"]:::blocked
+    n12["M3-17.1 Data: Undo and Redo through a conflict,… (blocked)"]:::blocked
+    n13["M3-18 UI: Undo shows the other side of a con… (blocked)"]:::blocked
+    n14["M3-19.1 Data: undo and redo of a list's rename… (blocked)"]:::blocked
+    n15["M3-20 Done-when: two phones, one conflict, … (blocked)"]:::blocked
+    n16["M3-21 R12 screens vs wireframes for M3 (is… (blocked)"]:::blocked
+    n17["M3-22 R8 milestone quality review for M3 (… (blocked)"]:::blocked
+    n18["M3-23 A monthly look at the stored size (doc… (blocked)"]:::blocked
+    n19["M3-24.4.1 Data: read the log of changes from Fir… (blocked)"]:::blocked
+    n20["M3-24.7 UI: open the log of changes from a lis… (blocked)"]:::blocked
+    n21["M3-FU Follow-up burn-down for M3 (blocked)"]:::blocked
+    n22["M3-25.2 Data: Undo takes back moves from the … (blocked)"]:::blocked
+    n23["M3-29.1 Domain: what an Undo of mine showed… (ready)"]:::ready
     n6 --> n1
     n7 --> n1
     n8 --> n1
-    n9 --> n1
+    n13 --> n2
     n14 --> n2
-    n15 --> n2
-    n21 --> n2
+    n20 --> n2
     n3 --> n4
     n4 --> n5
     n6 --> n7
-    n9 --> n7
-    n6 --> n10
-    n7 --> n10
-    n8 --> n10
+    n8 --> n7
+    n6 --> n9
+    n7 --> n9
+    n8 --> n9
+    n1 --> n9
+    n5 --> n10
     n9 --> n10
-    n1 --> n10
-    n5 --> n11
     n10 --> n11
     n11 --> n12
     n12 --> n13
-    n13 --> n14
-    n10 --> n15
-    n12 --> n15
+    n9 --> n14
+    n11 --> n14
+    n12 --> n14
     n13 --> n15
-    n14 --> n16
+    n13 --> n16
+    n20 --> n16
     n14 --> n17
-    n21 --> n17
-    n15 --> n18
-    n16 --> n18
-    n17 --> n18
-    n19 --> n18
-    n21 --> n18
-    n23 --> n18
+    n15 --> n17
+    n16 --> n17
+    n18 --> n17
+    n20 --> n17
+    n22 --> n17
+    n9 --> n18
     n10 --> n19
-    n11 --> n20
+    n12 --> n20
+    n14 --> n20
+    n19 --> n20
+    n3 --> n21
+    n4 --> n21
+    n5 --> n21
+    n6 --> n21
+    n7 --> n21
+    n8 --> n21
+    n9 --> n21
+    n10 --> n21
+    n11 --> n21
+    n12 --> n21
     n13 --> n21
+    n14 --> n21
     n15 --> n21
+    n16 --> n21
+    n17 --> n21
+    n18 --> n21
+    n19 --> n21
     n20 --> n21
-    n3 --> n22
-    n4 --> n22
-    n5 --> n22
-    n6 --> n22
-    n7 --> n22
-    n8 --> n22
-    n9 --> n22
-    n10 --> n22
-    n11 --> n22
+    n22 --> n21
+    n23 --> n21
     n12 --> n22
-    n13 --> n22
-    n14 --> n22
-    n15 --> n22
-    n16 --> n22
-    n17 --> n22
-    n18 --> n22
-    n19 --> n22
-    n20 --> n22
-    n21 --> n22
-    n23 --> n22
-    n24 --> n22
-    n13 --> n23
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1851,7 +1847,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 190 | 39 |
+| Class A | 191 | 39 |
 | Class B | 160 | 17 |
 | Class C | 120 | 156 |
 
