@@ -1343,8 +1343,8 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-13.1 | Data&#58; the open list takes a person who left or was removed out of their changes | blocked | M3-13, M3-13.4 | implementer |  |
 | M3-13.2 | Data&#58; the write shape that closes a log, with its compat fixture | done | M3-09, M3-15.3 | implementer |  |
 | M3-13.3 | Data&#58; an account deletion whose history takes days ends as NextDay, and each start goes on | done | M3-12.1.2, M3-O4 | implementer |  |
-| M3-13.3.1 | App&#58; the dialog of an account deletion whose history takes days | ready | M3-13.3 | implementer |  |
-| M3-13.4 | Data&#58; the write shape that closes another person's log, with its compat fixture | ready | M3-13.2 | implementer |  |
+| M3-13.3.1 | App&#58; the dialog of an account deletion whose history takes days | in progress | M3-13.3 | implementer | [#1977](https://github.com/bondo/tally/issues/1977) |
+| M3-13.4 | Data&#58; the write shape that closes another person's log, with its compat fixture | in progress | M3-13.2 | implementer | [#1978](https://github.com/bondo/tally/issues/1978) |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
 | M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | done | M3-14, M3-O10 | implementer |  |
 | M3-15 | Data&#58; the builders of the history&#58; its start, a log and its entries | done | M3-10, M3-10.1, M3-12, M3-08.1.2 | implementer |  |
@@ -1423,8 +1423,8 @@ flowchart LR
     n5["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
     n6["M3-13 Data: an account deletion closes the pe… (ready)"]:::ready
     n7["M3-13.1 Data: the open list takes a person who… (blocked)"]:::blocked
-    n8["M3-13.3.1 App: the dialog of an account deletion … (ready)"]:::ready
-    n9["M3-13.4 Data: the write shape that closes anot… (ready)"]:::ready
+    n8["M3-13.3.1 App: the dialog of an account deletion … (in progress)"]:::progress
+    n9["M3-13.4 Data: the write shape that closes anot… (in progress)"]:::progress
     n10["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
     n11["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
     n12["M3-17 Data: Undo and Redo act on my log (blocked)"]:::blocked
