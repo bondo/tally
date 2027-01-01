@@ -1192,7 +1192,7 @@ const NARROWED: Narrowed[] = [
         [
             ...["list.flagDeleting", "list.delete.items", "list.delete"],
             ...["item.create", "item.create.had", "item.undo", "item.edit", "item.edit.clearYear"],
-            ...["item.tick", "item.delete"],
+            ...["item.tick", "item.delete", "item.anonymise.former"],
         ],
     ],
     // trace: M2-182
@@ -1443,8 +1443,14 @@ const NARROWED: Narrowed[] = [
             [PRIVATE, "to shared lists", "list.sharedWith is string"],
             [
                 "by the list's creator",
-                "to members, where the list is shared",
-                "(list.sharedWith == null || list.createdBy != request.auth.uid)",
+                "to members, where the list is shared with a live household",
+                `(list.sharedWith == null || list.createdBy != request.auth.uid
+                  || get(householdDoc(list.sharedWith)).data.deleted)`,
+            ],
+            [
+                ORPHANED,
+                "to lists of a live household",
+                "(list.sharedWith == null || get(householdDoc(list.sharedWith)).data.deleted == false)",
             ],
             [
                 "in a log from before the share",
