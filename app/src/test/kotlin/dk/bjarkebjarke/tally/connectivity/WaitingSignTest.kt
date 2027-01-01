@@ -40,7 +40,7 @@ class WaitingSignTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val announcement = WaitAnnouncement()
+    private val announcement = WaitAnnouncement().apply { waitBegan() }
     private var banner by mutableStateOf(BannerState.Waiting)
     private var screen by mutableIntStateOf(0)
 
@@ -94,7 +94,10 @@ class WaitingSignTest {
             announcement.waitEnded()
         }
         sign().assertDoesNotExist()
-        change { banner = BannerState.Waiting }
+        change {
+            announcement.waitBegan()
+            banner = BannerState.Waiting
+        }
         sign().assert(SAID_POLITELY)
     }
 

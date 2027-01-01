@@ -101,6 +101,9 @@ class OfflineBannerViewModelTest {
             connectivity.online = true
             announcement.due shouldBe false
             unsent.report("overview", false)
+            announcement.due shouldBe false // no wait, so nothing to say
+            unsent.report("overview", true)
+            advanceTimeBy(WAITING_LIMIT_MS + 1)
             announcement.due shouldBe true
         }
 }

@@ -29,7 +29,9 @@ class OfflineBannerViewModel
 
         init {
             // Not from [banner]: offline hides whether the wait goes on
-            viewModelScope.launch { unsent.overdue.collect { if (!it) waitAnnouncement.waitEnded() } }
+            viewModelScope.launch {
+                unsent.overdue.collect { if (it) waitAnnouncement.waitBegan() else waitAnnouncement.waitEnded() }
+            }
         }
 
         val banner: StateFlow<BannerState> =
