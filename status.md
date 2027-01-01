@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 659/693 (95%) | 34 |
+| M2 | Inventory lists | 660/693 (95%) | 33 |
 | M3 | Undo, redo and a log of changes | 100/122 (81%) | 22 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 659/693 done (95%), 34 open.
+**Progress:** 660/693 done (95%), 33 open.
 
 ### Tasks
 
@@ -1004,7 +1004,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-224.4 | Tooling&#58; run_parallel.py acts on a cancel at once, also when the signal lands just before it start… | done | M2-224.1 | implementer |  |
 | M2-304 | Lists rows&#58; no dot left at the end of a wrapped line at 200 % font (#769) | done | none | implementer | [#1598](https://github.com/bondo/tally/issues/1598) |
 | M2-404 | Flaky test&#58; a time that is not the request time is never the request time (rules tests) | done | none | implementer |  |
-| M2-415 | Tooling&#58; the spawn messages and the next-step line name the right finished task and approver | in progress | none | implementer | [#1968](https://github.com/bondo/tally/issues/1968) |
+| M2-415 | Tooling&#58; the spawn messages and the next-step line name the right finished task and approver | done | none | implementer |  |
 | M2-405 | Flaky test&#58; a share stalled at its transaction's read ends once the phone is connected again | done | M2-335 | implementer |  |
 | M2-405.1 | Data&#58; an instance ended while a transaction reads keeps one of the library's five transaction thre… | ready | M2-405 | implementer |  |
 | M2-385 | Data&#58; a former member's account id keeps being taken off the items after the list is left | done | none | implementer |  |
@@ -1224,17 +1224,16 @@ flowchart LR
     n20["M2-412.4 The waiting icon and the Offline bar a… (blocked)"]:::blocked
     n21["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
     n22["M2-414 The waiting bar also counts a pin or a… (ready)"]:::ready
-    n23["M2-415 Tooling: the spawn messages and the n… (in progress)"]:::progress
-    n24["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
-    n25["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
-    n26["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n27["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n28["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
-    n29["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n30["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
-    n31["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
-    n32["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n33["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n23["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
+    n24["M2-335.1.1 The home says that Share or Stop shari… (ready)"]:::ready
+    n25["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n26["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n27["M2-127.7 Dependency bump left out of M2-127.6:… (ready)"]:::ready
+    n28["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
+    n29["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n30["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
+    n31["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n32["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1264,15 +1263,14 @@ flowchart LR
     n28 --> n6
     n29 --> n6
     n30 --> n6
-    n31 --> n6
     n15 --> n16
     n16 --> n17
     n14 --> n18
     n19 --> n20
-    n26 --> n27
-    n17 --> n27
-    n33 --> n29
-    n30 --> n31
+    n25 --> n26
+    n17 --> n26
+    n32 --> n28
+    n29 --> n30
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1349,7 +1347,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-12.1.2 | Data&#58; deleting the logs of a list keeps to a daily budget and goes on the next day | done | M3-12.1.2.1 | implementer |  |
 | M3-12.1.2.2 | Data and app&#58; a list delete that waits for the next day's budget starts again on that day, not bef… | done | M3-12.1.2 | implementer |  |
 | M3-12.1.2.1 | Data&#58; the count of the history entries that one phone deletes a day | done | M3-12.1.3.1 | implementer |  |
-| M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | ready | M3-12.1.2, M3-O4, M2-377, M2-385 | implementer |  |
+| M3-13 | Data&#58; a person who leaves, is removed or deletes their account is taken out of their changes | in progress | M3-12.1.2, M3-O4, M2-377, M2-385 | implementer | [#1971](https://github.com/bondo/tally/issues/1971) |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
 | M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | done | M3-14, M3-O10 | implementer |  |
 | M3-15 | Data&#58; the builders of the history&#58; its start, a log and its entries | done | M3-10, M3-10.1, M3-12, M3-08.1.2 | implementer |  |
@@ -1426,7 +1424,7 @@ flowchart LR
     n3["M3-11.1.3.1.2 Domain: the edits of two phones: equa… (ready)"]:::ready
     n4["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
     n5["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
-    n6["M3-13 Data: a person who leaves, is removed… (ready)"]:::ready
+    n6["M3-13 Data: a person who leaves, is removed… (in progress)"]:::progress
     n7["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
     n8["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
     n9["M3-17 Data: Undo and Redo act on my log (blocked)"]:::blocked
@@ -1844,7 +1842,7 @@ flowchart LR
 |---|---|---|
 | Class A | 188 | 39 |
 | Class B | 158 | 17 |
-| Class C | 117 | 155 |
+| Class C | 118 | 155 |
 
 Apart, in no slice: 474 done rows without a class, 25 docs-only rows.
 
@@ -1879,7 +1877,7 @@ Apart, in no slice: 474 done rows without a class, 25 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +23
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +22
 - **task** M2-382.8.2: waits on M2-382.8.1
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
