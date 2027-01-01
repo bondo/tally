@@ -510,6 +510,29 @@ test(
     5 * h.SETUP_TIMEOUT,
 );
 
+// trace: M3-13.2
+test(
+    "compat-10 closes one's own log, and a rule that lets only others close it fails it",
+    async () => {
+        const tenth = ALL.filter((s) => s.shapeSet === "compat-10");
+        const only = ["history.close.account"];
+        expect(tenth.flatMap((s) => c.sentWrites(s))).toEqual(expect.arrayContaining(only));
+        expect(await c.runCompat(h.RULES, tenth, { only })).toEqual([]);
+        expect(h.RULES.split(CLOSES)).toHaveLength(2);
+        const others = h.RULES.replace(
+            CLOSES,
+            CLOSES.replace("(resource.data.uid == request.auth.uid", "(false"),
+        );
+        const failures = await c.runCompat(others, tenth, { only });
+        const forms = c.FORMS.filter((f) => f.groups.includes("history.close.account"));
+        expect(failures.map((f) => f.split(": expected allowed")[0])).toEqual([
+            "compat-10 history.close.account as its actor",
+            ...forms.map((f) => `compat-10 history.close.account ${f.name}`),
+        ]);
+    },
+    h.SETUP_TIMEOUT,
+);
+
 // trace: M3-15.3.1
 // The runner's own test of the maps in an entry: an edit of compat-1 with one, and a rule that asks for its maps alone in
 // place of the entry's: a name and a year in `before`, and in `after` all that the edit changed.
@@ -615,6 +638,8 @@ const LIST_CLEARED = "|| resource.data.get('historyCleared', false) == true)";
 const BEFORE_SHARE = "by the creator, from before the share";
 const START = "&& after.historyFrom == request.time && followsList(before)";
 const LOG = "&& !deleting(list) && 'historyFrom' in list && followsList(list);";
+const CLOSES = `&& closesLog(resource.data, request.resource.data)
+          && (resource.data.uid == request.auth.uid`;
 const ENTERS = "return takesEntries(get(logDoc(lid, log)).data, list)";
 const NAMES = ["history.add", "history.edit", "history.tick", "history.remove"];
 const DATED = ["history.add", "history.edit", "history.remove"];
@@ -1350,6 +1375,35 @@ const NARROWED: Narrowed[] = [
         LIST_CLEARED.replace("true)", "true && resource.data.createdBy == request.auth.uid)"),
         ["list.delete"],
     ],
+    // trace: M3-13.2
+    // The close of one's own log (compat-10), which asks nothing of the list. Each of these rules lets the list's creator
+    // through, who never sends it: a row sent as the creator would not fail.
+    ...(
+        [
+            [PLAIN, "to COLLECTION lists", "LIST.kind == 'COLLECTION'"],
+            [
+                "in a log from before the share",
+                "to logs since the share",
+                "resource.data.since >= LIST.historyFrom",
+            ],
+            ["on a list that is being deleted", "to lists that stay", "deleting(LIST) == false"],
+            [
+                "on a list no longer shared",
+                "to who still sees the list",
+                "inLiveHousehold(LIST.sharedWith)",
+            ],
+            [ORDERED, "to lists without sort", "!('sort' in LIST)"],
+        ] as const
+    ).map(([form, to, only]): Narrowed => [
+        form,
+        `${to}, on the close of a log`,
+        CLOSES,
+        `${CLOSES} && (LIST.createdBy == request.auth.uid || ${only})`.replaceAll(
+            "LIST",
+            "get(listDoc(lid)).data",
+        ),
+        ["history.close.account"],
+    ]),
     // trace: M3-15.3.2
     // trace: M3-15
     // The start of a history, a log and the entries (compat-9): `list` is the list before the batch in all three rules.

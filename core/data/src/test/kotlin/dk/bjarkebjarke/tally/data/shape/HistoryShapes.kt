@@ -13,7 +13,8 @@ import java.time.Instant
 
 /**
  * The writes of a list's history (M3.md H7): its start, my log, and each kind of change of an item in one batch with
- * its entry. Two entries of one batch are two forms of it, not sent together. No build sends them before M3-15.1.
+ * its entry. Two entries of one batch are two forms of it, not sent together. No build sends them before M3-15.1, but
+ * an account deletion closes my logs on other people's lists (M3-13).
  */
 internal object HistoryShapes {
     private const val LIST = "lists/{listId}"
@@ -57,7 +58,8 @@ internal object HistoryShapes {
                 also = ".mine",
             ) +
             undoOrRedo("history.undo", redo = false) +
-            undoOrRedo("history.redo", redo = true)
+            undoOrRedo("history.redo", redo = true) +
+            WriteShape("history.close.account", Method.Update, LOG, "member", null, HistoryPayloads.closed())
 
     /** Of a rename, for each change that goes back as an update(): `undoes`, `redoes` and `step` are what is new. */
     private fun undoOrRedo(
