@@ -1346,7 +1346,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-13 | Data&#58; an account deletion closes the person's own logs | blocked | M3-12.1.2, M3-O4, M2-377, M2-385, M3-13.2, M3-13.3 | implementer |  |
 | M3-13.1 | Data&#58; the open list takes a person who left or was removed out of their changes | blocked | M3-13, M3-13.4 | implementer |  |
 | M3-13.2 | Data&#58; the write shape that closes a log, with its compat fixture | done | M3-09, M3-15.3 | implementer |  |
-| M3-13.3 | Data and app&#58; an account deletion whose history takes days says so, and each start goes on | ready | M3-12.1.2, M3-O4 | implementer |  |
+| M3-13.3 | Data and app&#58; an account deletion whose history takes days says so, and each start goes on | in progress | M3-12.1.2, M3-O4 | implementer | [#1974](https://github.com/bondo/tally/issues/1974) |
 | M3-13.4 | Data&#58; the write shape that closes another person's log, with its compat fixture | ready | M3-13.2 | implementer |  |
 | M3-14 | Privacy text en and da&#58; the history says who changed what, who can see it and when it goes (doc… | done | M3-07 | implementer |  |
 | M3-14.1 | Privacy text&#58; once the history words are approved, date header and footer and remove the awaitin… | done | M3-14, M3-O10 | implementer |  |
@@ -1426,7 +1426,7 @@ flowchart LR
     n5["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
     n6["M3-13 Data: an account deletion closes the pe… (blocked)"]:::blocked
     n7["M3-13.1 Data: the open list takes a person who… (blocked)"]:::blocked
-    n8["M3-13.3 Data and app: an account deletion whos… (ready)"]:::ready
+    n8["M3-13.3 Data and app: an account deletion whos… (in progress)"]:::progress
     n9["M3-13.4 Data: the write shape that closes anot… (ready)"]:::ready
     n10["M3-15.1 Data: every item change writes its en… (blocked)"]:::blocked
     n11["M3-16 Data: the open list reads my log, olde… (blocked)"]:::blocked
