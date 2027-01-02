@@ -128,7 +128,8 @@ class Workflow(unittest.TestCase):
     def test_the_deploy_job_refuses_while_the_live_min_version_is_below_the_floor(self) -> None:
         """M2-78: scripts/min_version_check.py runs before the job deploys, from the one frozen command line. M2-78.1: it runs right after
         the auth step, whose token it reads the document with; only it and the read-back take that token from env."""
-        # trace: M2-78, M2-78.1
+        # trace: M2-78
+        # trace: M2-78.1
         kinds = c.STEPS["deploy"]
         self.assertEqual(kinds[kinds.index(c.AUTH) : kinds.index(c.DEPLOY) + 1], [c.AUTH, c.MINVERSION, c.DEPLOY])
         token = "${{ steps.auth.outputs.access_token }}"

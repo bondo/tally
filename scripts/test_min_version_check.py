@@ -3,7 +3,8 @@ rollout recipe): the rules deploy refuses while the live `config/app.minVersionC
 M2-78.1: it reads the document with the deploy's own token, which App Check enforcement does not reject, and never prints that token.
 Runs against a fake HTTP opener; nothing leaves the machine. Run: python3 -I scripts/test_min_version_check.py"""
 
-# trace: M2-78, M2-78.1
+# trace: M2-78
+# trace: M2-78.1
 
 import email.message
 import http.client

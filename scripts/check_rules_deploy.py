@@ -11,8 +11,9 @@ production rules deploy. Fails closed: anything not listed here is a problem.
     WIF_SERVICE_ACCOUNT (no credentials_json, no key), the deploy uses the firebase-tools pinned in firebase/package-lock.json
     (npx --no-install, M1-96), and scripts/rules_readback.py compares the released ruleset with the merged file;
   * before it authenticates, the deploy job checks that the checked-out rules file is still the one on main (a re-run of an older
-    run must not put back stale rules), and runs scripts/min_version_check.py, which refuses while the live minVersionCode is below
-    the supported floor (M2-78, docs/TESTING.md section 10; no token, the document is world-readable);
+    run must not put back stale rules); between the auth step and the deploy it runs scripts/min_version_check.py, which refuses while
+    the live minVersionCode is below the supported floor (M2-78, docs/TESTING.md section 10) and reads it with the auth step's token,
+    since App Check enforcement refuses a read without one (M2-78.1);
   * the file names no secret; no other workflow has a line with `firebase` or `firebase-tools[@x]` and later `deploy` (root
     options may come between; also in each parsed string, so lines YAML or a backslash-newline join count), uses the auth
     action or can get an OIDC token: no
@@ -67,7 +68,7 @@ AUTH = "google-github-actions/auth@"
 INSTALL = "npm ci --ignore-scripts --silent"
 TESTS = "npm test --silent"
 DEPLOY = 'npx --no-install firebase deploy --only firestore:rules --project "$PROJECT_ID" --non-interactive'
-# M2-78: the live config/app.minVersionCode must not be below the floor's version code (docs/TESTING.md section 10); reads no token.
+# M2-78: the live config/app.minVersionCode must not be below the floor's version code (docs/TESTING.md section 10); M2-78.1: after AUTH, for its token.
 MINVERSION = 'python3 -I scripts/min_version_check.py --project "$PROJECT_ID" --floor firebase/test/compat/floor.json'
 READBACK = 'python3 -I scripts/rules_readback.py --project "$PROJECT_ID" --rules firebase/firestore.rules'
 # A re-run of an older run must not put back stale rules: the checked-out file must still be the one on main.
@@ -75,7 +76,7 @@ FRESH = 'test "$(gh api "repos/$REPO/contents/firebase/firestore.rules?ref=main"
 PROJECT_ENV = {"PROJECT_ID": "${{ vars.FIREBASE_PROJECT_ID }}"}
 STEPS = {
     "test": ["actions/checkout@", "actions/setup-java@", "actions/setup-node@", INSTALL, TESTS],
-    "deploy": ["actions/checkout@", FRESH, "actions/setup-node@", "actions/setup-python@", MINVERSION, INSTALL, AUTH, DEPLOY, READBACK],
+    "deploy": ["actions/checkout@", FRESH, "actions/setup-node@", "actions/setup-python@", INSTALL, AUTH, MINVERSION, DEPLOY, READBACK],
 }
 WITH = {
     "actions/checkout@": {"persist-credentials": False},
@@ -84,11 +85,12 @@ WITH = {
     "actions/setup-python@": {"python-version": "3.13"},
     AUTH: {"workload_identity_provider": "${{ vars.WIF_PROVIDER }}", "service_account": "${{ vars.WIF_SERVICE_ACCOUNT }}", "token_format": "access_token"},
 }
+TOKEN_ENV = {**PROJECT_ENV, "RULES_ACCESS_TOKEN": "${{ steps.auth.outputs.access_token }}"}
 ENV = {
     FRESH: {"GH_TOKEN": "${{ github.token }}", "REPO": "${{ github.repository }}"},
-    MINVERSION: PROJECT_ENV,
+    MINVERSION: TOKEN_ENV,
     DEPLOY: PROJECT_ENV,
-    READBACK: {**PROJECT_ENV, "RULES_ACCESS_TOKEN": "${{ steps.auth.outputs.access_token }}"},
+    READBACK: TOKEN_ENV,
 }
 WORKDIR = {INSTALL: "firebase", TESTS: "firebase", DEPLOY: "firebase"}
 IDS = {AUTH: "auth"}
