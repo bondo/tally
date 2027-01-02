@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 667/695 (95%) | 28 |
+| M2 | Inventory lists | 668/695 (96%) | 27 |
 | M3 | Undo, redo and a log of changes | 106/128 (82%) | 22 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 667/695 done (95%), 28 open.
+**Progress:** 668/695 done (96%), 27 open.
 
 ### Tasks
 
@@ -899,7 +899,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-372.4 | Data&#58; deleting an account, or a list's delete that goes on, on a full phone leaves Tally open | done | M2-372.2 | implementer |  |
 | M2-302 | A failed processdeath launch names what was in front (#1567) | done | none | implementer |  |
 | M2-302.1 | Fix the cause of the flaky processdeath launch from the next failure's message (#1567) | done | M2-302 | implementer |  |
-| M2-302.1.1 | The app aborts in ART while it loads a class of the gRPC connection after a restart (class_linker.… | in progress | none | implementer | [#1988](https://github.com/bondo/tally/issues/1988) |
+| M2-302.1.1 | The app aborts in ART while it loads a class of the gRPC connection after a restart (class_linker.… | done | none | implementer |  |
 | M2-292 | Tooling&#58; the wake digest knows the last review round of every open PR | done | none | implementer |  |
 | M2-242 | Flaky ui crash in the sign-out cleanup&#58; find the cause; the flow harness joins the test's applicat… | done | none | implementer |  |
 | M2-242.1 | Tooling&#58; the ui job uploads the per-test logcat of a failed run (#1466) | done | M2-260 | implementer |  |
@@ -1216,21 +1216,20 @@ flowchart LR
     n10["M2-372.1.1 The name saved at the name step on a … (in progress)"]:::progress
     n11["M2-372.1.2.1.1 Data: opening an invite link on a full … (ready)"]:::ready
     n12["M2-372.3.1 Data: coming back to Tally on a full p… (in progress)"]:::progress
-    n13["M2-302.1.1 The app aborts in ART while it loads a… (in progress)"]:::progress
-    n14["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
-    n15["M2-382.8.2 Lint: convert the strings that StringSh… (ready)"]:::ready
-    n16["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
-    n17["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n18["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n19["M2-405.1 Data: an instance ended while a transa… (in progress)"]:::progress
-    n20["M2-335.1.1 The home says that Share or Stop shari… (in progress)"]:::progress
-    n21["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n22["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n23["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n24["M2-128.4.2.2.2 Data: the items of a refused new list… (in progress)"]:::progress
-    n25["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
-    n26["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n27["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n13["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
+    n14["M2-382.8.2 Lint: convert the strings that StringSh… (ready)"]:::ready
+    n15["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
+    n16["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
+    n17["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
+    n18["M2-405.1 Data: an instance ended while a transa… (in progress)"]:::progress
+    n19["M2-335.1.1 The home says that Share or Stop shari… (in progress)"]:::progress
+    n20["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n21["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n22["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
+    n23["M2-128.4.2.2.2 Data: the items of a refused new list… (in progress)"]:::progress
+    n24["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
+    n25["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n26["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
     n3 --> n2
     n2 --> n4
     n4 --> n5
@@ -1254,13 +1253,12 @@ flowchart LR
     n22 --> n6
     n23 --> n6
     n24 --> n6
-    n25 --> n6
-    n15 --> n16
-    n14 --> n17
-    n21 --> n22
-    n16 --> n22
-    n27 --> n23
-    n24 --> n25
+    n14 --> n15
+    n13 --> n16
+    n20 --> n21
+    n15 --> n21
+    n26 --> n22
+    n23 --> n24
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1837,7 +1835,7 @@ flowchart LR
 | Class | Covered | Not covered |
 |---|---|---|
 | Class A | 194 | 39 |
-| Class B | 161 | 17 |
+| Class B | 161 | 18 |
 | Class C | 120 | 156 |
 
 Apart, in no slice: 474 done rows without a class, 26 docs-only rows.
@@ -1873,7 +1871,7 @@ Apart, in no slice: 474 done rows without a class, 26 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +17
+- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +16
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
