@@ -251,8 +251,8 @@ private fun OpenListNotice.toldOnlyNow(): Boolean =
 internal fun LostElsewhere.broughtBack(listId: String) = drop { (it as? OpenListNotice.ListArchived)?.listId == listId }
 
 /**
- * Share or Stop sharing [failed] on lists that were left and is not [told] yet: said once for all of them, but not of a
- * list that is gone since. None left, as its list is open or was tried again: the message is over (M2-335.1.1).
+ * Share or Stop sharing [failed] on lists that were left and is not [told] yet: said once for all, but not of a list
+ * lost while open or deleted here. None left, as its list is open or was tried again: the message is over (M2-335.1.1).
  */
 internal fun LostElsewhere.sharingFailed(
     failed: List<SharingFailed>,
