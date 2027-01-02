@@ -28,7 +28,9 @@ H5: only Redo would put on two of my renames in turn
   1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 1 Mine>Milk; 1 Milk>Mine U5; 1 Mine>Milk U3 => Tea, Mine, Rye, Milk | Mine
 H5: the same over her name
   Anna Milk>Oat; 1 Milk>Rye; 3 Rye>Tea; 1 Rye>Milk; 1 Milk>Rye U5; 1 Rye>Milk U3 => Tea, Rye, Oat, Milk | Rye
-H5: two Undos of one rename wrote the same: each is put on again
+H5: two Undos of one rename wrote the same: each is put on again, and all ends the same each time
+  1 Milk>Rye/1980; 1 Milk>Mine; 1 Rye/1980>Milk; 1 Mine>Milk U3; 1 Milk>Mine R3; 1 Mine>Milk U3 => Milk/1980, Rye/1980, Milk | Milk
+H5: my other phone redoes a rename over the one that I made on her name: undoing all shows hers, then the old one
   Anna Milk>Rice/1970; 1 Milk>Mine/1980; 2 Rice/1970>Rye/1980; 1 Mine/1980>Milk U3; 5 Milk>Rye/1980 R3 => Rice/1970, Milk | Rye/1980
 H5: my other phone shows her name once more, without having seen that I had taken that off: Undo takes it off again
   Anna Milk>Oat; 1 Milk>Rye; 1 Milk>Mine; 4 Mine>Rye U4 Other; 4 Rye>Oat U3 Other; 6 Oat>Rye R3 Other; 7 Rye>Oat U3 Other; 7 Oat>Milk U3 Before; 6 Rye>Oat U3 Other => Milk | Mine

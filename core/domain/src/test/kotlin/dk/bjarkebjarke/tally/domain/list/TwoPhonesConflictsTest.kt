@@ -153,6 +153,10 @@ H5: my other phone wrote the old name back, then I undo my rename without having
   1 Milk>Rye; 2 Rye>Milk; 1 Rye>Milk U2 => Milk | Rye
 H5: the same when it also wrote a year: Redo brings that back, and Undo takes it off, not the name that was undone
   1 Milk>Rye; 2 Rye>Milk/1980; 1 Rye>Milk U2 => Milk | Rye/1980
+H4: the same, but she wrote my name too after I did: it is hers, so Undo shows it
+  1 Milk>Rye; Anna Milk>Rye; 3 Rye>Milk; 2 Rye>Milk U2 => Rye | Rye
+H4: the same with a year that she had changed and put back
+  1 Milk>Milk/1980; Anna Milk/1980>Milk/1985; Anna Milk/1985>Milk/1980; 4 Milk/1980>Milk; 2 Milk/1980>Milk U2 => Milk/1980 | Milk/1980
 H5: two phones wrote the same name, one renamed it after that and undid that: the name goes with its older change
   1 Milk>Rye; 1 Rye>Tea; 1 Milk>Rye/1980; 1 Tea>Rye U3 => Rye, Milk | Tea/1980
 H5: the same in an item that I added, with a year on the undone rename: undoing all takes the add back each time
@@ -222,6 +226,12 @@ class TwoPhonesConflictsTest :
                 val notLanded = world.mine.dropLast(1) + world.mine.last().copy(at = null)
                 withClue(case) { listOf(noBase, notLanded).forEach { steps(it) shouldBe steps(world.mine) } }
             }
+        }
+
+        test("H4: nobody has looked whether she wrote the name too that my other phone took off: Undo stays on") {
+            val world = World().play("1 Milk>Rye; 2 Rye>Milk; 1 Rye>Milk U2")
+            History.stacks(world.mine).undo.map { it.id } shouldBe listOf("3")
+            world.stacks().undo shouldBe emptyList()
         }
 
         // trace: M3-11.1.3.1 ITEM-07.4
