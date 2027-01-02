@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.list.TallyList
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
 import dk.bjarkebjarke.tally.testing.FakeLists
@@ -31,6 +32,7 @@ import java.time.Instant
 // trace: M2-335 VIS-02.1 VIS-04.1
 // trace: M2-335.1 VIS-02.1 VIS-04.1 SYNC-03.1
 // trace: M2-372.1 SYNC-01.7
+// trace: M2-335.1.1 VIS-02.1 VIS-04.1 SYNC-03.1
 
 /** M2-34 (VIS-02, VIS-04): the share and stop-sharing confirmations, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -189,6 +191,39 @@ class ShareListViewModelTest {
         answer.complete(Unit)
         model.uiState.value shouldBe ShareUiState(ShareAsk(ShareKind.Stop, "Home"))
         model.failed() shouldBe listOf("own")
+    }
+
+    /** From the tap on Back, while the list still fades out, till it is opened again. */
+    @Test
+    fun aFailureIsForTheHomeWhileItsListIsLeft() {
+        val answer = CompletableDeferred<Unit>()
+        val model = waiting(answer).apply { listOf("own", "shared").forEach(::opened) }
+        model.confirmed("own", ShareKind.Share)
+        answer.complete(Unit)
+        val away = { model.failedAway.value.map { it.listId } }
+        model.left("shared")
+        away() shouldBe emptyList()
+        model.left("own")
+        away() shouldBe listOf("own")
+        model.opened("own")
+        away() shouldBe emptyList()
+        model.closed("own")
+        away() shouldBe listOf("own")
+        model.told(model.failedAway.value.single())
+        away() shouldBe emptyList()
+    }
+
+    /** #1885: the answer of a change that landed was lost. Nothing is known of a list that is not read yet. */
+    @Test
+    fun aChangeThatFailedWasMadeOnceItsListIsAsAsked() {
+        val states = listOf(null, Sharing.Private, Sharing.Shared(null), Sharing.Shared("Anna"))
+        val changes = Slow(lists, ListSharing.Failed).apply { answer.complete(Unit) }
+        val model = model(changes)
+        model.confirmed("own", ShareKind.Share)
+        model.confirmed("shared", ShareKind.Stop)
+        val (share, stop) = model.changing.value.failed
+        states.map(share::wasMade) shouldBe listOf(false, false, true, true)
+        states.map(stop::wasMade) shouldBe listOf(false, true, false, false)
     }
 
     @Test

@@ -364,6 +364,47 @@ class HomeNoticeTest {
             home() shouldBe OpenListNotice.ListGone
         }
 
+    // trace: M2-335.1.1 VIS-02.1 VIS-04.1 SYNC-03.1
+    @Test
+    fun sharingThatFailedOnListsThatWereLeftIsSaidOnceOnTheHomeUntilEachWasTold() =
+        runTest {
+            val told = mutableListOf<String>()
+            val (first, second) = ShareKind.entries.zip(listOf("l1", "l2")) { kind, id -> SharingFailed(id, kind) }
+            model.elsewhere.sharingFailed(listOf(first)) { told += it.listId }
+            model.elsewhere.sharingFailed(listOf(first, second)) { told += it.listId }
+            home() shouldBe OpenListNotice.SharingFailed
+            told shouldBe emptyList()
+            next() shouldBe null
+            told.toSet() shouldBe setOf("l1", "l2")
+        }
+
+    // trace: M2-335.1.1 VIS-02.1 VIS-04.1 SYNC-03.1
+    @Test
+    fun sharingThatFailedIsNotSaidOnceItsListWasTriedAgainOrOpened() =
+        runTest {
+            model.elsewhere.sharingFailed(listOf(SharingFailed("l1", ShareKind.Stop))) {}
+            denied(DeniedWrite.ItemRemoved, "l2")
+            model.elsewhere.sharingFailed(emptyList()) {}
+            home() shouldBe OpenListNotice.ItemRemoved
+            next() shouldBe null
+        }
+
+    // trace: M2-335.1.1 SYNC-03.1
+    @Test
+    fun sharingThatFailedOnAListTheUserDeletedSinceIsNotSaidAndIsOver() =
+        runTest {
+            val told = mutableListOf<String>()
+            val (deleted, kept) = listOf("l1", "l2").map { SharingFailed(it, ShareKind.Stop) }
+            model.elsewhere.deletedHere("l1")
+            model.elsewhere.sharingFailed(listOf(deleted)) { told += it.listId }
+            home() shouldBe null
+            told shouldBe listOf("l1")
+            model.elsewhere.sharingFailed(listOf(deleted, kept)) { told += it.listId }
+            home() shouldBe OpenListNotice.SharingFailed
+            next() shouldBe null
+            told shouldBe listOf("l1", "l1", "l2")
+        }
+
     // trace: M2-324 SYNC-02.6
     @Test
     fun aRefusedDeleteOfAListIsSaidThoughTheUserDeletedItHere() =
