@@ -53,8 +53,9 @@ class FirestoreSession(
     /**
      * The bytes the app may still use where Firestore keeps its files, read before each change ([hasRoom]), and by the
      * clean-up of former members at its start and before each page (M2-396); for listeners by [roomToListen], and for
-     * the household's changes, the rename and the self-heal's writes (M2-372.1.2, M2-372.1.2.1), and by the passes of a
-     * list's delete and the list steps of an account deletion (M2-372.4).
+     * the household's changes, the rename, the first save of the name and the self-heal's writes (M2-372.1.2,
+     * M2-372.1.2.1, M2-372.1.1), and by the passes of a list's delete and the list steps of an account deletion
+     * (M2-372.4).
      */
     internal val freeSpace: () -> Long = { Long.MAX_VALUE },
     /** The phone's, whoever is signed in (M3-12.1.2): [clear] leaves it as it is. */
