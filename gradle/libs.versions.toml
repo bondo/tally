@@ -1,6 +1,6 @@
 [versions]
 agp = "9.5.3"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 composeBom = "2026.12.00"
 activityCompose = "1.13.0"
 coreKtx = "1.20.0"
@@ -28,7 +28,7 @@ uiautomator = "2.4.1"
 # Espresso 3.5.1 calls InputManager.getInstance(), gone on SDK 37. Compose test 1.13 asks for this version itself; espresso-intents shares it.
 androidxTestEspresso = "3.7.0"
 detekt = "2.0.0-alpha.6"
-composeRulesDetekt = "0.6.8"
+composeRulesDetekt = "0.7.0"
 kotlinxCoroutines = "1.11.0"
 spotless = "8.12.0"
 ktlint = "1.8.0"
