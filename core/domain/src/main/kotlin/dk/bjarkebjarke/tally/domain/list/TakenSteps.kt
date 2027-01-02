@@ -94,3 +94,37 @@ internal fun HistoryEntry.seenByBoth(time: Instant?) = time?.let { minOf(it, bas
 
 /** The server had this entry at [time]. */
 internal fun HistoryEntry?.landedBy(time: Instant?) = this?.at != null && time != null && at <= time
+
+/** The item as my Redo of the add wrote it after this entry, by [log]; null: none before what someone else wrote. */
+internal fun HistoryEntry.onAgain(log: List<Pair<String?, HistoryEntry>>): ItemFields? {
+    val alone = log.takeWhile { it.first == null }.map { it.second }
+    val redone = alone.dropWhile { it != this }.filter { it.redoes != null }
+    return redone.firstNotNullOfOrNull { (it.change as? HistoryChange.Add)?.item?.fields }
+}
+
+/**
+ * The fields that this step of an edit without a conflict wrote back to what [standing] leaves of the value before it,
+ * as an older change of mine that wrote that value is undone: there is nothing of this one to take back. Nor is there
+ * once the item, as I [left] it, shows what stands below in place of the value before it, as after an Undo of a step
+ * below. Not where someone else wrote the value before it too, unseen by that older change, by the [log] of its item:
+ * then it is theirs to show. The log is empty when nobody has looked.
+ */
+internal fun HistoryStep.undoneBelow(
+    log: List<Pair<String?, HistoryEntry>>,
+    left: ItemFields,
+    standing: (ItemField, ItemFields) -> ItemFields,
+): Set<ItemField> {
+    val edit = (change as? HistoryChange.Edit)?.takeIf { log.isNotEmpty() } ?: return emptySet()
+    val after = ItemValues(edit.after, have = false, createdAt = null)
+    val wrote = { entry: HistoryEntry, field: ItemField -> after.after(entry.change)[field] == edit.before[field] }
+    val (mine, theirs) = log.takeWhile { it.second != last }.partition { it.first == null }
+    val before = mine.map { it.second }.takeWhile { it.id != id }.filter { (it.undoes ?: it.redoes) == null }
+    return edit.fields
+        .filter {
+            val below = standing(it, edit.before)[it]
+            below == edit.after[it] || (below != edit.before[it] && below == left[it])
+        }.filter { field ->
+            val older = before.lastOrNull { wrote(it, field) }
+            theirs.none { (_, entry) -> older?.saw(entry) != true && wrote(entry, field) }
+        }.toSet()
+}

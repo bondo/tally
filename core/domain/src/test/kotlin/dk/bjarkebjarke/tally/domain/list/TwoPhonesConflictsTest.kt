@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import dk.bjarkebjarke.tally.domain.list.Conflicts.saw
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Add
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Edit
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
@@ -17,6 +18,7 @@ import kotlin.random.Random
 
 // trace: M3-11.1.3.1 SYNC-04.1 SYNC-04.2 SYNC-04.3 SYNC-04.4 SYNC-04.5 SYNC-04.6
 // trace: M3-29 SYNC-04.1 SYNC-04.3 SYNC-04.6
+// trace: M3-11.1.3.1.2 SYNC-04.1
 
 private const val ME = "me"
 private const val ANNA = "anna"
@@ -115,7 +117,7 @@ H5: the same two renames, and my phone had seen that the upper one was undone: t
 H5: my phone had seen the Undo and the Redo of a name, then my other phone undoes it again: it does not come back
   1 Milk>Rye; 2 Rye>Milk U2; 3 Milk>Rye R2; Anna Rye>Oat; 4 Rye>Mine; 4 Rye>Milk U2 => Oat, Milk | Rye
 H5: I rename twice without having seen a Redo that is undone again in between: that name does not come back
-  1 Milk>Rye; 2 Rye>Mine; 2 Rye>Milk U2; 4 Milk>Rye R2; 4 Milk>Cola; 4 Rye>Milk U2; 4 Cola>Tea; 8 Tea>Cola => Tea, Milk, Milk | Cola
+  1 Milk>Rye; 2 Rye>Mine; 2 Rye>Milk U2; 4 Milk>Rye R2; 4 Milk>Cola; 4 Rye>Milk U2; 4 Cola>Tea; 8 Tea>Cola => Tea, Milk | Cola
 H5: a late Undo of a rename by a phone that had seen nothing: the name that I had undone before does not come back
   1 Milk>Rye; 2 Rye>Mine; 2 Rye>Milk U2; 3 Mine>Rye U3; 5 Rye>Mine; 1 Milk>Tea; 5 Mine>Cola; 1 Tea>Milk U7 => Mine, Rye, Milk, Mine, Milk | Cola
 H5: two offline renames, both undone, one again after a Redo that my phone had not seen: nothing is left to undo
@@ -137,16 +139,107 @@ H5: my other phone puts a name back twice, without having seen that I had undone
 H5: a late Undo of a rename that was redone: below it is what its phone had seen when it made it, not when it redid it
   1 Milk>Rye; 2 Rye>Mine; 1 Rye>Milk U2; 2 Mine>Rye U3; 5 Rye>Mine R3; 6 Mine>Milk; 6 Milk>Mine U7; 7 Milk>Tea; 7 Mine>Rye U3 => Milk | Mine
 H5: I rename a name that was back on the list under one that I had redone, then it is undone late: it does not come back
-  1 Milk>Rye; 2 Rye>Mine; 3 Mine>Rye U3; 4 Rye>Tea; 4 Rye>Mine R3; 5 Tea>Rye U5; Anna Rye>Oat; 7 Rye>Cola; 5 Rye>Milk U2 => Oat, Milk, Milk | Rye
+  1 Milk>Rye; 2 Rye>Mine; 3 Mine>Rye U3; 4 Rye>Tea; 4 Rye>Mine R3; 5 Tea>Rye U5; Anna Rye>Oat; 7 Rye>Cola; 5 Rye>Milk U2 => Oat, Milk | Rye
 H5: an undone name was back on the list when I renamed it, then a step of it is redone late: from before both is that name
   Anna Milk>Oat; 1 Milk>Rye; 3 Rye>Tea; 3 Rye>Oat U3 Other; 5 Oat>Milk U3 Before; 4 Tea>Rye U4; Anna Rye>Soy; 7 Rye>Cola; 5 Milk>Oat R3 Before => Oat, Soy, Rye | Oat
 H5: of five renames on two phones only the first two stand, the second after a Redo: no undone name is shown
   1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 4 Tea>Cola; 1 Mine>Milk U3; 6 Milk>Cola R3; 5 Cola>Tea U5; 6 Cola>Mine; 5 Tea>Mine U4; 6 Mine>Cola U9 => Rye, Milk | Tea
 H5: two renames by a phone that had seen nothing, both undone, the second late: the first name does not come back
   1 Milk>Rye; 1 Rye>Tea; 3 Tea>Cola; 2 Rye>Milk U2; 3 Cola>Tea U4; Anna Tea>Oat; 6 Tea>Mine; 6 Tea>Rye U3 => Oat, Milk | Tea
+H5: both my phones wrote the same name, one then wrote the old one back: undoing all ends on the old name
+  1 Milk>Mine; 1 Milk>Mine/1970; 1 Mine/1970>Milk; 1 Mine>Rye => Milk, Mine/1970, Mine, Milk | Rye
+H5: the same with a year: my other phone's edit took off the one that both had written
+  1 Milk>Milk/1980; 1 Milk>Mine/1980; 1 Milk/1980>Rye; 1 Mine/1980>Rye => Mine, Mine/1980, Milk/1980, Milk | Rye
+H5: my other phone wrote the old name back, then I undo my rename without having seen that: nothing is left to undo
+  1 Milk>Rye; 2 Rye>Milk; 1 Rye>Milk U2 => Milk | Rye
+H5: the same when it also wrote a year: Redo brings that back, and Undo takes it off, not the name that was undone
+  1 Milk>Rye; 2 Rye>Milk/1980; 1 Rye>Milk U2 => Milk | Rye/1980
+H5: my other phone put the name from before my second rename back: that is passed over after the next Undo too
+  1 Milk>Rye; 1 Milk>Tea; 3 Tea>Milk; 1 Tea>Milk U3 => Rye, Milk | Milk
+H5: my other phone renamed my name, then I undo mine unseen: its name is gone and mine does not come back
+  1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2 => Milk | Rye
+H5: both my phones wrote the same name, I wrote the old one back over an undone one: the undone one stays away
+  1 Milk>Rye; 1 Milk>Rye; 1 Rye>Tea; 4 Tea>Milk; 4 Tea>Rye U4 => Milk | Tea
+H5: the same with the old name that both had put back: the undone name over it does not come back
+  1 Milk>Rye; 2 Rye>Milk; 2 Rye>Milk; 2 Milk>Tea; 5 Tea>Rye; 5 Tea>Milk U5 => Rye, Milk | Tea
+H5: my other phone wrote back what my Undo did, over a name that both had written: one Undo takes that off
+  1 Milk>Tea; 1 Milk>Tea; 3 Tea>Rye; 4 Rye>Tea; 4 Rye>Tea U4 => Milk | Rye
+H4: she put the old name back and I wrote mine again: once that is undone, Undo still says that she changed the first
+  1 Milk>Rye; Anna Rye>Milk; 3 Milk>Rye => Milk, Milk | Rye
+H4: the same, but she wrote my name too after I did: it is hers, so Undo shows it
+  1 Milk>Rye; Anna Milk>Rye; 3 Rye>Milk; 2 Rye>Milk U2 => Rye | Rye
+H4: the same with a year that she had changed and put back
+  1 Milk>Milk/1980; Anna Milk/1980>Milk/1985; Anna Milk/1985>Milk/1980; 4 Milk/1980>Milk; 2 Milk/1980>Milk U2 => Milk/1980 | Milk/1980
+H5: two phones wrote the same name, one renamed it after that and undid that: the name goes with its older change
+  1 Milk>Rye; 1 Rye>Tea; 1 Milk>Rye/1980; 1 Tea>Rye U3 => Rye, Milk | Tea/1980
+H5: the same in an item that I added, with a year on the undone rename: undoing all takes the add back each time
+  1 ->Milk; 2 Milk>Mine; 2 Mine>Rye/1970; 2 Milk>Mine; 2 Rye/1970>Mine U4 => Milk, - | Rye/1970
+H5: the same after a tick that I undid: no name shows twice
+  1 ->Milk; 2 Milk>Milk+; 2 Milk+>Milk U3; 2 Milk>Rye/1980; 2 Rye/1980>Mine/1980; 2 Milk>Rye/1980; 2 Mine/1980>Rye/1980 U6 => Milk, - | Mine/1980
+H5: both my phones wrote the same name, and a year each: redoing all ends on my newest name each time
+  1 ->Milk; 2 Milk>Milk/1980; 2 Milk>Tea/1970; 2 Milk/1980>Tea/1980; 2 Tea/1980>Mine => Mine/1970, Tea/1970, Tea/1980, Milk/1980, Milk, - | Mine
+H5: both my phones undo their last change, on different names: undoing all once more does not end on a name of mine
+  1 Milk>Rye; 1 Milk>Cola/1979; 1 Rye>Tea; 1 Tea>Rye U4; 1 Cola/1979>Milk U3 => Rye, Milk | Tea/1979
+H5: both my phones wrote the same name, one took it off and the other undid its own, the later one: one still stands
+  1 Milk>Rye; 1 Milk>Rye; 1 Rye>Milk; 1 Rye>Milk U3 => Rye, Milk | Milk
+H5: the same, but the older one is undone: the name goes with it, as both wrote it
+  1 Milk>Rye; 1 Milk>Rye; 1 Rye>Milk; 1 Rye>Milk U2 => Milk | Rye
+H5: the later of two equal names is undone, with another one in between: each that stands has its step
+  1 Milk>Rye; 1 Milk>Tea; 1 Rye>Tea; 1 Tea>Rye; 1 Tea>Rye U4 => Tea, Rye, Milk | Rye
+H5: I put the old name back twice, the second time in vain, and rename it again: that can be undone
+  1 Milk>Rye; 2 Rye>Milk U2; 1 Rye>Milk; 4 Milk>Rye; 1 Milk>Rye U4 => Milk | Rye
+H5: the later of two equal names is undone, the older one has a year: both come back in one step
+  1 Milk>Rye/1980; 1 Milk>Rye; 1 Rye/1980>Milk; 1 Rye>Milk U3 => Rye/1980, Milk | Milk
+H5: the later of two equal names is undone, the older one is over hers: Undo gets back to hers
+  Anna Milk>Oat; 2 Oat>Rye; 1 Milk>Rye; 2 Rye>Milk; 1 Rye>Milk U4 => Rye, Oat | Milk
+H5: the same with a year, and the older one was undone and redone: Undo shows hers
+  1 ->Milk; Anna Milk>Oat; 3 Oat>B/1980; 3 B/1980>Oat U4; 3 Oat>B/1980 R4; 2 Milk>B/1980; 7 B/1980>Milk/1980; 7 Milk/1980>Milk; 2 B/1980>Milk U7 => Milk/1980, B/1980, Oat, Oat | Milk
+H5: I undo a rename in two steps and my other phone one below it: its year does not come back
+  1 Milk>Rye/1980; 1 Milk>Milk/1970; 3 Rye/1970>Rye/1980 U3 Other; 1 Milk/1970>Tea; 3 Rye/1980>Milk U2 => Milk | Rye/1980
+H4: she wrote my name after I did, and I put the old one back having seen that: undoing my name shows hers
+  1 Milk>Rye; Anna Milk>Rye; 3 Rye>Milk; 3 Rye>Milk U2 => Rye | Rye
+H4: the same, but she took it back and I wrote it again after that: then it is mine, so it does not come back
+  1 Milk>Rye; Anna Milk>Rye; Anna Rye>Milk; 4 Milk>Rye; 5 Rye>Milk; 5 Rye>Milk U5 => Milk | Rye
+H4: the same, with a rename in between that I undid: that Undo is no older change, so it is still hers
+  1 Milk>Rye; Anna Milk>Rye; 3 Rye>Tea; 4 Tea>Rye U4; 5 Rye>Milk; 2 Rye>Milk U2 => Rye | Rye
+H4: I put her name back, undo that and write it myself: it is still hers, also after a Redo of the first
+  Anna Milk>Rye; 1 Milk>Rye; 3 Rye>Milk; 3 Rye>Milk U3; 5 Milk>Rye => Milk, Rye | Rye
+H4: the same with her year, and a name of mine
+  Anna Milk>Milk/1980; 1 Milk>Rye/1980; 3 Rye/1980>Rye; 3 Rye/1980>Milk U3; 3 Milk>Milk/1980 => Milk, Milk/1980 | Milk/1980
+H4: I took her year off, she did too, and I put it back after my rename: undoing the year shows hers, which is none
+  Anna Milk>Milk/1980; 2 Milk/1980>Milk; Anna Milk/1980>Milk; 4 Milk>Rye; 5 Rye>Rye/1980; 4 Milk>Milk/1980 U3 => Rye, Milk | Rye
+H4: she wrote that name and put the old one back before I wrote it: it is mine, so it does not come back
+  Anna Milk>Rye; Anna Rye>Milk; 3 Milk>Rye; 4 Rye>Milk; 3 Rye>Milk U4 => Milk | Rye
 H5: my other phone put a name back from before my Redo of the add, unseen: undoing all still takes the item off
   1 ->Milk; 2 Milk>Rye; 3 Rye>Milk; 1 Milk>- U2; 5 ->Milk R2; 3 Milk>Rye U4; 5 Milk>Tea => Rye, Milk, - | Tea
 """
+
+/** Of Anna's log no more than [History.stacks] asks for. */
+private fun World.asked(): List<HistoryEntry> {
+    val (changes, taps) = mine.partition { (it.undoes ?: it.redoes) == null }
+    val undone = taps.mapNotNull { it.undoes }
+
+    fun older(
+        entry: HistoryEntry,
+        edit: Edit,
+    ) = edit.fields.mapNotNull { field ->
+        val same = changes.filter { it.wrote(field, edit.before[field]) }
+        val before = same.lastOrNull { it.id.toInt() < (entry.redoes ?: entry.id).toInt() }
+        before.takeIf { same.any { change -> change.id in undone } }
+    }
+    return annas.filter { hers ->
+        mine.any { entry ->
+            val from = listOf(entry) + (entry.change as? Edit)?.let { older(entry, it) }.orEmpty()
+            val end = mine.lastOrNull { it.redoes == entry.id } ?: entry
+            hers.id.toInt() < end.id.toInt() && from.any { !it.saw(hers) }
+        }
+    }
+}
+
+private fun HistoryEntry.wrote(
+    field: ItemField,
+    value: Any?,
+) = (change as? Edit)?.let { field in it.fields && it.after[field] == value } == true
 
 /** A phone offline from the start: it edits or removes Milk once, and taps Undo and Redo of that. */
 private fun oneChange(rnd: Random): World {
@@ -202,6 +295,25 @@ class TwoPhonesConflictsTest :
                 val noBase = world.mine.map { it.copy(base = it.base?.takeIf { base -> base.toEpochMilli() > START }) }
                 val notLanded = world.mine.dropLast(1) + world.mine.last().copy(at = null)
                 withClue(case) { listOf(noBase, notLanded).forEach { steps(it) shouldBe steps(world.mine) } }
+            }
+        }
+
+        test("H4: nobody has looked whether she wrote the name too that my other phone took off: Undo stays on") {
+            val world = World().play("1 Milk>Rye; 2 Rye>Milk; 1 Rye>Milk U2")
+            History.stacks(world.mine).undo.map { it.id } shouldBe listOf("3")
+            world.stacks().undo shouldBe emptyList()
+        }
+
+        test("H4: my other phone took my undone name off, and she writes it after that: there is no step") {
+            val world = World().play("1 Milk>Rye; 2 Rye>Milk; 1 Rye>Milk U2; Anna Milk>Rye")
+            world.stacks().undo shouldBe emptyList()
+        }
+
+        test("H3: the same steps with no more of her log than they ask for") {
+            for ((_, case) in CASES.trim().lines().chunked(2)) {
+                val world = World().play(case.trim().substringBefore(" => "))
+                val asked = History.stacks(world.mine, others = mapOf(ANNA to world.asked()))
+                withClue(case) { world.stacks() shouldBe asked }
             }
         }
 

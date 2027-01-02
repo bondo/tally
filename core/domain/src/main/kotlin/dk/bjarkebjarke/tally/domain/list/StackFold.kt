@@ -79,7 +79,9 @@ internal class StackFold(
                 val gone = latest.getValue(step.last.itemId).takeIf { it.change is HistoryChange.Remove }
                 val conflict = conflicts[key.id]
                 if (key.part == null || conflict == null) {
-                    step.without(lost[key.id].orEmpty())
+                    val log = logs.getValue(step.last.itemId).takeIf { others != null }.orEmpty()
+                    val undone = step.undoneBelow(log, item.fields) { f, now -> standing(key.id, f, now) }
+                    step.without(lost[key.id].orEmpty() + undone)
                 } else {
                     val back =
                         conflict.undo(key.part, item, gone) { values ->
@@ -122,8 +124,10 @@ internal class StackFold(
      * The values [now] from before my change [id], of which only [field] counts: where an earlier edit of mine wrote
      * it, what is left of that edit, as it may be undone, or show the other version, or as my Redo of the add wrote the
      * whole item since. Where an Undo of mine wrote it, what is left from before the edit that it took back.
-     * [seen]: up to then my phone had seen all when it made the change. If the last entry about the edit is no
-     * Undo and had landed by then, its value stays, also when my Undo of the add took the edit off since.
+     * Where that edit wrote what my other phone had left there already, the value is that phone's change's, whether the
+     * edit itself was undone or stands.
+     * [seen]: up to then my phone had seen all when it made the change. If the last entry about any other edit is
+     * no Undo and had landed by then, its value stays, also when my Undo of the add took the edit off since.
      * [undone]: the same for my Undos, but below an edit that was undone only later, the phone that made that edit must
      * have seen them too, as what is below was there then. If the edit was undone by then and its value was there all
      * the same, it was put back or is someone else's, so it stays.
@@ -135,21 +139,23 @@ internal class StackFold(
         seen: Instant? = byId.getValue(id).base,
         undone: Instant? = seen,
     ): ItemFields {
-        val wrote = writes.before[id to field]
+        val wrote =
+            writes.before[id to field]?.takeIf { (it.change as? HistoryChange.Edit)?.after?.get(field) == now[field] }
         val edit = byId[wrote?.undoes ?: wrote?.redoes ?: wrote?.id]
-        val was = (edit?.change as? HistoryChange.Edit)?.before
-        if (was == null || (wrote?.change as? HistoryChange.Edit)?.after?.get(field) != now[field]) return now
+        val was = (edit?.change as? HistoryChange.Edit)?.before ?: return now
         val about = writes.about.getValue(edit.id to field)
         val put = about.last()
-        val alone = logs.getValue(edit.itemId).takeWhile { it.first == null }.map { it.second }
-        val redone = alone.dropWhile { it != put }.filter { it.redoes != null }
-        val add = redone.firstNotNullOfOrNull { it.change as? HistoryChange.Add }
-        val left = add?.item?.fields ?: conflicts[edit.id]?.now?.fields ?: if (put.undoes != null) was else now
+        val conflict = conflicts[edit.id]
+        val left =
+            put.onAgain(logs.getValue(edit.itemId)) ?: conflict?.now?.fields ?: if (put.undoes != null) was else now
         val off = edit.seenBefore(wrote, undone)
+        // My other phone had written the same there, so the value is that change's: it goes when that one is undone.
+        val alike = field in conflict?.alike.orEmpty()
         return when {
             wrote?.undoes != null -> standing(edit.id, field, now, seen, off)
-            put.undoes == null && put.landedBy(seen) -> now
             about.lastOrNull { it.landedBy(off) }?.undoes != null -> now
+            alike -> standing(edit.id, field, now, seen, off)
+            put.undoes == null && put.landedBy(seen) -> now
             put.undoes != null -> standing(edit.id, field, left, seen, edit.seenByBoth(off))
             else -> left
         }
@@ -537,6 +543,9 @@ private class Conflict(
     val theirs get() = side.theirs - side.mine
     val ours get() = side.mine
 
+    /** The fields in which my other phone had left just what this edit wrote. */
+    val alike get() = side.mine.filterNotNull().filter { side.fields[it] == edit?.after?.get(it) }
+
     /** What someone else is known to have written last there; the rest of [theirs] only an Undo of mine showed. */
     val hers = Conflicts.hers(write, log)
 
@@ -831,13 +840,17 @@ private fun OtherSide.touched(
 
 /**
  * What my other phone wrote is its own change's to take back, but not where that is undone, so that [fields] is what is
- * left of it, and [now], what I wrote, is still on the list as I [left] it.
+ * left of it, and [now], what I wrote, is still on the list as I [left] it. But if an older change of mine wrote the
+ * same and that is what is left, it is that change's to take back.
  */
 private fun OtherSide.off(
     fields: ItemFields,
     now: ItemFields,
     left: ItemFields,
-): Set<ItemField?> = mine.filterNotNull().filter { left[it] == now[it] && fields[it] != this.fields[it] }.toSet()
+): Set<ItemField?> {
+    val there = mine.filterNotNull().filter { left[it] == now[it] }
+    return there.filter { fields[it] != this.fields[it] && fields[it] != now[it] }.toSet()
+}
 
 /** This item with the [wrote] fields, null for the check, as in [from]. */
 internal fun ItemValues.with(

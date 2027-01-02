@@ -19,7 +19,7 @@ private const val CASES = """
 H5: two late Undos of my phones leave two renames that would show Milk and Rye in turn (#1909)
   1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2; 2 Tea>Rye U3; 5 Rye>Cola; 1 Milk>Mine; 5 Cola>Rye U6; 8 Rye>Milk; 8 Rye>Oat; 8 Milk>Rye U9 => Milk, Rye, Milk | Milk
 H5: the same with phones that never saw each other
-  1 Milk>Rye; 1 Milk>Tea; 1 Rye>Tea; 1 Tea>Rye; 1 Tea>Rye U4; 1 Rye>Tea U5; 1 Rye>Milk => Rye, Milk | Milk
+  1 Milk>Rye; 1 Milk>Tea; 1 Rye>Tea; 1 Tea>Rye; 1 Tea>Rye U4; 1 Rye>Tea U5; 1 Rye>Milk => Tea, Rye, Milk | Milk
 H5: the Undo of an older rename of mine gives the newer steps no second turn, nor does its Redo
   1 Milk>Butter; 2 Butter>Rye; 3 Rye>Tea; 2 Rye>Butter U3; 3 Tea>Rye U4; 6 Rye>Cola; 2 Butter>Mine; 6 Cola>Rye U7; 9 Rye>Butter; 9 Rye>Oat; 9 Butter>Rye U10; 12 Rye>Last => Rye, Butter, Rye, Butter, Milk | Last
 H5: the same with an older year
@@ -28,14 +28,22 @@ H5: only Redo would put on two of my renames in turn
   1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 1 Mine>Milk; 1 Milk>Mine U5; 1 Mine>Milk U3 => Tea, Mine, Rye, Milk | Mine
 H5: the same over her name
   Anna Milk>Oat; 1 Milk>Rye; 3 Rye>Tea; 1 Rye>Milk; 1 Milk>Rye U5; 1 Rye>Milk U3 => Tea, Rye, Oat, Milk | Rye
-H5: two Undos of one rename wrote the same: each is put on again
-  Anna Milk>Rice/1970; 1 Milk>Mine/1980; 2 Rice/1970>Rye/1980; 1 Mine/1980>Milk U3; 5 Milk>Rye/1980 R3 => Rice/1980, Rye/1980, Rice/1980, Rice/1970, Milk | Rye/1980
+H5: two Undos of one rename wrote the same: each is put on again, and all ends the same each time
+  1 Milk>Rye; 1 Milk>Mine; 1 Rye>Milk; 1 Mine>Milk U3; 1 Milk>Mine R3; 1 Mine>Milk U3 => Rye, Milk | Milk
+H5: my other phone redoes a rename over the one that I made on her name: undoing all shows hers, then the old one
+  Anna Milk>Rice/1970; 1 Milk>Mine/1980; 2 Rice/1970>Rye/1980; 1 Mine/1980>Milk U3; 5 Milk>Rye/1980 R3 => Rice/1970, Milk | Rye/1980
 H5: my other phone shows her name once more, without having seen that I had taken that off: Undo takes it off again
   Anna Milk>Oat; 1 Milk>Rye; 1 Milk>Mine; 4 Mine>Rye U4 Other; 4 Rye>Oat U3 Other; 6 Oat>Rye R3 Other; 7 Rye>Oat U3 Other; 7 Oat>Milk U3 Before; 6 Rye>Oat U3 Other => Milk | Mine
 H5: my other phone undoes a rename once more, and in between mine showed an older name: Undo shows that again
   1 Milk>Oat; 1 Milk>Mine; 1 Oat>Milk U2; 4 Milk>Oat R2; 5 Oat>Milk; 4 Oat>Milk U2; 7 Milk>Oat U6; 7 Oat>Milk U3 Other; 5 Milk>Oat U6 => Milk | Oat
 H5: after a Redo, Undo shows again what it had shown before that
-  1 Milk>Rye; 1 Milk>Mine; 1 Milk>Rye; 1 Mine>Rye U3 Other; 1 Rye>Mine R3 Other => Rye, Milk, Rye, Milk, Milk | Rye
+  1 Milk>Rye; 1 Milk>Mine; 1 Milk>Rye; 1 Mine>Rye U3 Other; 1 Rye>Mine R3 Other => Rye, Milk | Rye
+H5: an Undo of mine that showed what was left of my other version is not someone else's
+  1 Milk>Tea; 2 Tea>Milk; 3 Milk>Rye; 3 Milk>Tea; 3 Rye>Tea; 3 Tea>Rye; 3 Tea>Rye U6; 3 Rye>Tea U7; 3 Rye>Milk => Tea, Rye, Milk, Tea, Milk | Milk
+H5: nor is an Undo that writes a name of mine where someone else had written an older one
+  Anna Milk>Oat; 1 Milk>Rye; 1 Milk>Tea; 1 Rye>Tea; 1 Tea>Rye; 1 Tea>Rye U5; 1 Rye>Tea U6; 1 Rye>Milk => Tea, Rye, Oat, Milk | Milk
+H5: nor is an Undo of mine where she ended on the year that I had seen: it gives no step a second turn
+  Anna Milk>Milk/1991; 2 Milk/1991>Rye/1991; 3 Rye/1991>Tea/1991; 2 Rye/1991>Milk/1991 U3; 3 Tea/1991>Rye/1991 U4; 6 Rye/1991>Cola/1991; 2 Milk/1991>Mine/1991; 6 Cola/1991>Rye/1991 U7; 9 Rye/1991>Milk/1991; Anna Rye/1991>Rye/1992; Anna Rye/1992>Rye/1991; 9 Rye/1991>Oat; 9 Milk/1991>Rye/1991 U10; 2 Milk/1991>Soy => Milk, Rye, Rye/1991, Milk/1991 | Soy
 H5: a step counts from when it last wrote its value, not from the first time
   1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2; 2 Tea>Rye U3; 5 Rye>Cola; 1 Milk>Mine; 5 Cola>Rye U6; 8 Rye>Milk; 8 Rye>Oat; 8 Milk>Rye U9; 1 Milk>Soy; 1 Soy>Milk U12 => Rye, Milk, Rye, Milk | Soy
 """
@@ -67,16 +75,7 @@ class StepsRunOutTest :
             test(name) { TapCase(name, history, shown, mine).check() }
         }
 
-        // Not one of the CASES: a second Undo all ends on Tea.
-        test("H5: an Undo of mine that showed what was left of my other version is not someone else's") {
-            val world = World()
-            world.play("1 Milk>Tea; 2 Tea>Milk; 3 Milk>Rye; 3 Milk>Tea; 3 Rye>Tea; 3 Tea>Rye; 3 Tea>Rye U6")
-            world.play("3 Rye>Tea U7; 3 Rye>Milk")
-            val shown = untilOff { world.tap()?.let { world.text() } }
-            shown.joinToString() shouldBe "Rye, Milk, Tea, Milk, Tea, Milk, Milk"
-        }
-
-        test("H5: nor is one that writes only the name where someone else wrote only the year") {
+        test("H5: an Undo of mine that writes only the name is not someone else's where she wrote only the year") {
             val world = World()
             world.play("1 Milk>Rye/1970; Anna Rye/1970>Rye/1991; 2 Rye/1970>Tea/1970; 1 Rye/1970>Milk U2")
             world.play("2 Tea/1970>Rye/1970 U4; 6 Rye>Cola; 1 Milk>Mine; 6 Cola>Rye U7; 9 Rye>Milk")
@@ -84,15 +83,6 @@ class StepsRunOutTest :
             val all = { undo: Boolean -> untilOff { world.tap(undo)?.let { world.text() } } }
             all(true).joinToString() shouldBe "Milk/1980, Rye/1991, Rye, Milk, Rye, Milk"
             all(false).last() shouldBe "Soy/1970"
-        }
-
-        // Not one of the CASES: a second Undo all ends on Rye.
-        test("H5: nor is one that writes a name of mine where someone else had written an older one") {
-            val world = World()
-            world.play("Anna Milk>Oat; 1 Milk>Rye; 1 Milk>Tea; 1 Rye>Tea; 1 Tea>Rye; 1 Tea>Rye U5; 1 Rye>Tea U6")
-            world.play("1 Rye>Milk")
-            val shown = untilOff { world.tap()?.let { world.text() } }
-            shown.joinToString() shouldBe "Rye, Oat, Rye, Oat, Milk, Milk"
         }
 
         test("H5: what I did to other items before gives no step a second turn: each tap there is one tap more") {
