@@ -7,6 +7,7 @@ import com.google.firebase.auth.FirebaseAuth
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.data.TestSessions
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
@@ -22,6 +23,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 // trace: M1-82 START-01.1
+// trace: M2-372.3.1
 
 /**
  * M1-82 against the Firestore emulator (`ui` job) with the project's own rules: `config/app` is readable signed out
@@ -110,6 +112,16 @@ class MinVersionEmulatorTest {
             }
 
         assertEquals(Result.success(42L), result)
+    }
+
+    @Test
+    fun theMinimumIsReadOnceThereIsRoomOnAFullPhone() {
+        setConfig(mapOf("minVersionCode" to 42L))
+        sessions.freeSpace = { FreeSpace.LEAST - 1 }
+        assertTrue(fetch().isFailure)
+
+        sessions.freeSpace = { FreeSpace.LEAST }
+        assertEquals(Result.success(42L), fetch())
     }
 }
 

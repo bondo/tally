@@ -1,10 +1,15 @@
 package dk.bjarkebjarke.tally.data.household
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.account.FirebaseAccountDeletion
 import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
+import dk.bjarkebjarke.tally.data.list.str
+import dk.bjarkebjarke.tally.data.list.update
 import dk.bjarkebjarke.tally.domain.account.Renaming
 import dk.bjarkebjarke.tally.domain.household.Deletion
+import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.INVITE_PAGE
 import dk.bjarkebjarke.tally.domain.household.InviteResult
@@ -21,6 +26,7 @@ import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
+import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
@@ -34,6 +40,7 @@ import org.junit.runner.RunWith
 
 // trace: M2-372.1.2
 // trace: M2-372.1.2.1
+// trace: M2-372.3.1
 
 /**
  * M2-372.1.2 (RA-03) on the emulators: the phone has too little space left, by
@@ -205,7 +212,10 @@ class FullPhoneHouseholdEmulatorTest {
             room(looks = 2) // the removal's and its batch's, not the unshare's
             assertEquals(Removal.Removed, households.removeMember(home, bob))
             assertEquals(home, read(list)["sharedWith"])
-            room(looks = 1) // the unshare's, not the marker's
+            room(looks = 1) // the markers' read, not the unshare
+            assertFalse(start.deleteRemovedMarkers(ann, home))
+            assertEquals(home, read(list)["sharedWith"])
+            room(looks = 2) // the unshare's, not the marker's
             assertFalse(start.deleteRemovedMarkers(ann, home))
             assertTrue(runCatching { read(list) }.isFailure) // no longer shared with Ann
             assertTrue(read(marker).exists())
@@ -234,6 +244,28 @@ class FullPhoneHouseholdEmulatorTest {
             assertNull(SelfHealNotices(start, names, appScope).startCheck())
             assertEquals(HouseholdFacts.NoHousehold, start.read(ann))
             assertEquals(emptySet<String>(), invitesOf(home))
+        }
+
+    /** M2-372.3.1: Firestore stores what it reads, so the self-heal looks before each read, as Delete account does. */
+    @Test
+    fun theSelfHealAndDeleteAccountReadNothingUntilThereIsRoom() =
+        fixture {
+            val deletion = FirebaseAccountDeletion(auth, session)
+            val (home) = withBob()
+            val ann = checkNotNull(start.signedInUid())
+            EmulatorRest.commitAsAdmin(update("users/$ann", "name" to str("Annie")), idempotent = true)
+            room(looks = 0)
+            assertNull(start.read(ann))
+            assertNull(deletion.hasOtherMembers(ann, home))
+            val own = session.firestore().document("users/$ann")
+            assertEquals("Ann", own.get(Source.CACHE).await()["name"]) // the server was not asked
+            for (reads in 1..2) { // the user's doc, then the own member doc too
+                room(reads)
+                assertNull("$reads", start.read(ann))
+            }
+            room()
+            assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Live(ann)), start.read(ann))
+            assertEquals(true, deletion.hasOtherMembers(ann, home))
         }
 
     private companion object {
