@@ -191,11 +191,27 @@ class NewListTickRemoveEmulatorTest {
                     assertEquals(emptyList<Pair<String, Boolean>>(), kept(id))
                     assertEquals(ItemUndo.Queued, new.items.undo(id, deleted))
                     assertEquals(OAT, kept(id))
-                    assertEquals(ItemUndo.Queued, new.items.undo(id, deleted)) // a second tap does nothing
                     answer.setResult(Unit)
                     open.sent(id, listOf("Oat milk"), have = 1)
                 }
             assertEquals(setOf(OAT, emptyList()), seen)
+        }
+
+    // trace: M2-128.4.2.2.2 ITEM-03.1 ITEM-04.1
+    @Test // the item is there by the first tap, though not in the phone's copy
+    fun aSecondTapOnUndoWhileTheListIsRefusedLeavesAnUntickMadeSinceTheFirst() =
+        open.openWhileRefused { id, _, answer ->
+            assertEquals(ItemTick.Queued, new.items.setHave(id, open.milk.id, true))
+            val deleted = removed(id)
+            assertEquals(ItemUndo.Queued, new.items.undo(id, deleted))
+            assertEquals(ItemTick.Queued, new.items.setHave(id, open.milk.id, false))
+            db.waitForPendingWrites().await()
+            open.until { open.copied(id) == null } // the Undo was refused with the list
+            new.items.steps.close(id) // else its history says that the removal was taken back
+            assertEquals(ItemUndo.Queued, new.items.undo(id, deleted))
+            assertEquals(UNTICKED, kept(id))
+            answer.setResult(Unit)
+            open.sent(id, listOf("Milk"), have = 0)
         }
 
     // trace: M2-128.4.2.2.2 SYNC-02.6
