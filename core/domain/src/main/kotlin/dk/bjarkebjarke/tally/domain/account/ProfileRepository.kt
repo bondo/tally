@@ -15,11 +15,12 @@ interface ProfileRepository {
      * queues locally): createAccount runs it after the account exists and does not catch, so a throw would crash the
      * app and a wait would leave the screen busy with no verification email sent.
      */
-    suspend fun saveName(name: String)
+    suspend fun saveName(name: String): NameSaving
 
     /**
      * [saveName] for an account that already existed (AUTH-05.8): only when the server says that no name is saved.
-     * Without an answer nothing is saved, and the name step asks. It never throws.
+     * Without an answer, or with too little free space on the phone, nothing is saved, and the name step asks. It never
+     * throws.
      */
     suspend fun saveNameIfNone(name: String)
 
@@ -37,6 +38,18 @@ interface ProfileRepository {
      * Account's "Your name"); null with no name saved, while signed out and once the listener fails.
      */
     fun savedName(): Flow<String?>
+}
+
+/** What came of a [ProfileRepository.saveName]. */
+enum class NameSaving {
+    /** Queued on the phone: it counts at once, and is sent later when offline. */
+    Queued,
+
+    /** The phone has too little free space (`FreeSpace`, M2-372.1.1): nothing written, and the name step says so. */
+    NoRoom,
+
+    /** Nobody is signed in, a sign-out is under way, or the account is gone: nothing written, and nothing to say. */
+    Failed,
 }
 
 /** How a rename ended. */

@@ -2,6 +2,7 @@ package dk.bjarkebjarke.tally.signin
 
 import androidx.lifecycle.SavedStateHandle
 import dk.bjarkebjarke.tally.domain.NameError
+import dk.bjarkebjarke.tally.domain.account.NameSaving
 import dk.bjarkebjarke.tally.domain.session.PasswordAccount
 import dk.bjarkebjarke.tally.domain.session.PasswordAnswer
 import dk.bjarkebjarke.tally.testing.FakeConnectivity
@@ -66,6 +67,18 @@ class CreateAccountViewModelTest {
         steps shouldBe listOf("createUser", "saveName", "useAppLanguage", "sendEmailVerification")
         viewModel.uiState.value.checkYourEmail shouldBe true
         viewModel.uiState.value.busy shouldBe false
+    }
+
+    // trace: M2-372.1.1 SYNC-01.7
+
+    @Test // the name step asks for the name later
+    fun onAFullPhoneTheAccountIsMadeWithNoNameSaved() {
+        profiles.saving = NameSaving.NoRoom
+        val viewModel = filled()
+        viewModel.createAccount()
+        profiles.saved shouldBe emptyList()
+        steps shouldBe listOf("createUser", "saveName", "useAppLanguage", "sendEmailVerification")
+        viewModel.uiState.value.checkYourEmail shouldBe true
     }
 
     // trace: M2-368 AUTH-05.8

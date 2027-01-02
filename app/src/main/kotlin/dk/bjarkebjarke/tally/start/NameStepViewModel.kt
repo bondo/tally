@@ -19,7 +19,8 @@ import javax.inject.Inject
 /**
  * The name step's state (AUTH-12, wireframe 42, M1-39.2): the field starts with the Auth profile's name (Google's,
  * [AccountProfiles]), and Continue ([save]) checks it and saves it through [ProfileRepository.saveName], which queues
- * the write and never throws; the start gate then leaves the step (FirestoreNameState follows the queued write).
+ * the write and never throws; the start gate then leaves the step (FirestoreNameState follows the queued write). On a
+ * full phone nothing is saved and the step stays and says so (SYNC-01.7).
  * The typed name survives process death in [savedState], also after Continue (a refused save brings the step back),
  * kept with the email of the account it was typed for: a view model outlives a sign-out in its activity, so [opened]
  * starts another account from its own profile name.
@@ -72,12 +73,15 @@ class NameStepViewModel
                 state.update { it.copy(nameError = error) }
                 return
             }
-            state.update { it.copy(busy = true) }
+            state.update { it.copy(busy = true, outOfStorage = false) }
             viewModelScope.launch {
                 names.saveName(Validation.normalizedName(current.name))
-                state.update { it.copy(busy = false) }
+                state.update { it.copy(busy = false, outOfStorage = false) }
             }
         }
+
+        /** The screen has shown that the phone is out of storage: it does not show it again. */
+        fun messageShown() = state.update { it.copy(outOfStorage = false) }
 
         private companion object {
             const val NAME_KEY = "name"
@@ -92,4 +96,6 @@ data class NameStepUiState(
     val nameError: NameError? = null,
     /** The name is being saved: Continue waits. */
     val busy: Boolean = false,
+    /** The name was not saved, as the phone has too little free space (SYNC-01.7): said once. */
+    val outOfStorage: Boolean = false,
 )

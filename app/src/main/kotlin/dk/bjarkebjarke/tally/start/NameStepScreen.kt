@@ -39,10 +39,11 @@ import dk.bjarkebjarke.tally.rememberOneLineField
 
 const val NAME_STEP_CONTINUE_TAG = "name_step_continue"
 
-/** What typing and Continue (or the keyboard's Done) do. */
+/** What typing and Continue (or the keyboard's Done) do, and what runs once the message of a full phone was shown. */
 data class NameStepActions(
     val onName: (String) -> Unit,
     val onContinue: () -> Unit,
+    val onMessageShown: () -> Unit,
 )
 
 /** The start gate's name step: [viewModel]'s state on the stateless [NameStepScreen]. */
@@ -64,7 +65,7 @@ internal fun NameStepRoute(
     // Before the first frame (not in an effect after it): another account never sees the last one's name.
     val uiState = remember(viewModel) { viewModel.apply { opened() }.uiState }
     val state by uiState.collectAsStateWithLifecycle()
-    screen(state, NameStepActions(viewModel::nameChanged, viewModel::save), modifier)
+    screen(state, NameStepActions(viewModel::nameChanged, viewModel::save, viewModel::messageShown), modifier)
 }
 
 /**
@@ -135,6 +136,6 @@ private fun NameError.text(): Int =
 @Composable
 private fun NameStepScreenPreview() {
     TallyTheme {
-        NameStepScreen(NameStepUiState(name = "Sam Jensen", fromGoogle = true), NameStepActions({}, {}))
+        NameStepScreen(NameStepUiState(name = "Sam Jensen", fromGoogle = true), NameStepActions({}, {}, {}))
     }
 }
