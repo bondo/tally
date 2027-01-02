@@ -1142,7 +1142,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.4.2.2.6 | Data&#58; an untick of an item whose tick is held is not lost, nor is one held here behind an older t… | done | M2-128.4.2.2.5 | implementer |  |
 | M2-128.4.2.2.7 | Data&#58; an Undo that finds its item on a refused new list sends the tick, name and years that the … | done | M2-128.4.2.2.6 | implementer |  |
 | M2-128.4.2.2.9 | Data&#58; what is kept of a refused new list says which of its items the server has not confirmed … | done | M2-128.4.2.2.7 | implementer |  |
-| M2-128.4.2.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be ticked, removed and brou… | ready | M2-128.4.2.2.9 | implementer |  |
+| M2-128.4.2.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be ticked, removed and brou… | in progress | M2-128.4.2.2.9 | implementer | [#1992](https://github.com/bondo/tally/issues/1992) |
 | M2-128.4.2.2.8 | Data&#58; a refused new list opened again shows what is kept at once, and its rename shows at once… | blocked | M2-128.4.2.2.2 | implementer |  |
 | M2-128.4.2.2.3 | Data&#58; a refused new list can be renamed, and also deleted once it was found on the server (part … | done | M2-128.4.2.2.5 | implementer |  |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
@@ -1227,7 +1227,7 @@ flowchart LR
     n21["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n22["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n23["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n24["M2-128.4.2.2.2 Data: the items of a refused new list… (ready)"]:::ready
+    n24["M2-128.4.2.2.2 Data: the items of a refused new list… (in progress)"]:::progress
     n25["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
     n26["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
     n27["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
@@ -1714,7 +1714,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.32 | mypy --strict, step 2zq&#58; test_startup_measure and test_session_sweep_script, one per-module sec… | done | M6-05.1.31 | implementer |  |
 | M6-05.1.33 | mypy --strict, step 2zr&#58; test_session_sweep_script and test_pr_next, one per-module section each… | done | M6-05.1.32 | implementer |  |
 | M6-05.1.34 | mypy --strict, step 2zs&#58; test_pr_next, its own per-module section (issue 40; about 330 errors) | done | M6-05.1.33 | implementer |  |
-| M6-05.1.35 | mypy --strict, step 2zt&#58; test_collab_inbox, its own per-module section (issue 40; about 340 erro… | ready | M6-05.1.34 | implementer |  |
+| M6-05.1.35 | mypy --strict, step 2zt&#58; test_collab_inbox, its own per-module section (issue 40; about 340 erro… | in progress | M6-05.1.34 | implementer | [#1993](https://github.com/bondo/tally/issues/1993) |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.20 | implementer |  |
@@ -1730,7 +1730,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n1["M6-05.1.1.6 ruff format scripts/test_check_build_g… (parked)"]:::parked
-    n2["M6-05.1.35 mypy --strict, step 2zt: test_collab_i… (ready)"]:::ready
+    n2["M6-05.1.35 mypy --strict, step 2zt: test_collab_i… (in progress)"]:::progress
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
