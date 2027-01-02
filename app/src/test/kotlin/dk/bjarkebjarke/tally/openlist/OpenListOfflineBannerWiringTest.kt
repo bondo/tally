@@ -70,6 +70,7 @@ import dk.bjarkebjarke.tally.domain.start.EmailVerification
 import dk.bjarkebjarke.tally.domain.start.HouseholdNotices
 import dk.bjarkebjarke.tally.domain.start.NameState
 import dk.bjarkebjarke.tally.domain.start.UpdateGate
+import dk.bjarkebjarke.tally.home.ListsViewModel
 import dk.bjarkebjarke.tally.household.HouseholdModule
 import dk.bjarkebjarke.tally.list.ListModule
 import dk.bjarkebjarke.tally.session.SessionModule
@@ -611,6 +612,15 @@ class OpenListOfflineBannerWiringTest {
         compose.waitUntil(TIMEOUT_MS) { "l1" in changes.state.value.onTheirWay }
     }
 
+    /** It is answered on another thread. */
+    private fun stopSharingFails() {
+        stopped.complete(ListSharing.Failed)
+        compose.waitUntil(TIMEOUT_MS) {
+            changes.state.value.onTheirWay
+                .isEmpty()
+        }
+    }
+
     private fun awaitText(text: String) =
         compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
@@ -625,14 +635,14 @@ class OpenListOfflineBannerWiringTest {
         hilt.inject()
         changes.send("l2", ShareKind.Stop) // the menu of l1 stays on
         sendStopSharing()
-        stops shouldBe 2
+        compose.waitUntil(TIMEOUT_MS) { stops == 2 }
         changes.state.value.onTheirWay.keys shouldBe setOf("l1", "l2") // one for the app, not for each activity
         compose.onNodeWithContentDescription("List menu").performClick()
         compose.onNodeWithText("Stop sharing").assertIsNotEnabled()
         systemBack()
         awaitText("Create list")
         compose.onNodeWithText(SHARING_FAILED).assertDoesNotExist()
-        stopped.complete(ListSharing.Failed)
+        stopSharingFails()
         awaitText(SHARING_FAILED)
         compose.mainClock.advanceTimeBy(SHOWN_MS)
         openTheList()
@@ -651,12 +661,48 @@ class OpenListOfflineBannerWiringTest {
         arrow()
         repeat(FADING_FRAMES) { compose.mainClock.advanceTimeByFrame() }
         compose.onNodeWithText("Add item").assertExists()
-        stopped.complete(ListSharing.Failed)
+        stopSharingFails()
         val model = ViewModelProvider(compose.activity)[ShareListViewModel::class.java]
         compose.runOnIdle { model.failedAway.value.map { it.listId } shouldBe listOf("l1") }
         compose.mainClock.autoAdvance = true
         awaitText("Create list")
         awaitText(SHARING_FAILED)
+    }
+
+    /** The rows of before may be older than the change. */
+    private fun leaveAfterALongStay() {
+        ShadowLooper.idleMainLooper(PAST_GRACE_MS, TimeUnit.MILLISECONDS)
+        fakeLists.silent = true // the new listener has not answered yet
+        arrow()
+        awaitText("Create list")
+        stopSharingFails()
+        compose.waitForIdle()
+        compose.onNodeWithText(SHARING_FAILED).assertDoesNotExist()
+        fakeLists.silent = false
+        compose.runOnIdle { ViewModelProvider(compose.activity)[ListsViewModel::class.java].retry() }
+    }
+
+    // trace: M2-335.1.1 SYNC-03.1
+    @Test
+    fun theHomeSaysThatStopSharingFailedOnceItHasReadItsListsAgain() {
+        hilt.inject()
+        sendStopSharing()
+        leaveAfterALongStay()
+        awaitText(SHARING_FAILED)
+    }
+
+    // trace: M2-335.1.1 SYNC-03.1
+    @Test
+    fun aRecreatedActivitySaysThatStopSharingFailedOnItsOpenList() {
+        hilt.inject()
+        sendStopSharing()
+        compose.activityRule.scenario.recreate()
+        awaitText("Add item")
+        stopSharingFails()
+        awaitText(SHARING_FAILED)
+        compose.onNodeWithText("Add item").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(SHOWN_MS)
+        changes.state.value shouldBe SharingState()
     }
 
     // trace: M2-335.1.1 SYNC-03.1
@@ -671,7 +717,7 @@ class OpenListOfflineBannerWiringTest {
         compose.onNode(hasText("Indkøb") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         compose.mainClock.autoAdvance = true
         compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Create list").fetchSemanticsNodes().isEmpty() }
-        stopped.complete(ListSharing.Failed)
+        stopSharingFails()
         awaitText(SHARING_FAILED)
         compose.onNodeWithText("Add item").assertIsDisplayed()
     }
@@ -682,7 +728,7 @@ class OpenListOfflineBannerWiringTest {
         hilt.inject()
         sendStopSharing()
         compose.onNodeWithText("Add item").performClick()
-        stopped.complete(ListSharing.Failed)
+        stopSharingFails()
         compose.mainClock.advanceTimeBy(SHOWN_MS)
         compose.onNodeWithText(SHARING_FAILED).assertDoesNotExist()
         compose.onNodeWithText("Done").performClick()
@@ -706,7 +752,7 @@ class OpenListOfflineBannerWiringTest {
         arrow()
         awaitText("Create list")
         runBlocking { fakeLists.stopSharing("l1") }
-        stopped.complete(ListSharing.Failed)
+        stopSharingFails()
         compose.waitForIdle()
         compose.onNodeWithText(SHARING_FAILED).assertDoesNotExist()
         changes.state.value shouldBe SharingState()

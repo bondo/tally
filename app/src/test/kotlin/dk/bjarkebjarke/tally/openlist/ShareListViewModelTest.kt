@@ -32,7 +32,7 @@ import java.time.Instant
 // trace: M2-335 VIS-02.1 VIS-04.1
 // trace: M2-335.1 VIS-02.1 VIS-04.1 SYNC-03.1
 // trace: M2-372.1 SYNC-01.7
-// trace: M2-335.1.1 VIS-02.1 VIS-04.1 SYNC-03.1
+// trace: M2-335.1.1 SYNC-03.1
 
 /** M2-34 (VIS-02, VIS-04): the share and stop-sharing confirmations, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -415,6 +415,8 @@ class ShareListViewModelTest {
         slow.answer.complete(Unit)
         next.onTheirWay() shouldBe emptySet()
         next.failed() shouldBe listOf("own")
+        val later = ShareListViewModel(changes, connectivity, session)
+        later.failedAway.value.map { it.listId } shouldBe listOf("own") // its home tells
     }
 
     /** The answer of a change from before a sign-out comes while the same change, confirmed since, is on its way. */

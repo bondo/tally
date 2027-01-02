@@ -364,7 +364,7 @@ class HomeNoticeTest {
             home() shouldBe OpenListNotice.ListGone
         }
 
-    // trace: M2-335.1.1 VIS-02.1 VIS-04.1 SYNC-03.1
+    // trace: M2-335.1.1 SYNC-03.1
     @Test
     fun sharingThatFailedOnListsThatWereLeftIsSaidOnceOnTheHomeUntilEachWasTold() =
         runTest {
@@ -378,7 +378,7 @@ class HomeNoticeTest {
             told.toSet() shouldBe setOf("l1", "l2")
         }
 
-    // trace: M2-335.1.1 VIS-02.1 VIS-04.1 SYNC-03.1
+    // trace: M2-335.1.1 SYNC-03.1
     @Test
     fun sharingThatFailedIsNotSaidOnceItsListWasTriedAgainOrOpened() =
         runTest {
@@ -403,6 +403,16 @@ class HomeNoticeTest {
             home() shouldBe OpenListNotice.SharingFailed
             next() shouldBe null
             told shouldBe listOf("l1", "l1", "l2")
+        }
+
+    // trace: M2-335.1.1 SYNC-03.1
+    @Test
+    fun sharingThatFailedOnAListThatIsGoneIsNotSaidAfterThatItIsGone() =
+        runTest {
+            model.elsewhere.lost("l1")
+            model.elsewhere.sharingFailed(listOf(SharingFailed("l1", ShareKind.Stop))) {}
+            home() shouldBe OpenListNotice.ListGone
+            next() shouldBe null
         }
 
     // trace: M2-324 SYNC-02.6
