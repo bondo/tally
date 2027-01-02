@@ -186,6 +186,12 @@ H5: I undo a rename in two steps and my other phone one below it: its year does 
   1 Milk>Rye/1980; 1 Milk>Milk/1970; 3 Rye/1970>Rye/1980 U3 Other; 1 Milk/1970>Tea; 3 Rye/1980>Milk U2 => Milk | Rye/1980
 H4: she wrote my name after I did, and I put the old one back having seen that: undoing my name shows hers
   1 Milk>Rye; Anna Milk>Rye; 3 Rye>Milk; 3 Rye>Milk U2 => Rye | Rye
+H4: the same, but she took it back and I wrote it again after that: then it is mine, so it does not come back
+  1 Milk>Rye; Anna Milk>Rye; Anna Rye>Milk; 4 Milk>Rye; 5 Rye>Milk; 5 Rye>Milk U5 => Milk | Rye
+H4: I put her name back, undo that and write it myself: it is still hers, also after a Redo of the first
+  Anna Milk>Rye; 1 Milk>Rye; 3 Rye>Milk; 3 Rye>Milk U3; 5 Milk>Rye => Milk, Rye | Rye
+H4: the same with her year, and a name of mine
+  Anna Milk>Milk/1980; 1 Milk>Rye/1980; 3 Rye/1980>Rye; 3 Rye/1980>Milk U3; 3 Milk>Milk/1980 => Milk, Milk/1980 | Milk/1980
 H4: I took her year off, she did too, and I put it back after my rename: undoing the year shows hers, which is none
   Anna Milk>Milk/1980; 2 Milk/1980>Milk; Anna Milk/1980>Milk; 4 Milk>Rye; 5 Rye>Rye/1980; 4 Milk>Milk/1980 U3 => Rye, Milk | Rye
 H4: she wrote that name and put the old one back before I wrote it: it is mine, so it does not come back
@@ -195,18 +201,26 @@ H5: my other phone put a name back from before my Redo of the add, unseen: undoi
 """
 
 /** Of Anna's log no more than [History.stacks] asks for. */
-private fun World.asked(): List<HistoryEntry> =
-    annas.filter { hers ->
+private fun World.asked(): List<HistoryEntry> {
+    val (changes, taps) = mine.partition { (it.undoes ?: it.redoes) == null }
+    val undone = taps.mapNotNull { it.undoes }
+
+    fun older(
+        entry: HistoryEntry,
+        edit: Edit,
+    ) = edit.fields.mapNotNull { field ->
+        val same = changes.filter { it.wrote(field, edit.before[field]) }
+        val before = same.lastOrNull { it.id.toInt() < (entry.redoes ?: entry.id).toInt() }
+        before.takeIf { same.any { change -> change.id in undone } }
+    }
+    return annas.filter { hers ->
         mine.any { entry ->
-            val (edit, before) = entry.change as? Edit to mine.takeWhile { it != entry }
-            val older =
-                edit?.fields.orEmpty().map { field ->
-                    before.lastOrNull { (it.undoes ?: it.redoes) == null && it.wrote(field, edit?.before?.get(field)) }
-                }
+            val from = listOf(entry) + (entry.change as? Edit)?.let { older(entry, it) }.orEmpty()
             val end = mine.lastOrNull { it.redoes == entry.id } ?: entry
-            hers.id.toInt() < end.id.toInt() && (older + entry).any { it != null && !it.saw(hers) }
+            hers.id.toInt() < end.id.toInt() && from.any { !it.saw(hers) }
         }
     }
+}
 
 private fun HistoryEntry.wrote(
     field: ItemField,
