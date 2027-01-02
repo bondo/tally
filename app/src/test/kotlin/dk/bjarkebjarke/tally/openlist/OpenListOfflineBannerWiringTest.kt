@@ -639,7 +639,8 @@ class OpenListOfflineBannerWiringTest {
         compose.onNodeWithText(entry).performClick()
     }
 
-    // trace: M2-335.1 M2-335.1.1 SYNC-03.1
+    // trace: M2-335.1
+    // trace: M2-335.1.1 SYNC-03.1
     @Test
     fun stopSharingIsOffInTheMenuWhileItIsSentAndThatItFailedIsSaidOnTheHomeWhenItsListWasLeft() {
         hilt.inject()
