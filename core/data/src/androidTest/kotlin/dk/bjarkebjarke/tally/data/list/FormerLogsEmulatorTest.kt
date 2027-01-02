@@ -188,7 +188,10 @@ class FormerLogsEmulatorTest {
             }
             closes.clear()
             atClose = {}
-            repeat(2) { pass() } // the second finds nothing
+            pass()
+            EmulatorRest.seedFields("$list/items/Dan", item("Ann")) // Dan, a member, has a log and no item
+            pass() // finds nothing
+            assertEquals("households/$home/members", reads.last())
             assertEquals(1, closes.size)
             assertEquals(logsOf("Ann", "Dan"), open())
         }
