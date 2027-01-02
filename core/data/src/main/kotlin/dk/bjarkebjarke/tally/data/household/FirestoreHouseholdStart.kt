@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.data.household
 
+import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
@@ -10,6 +11,7 @@ import com.google.firebase.firestore.Transaction
 import com.google.firebase.firestore.TransactionOptions
 import dk.bjarkebjarke.tally.data.list.unshareListsInTries
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.startedWithRoom
 import dk.bjarkebjarke.tally.data.session.transaction
 import dk.bjarkebjarke.tally.data.shape.UserPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
@@ -53,7 +55,9 @@ class FirestoreHouseholdStart(
      * shows as a member doc with a refused household read, which heals nothing until the next check. What looks like
      * a removal reads `users/{uid}` once more ([pastTheListener]). All reads
      * go to one instance, so a sign-out that finishes in between fails the rest instead of reading as nobody. A missing
-     * `users/{uid}` reads as no household.
+     * `users/{uid}` reads as no household. Before each read the phone must have room, as Firestore stores what a get
+     * answers (M2-372.3.1): without it the read fails as offline, for Delete account too, and a later check reads
+     * again.
      */
     override suspend fun read(uid: String): HouseholdFacts? =
         try {
@@ -106,7 +110,8 @@ class FirestoreHouseholdStart(
             if (signedInUid() != uid) return@section false
             try {
                 val db = session.firestore()
-                val markers = started { db.collection("$HOUSEHOLDS/$householdId/$REMOVED").get(Source.SERVER) }.await()
+                val path = "$HOUSEHOLDS/$householdId/$REMOVED"
+                val markers = session.startedWithRoom { db.collection(path).get(Source.SERVER) }.await()
                 markers.documents.map { session.finishRemoval(householdId, it.id, db) }.all { it }
             } catch (expected: FirebaseFirestoreException) {
                 false
@@ -184,11 +189,14 @@ private class FactsReader(
     private val session: FirestoreSession,
     private val names: HouseholdNameStore,
 ) {
+    /** One read's answer; on a full phone it fails and is not made ([startedWithRoom], M2-372.3.1). */
+    private suspend fun <T> asked(read: () -> Task<T>): T = session.startedWithRoom(read).await()
+
     suspend fun facts(uid: String): HouseholdFacts? {
         val db = session.firestore()
-        val user = started { db.document("users/$uid").get(Source.SERVER) }.await()
+        val user = asked { db.document("users/$uid").get(Source.SERVER) }
         val householdId = user.stringOrNull(HOUSEHOLD_ID) ?: return HouseholdFacts.NoHousehold
-        val member = started { db.document("$HOUSEHOLDS/$householdId/members/$uid").get(Source.SERVER) }.await()
+        val member = asked { db.document("$HOUSEHOLDS/$householdId/members/$uid").get(Source.SERVER) }
         val household = household(db, householdId, member.exists())
         val facts = household?.let { HouseholdFacts.InHousehold(householdId, member.exists(), it) }
         return facts?.let { if (it.looksRemoved) pastTheListener(it, householdIdNow(db, uid)) else it }
@@ -206,13 +214,13 @@ private class FactsReader(
     ): String? {
         var householdId: String? = null
         try {
-            started {
+            asked {
                 val path = db.document("users/$uid")
                 db.transaction<Unit> {
                     householdId = it.get(path).stringOrNull(HOUSEHOLD_ID)
                     throw ReadOnly()
                 }
-            }.await()
+            }
         } catch (expected: ReadOnly) {
             return householdId
         }
@@ -231,8 +239,7 @@ private class FactsReader(
     ): HouseholdDoc? =
         try {
             val path = db.document("$HOUSEHOLDS/$householdId")
-            val read = started { if (ownMemberDoc) path.get(Source.SERVER) else db.transaction { it.get(path) } }
-            val doc = read.await()
+            val doc = asked { if (ownMemberDoc) path.get(Source.SERVER) else db.transaction { it.get(path) } }
             when (val state = names.remember(householdId, stateOf(doc))) {
                 is HouseholdState.Live -> HouseholdDoc.Live(state.ownerUid)
                 HouseholdState.Gone -> doc.stringOrNull(OWNER_UID)?.let(HouseholdDoc::Tombstone)

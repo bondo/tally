@@ -74,11 +74,13 @@ class FirestoreHouseholdDetails(
      * member's also on `createdBy`, as the rules allow (PLAN 3.1 Query invites, #280). Equality filters only, so no
      * composite index (P5). Each expired one is deleted by the creator's or the owner's path of Delete invite, so the
      * phone's clock decides; one whose delete fails, for want of room on the phone too, stays for the next opening.
+     * Before each read the phone must have room, as Firestore stores what it reads: else it fails (M2-372.3.1).
      */
     override suspend fun openInvites(householdId: String): List<OpenInvite>? {
         val uid = auth.currentUser?.uid ?: return null
         return try {
-            val doc = started { session.firestore().document("$HOUSEHOLDS/$householdId").get(Source.SERVER) }.await()
+            val path = "$HOUSEHOLDS/$householdId"
+            val doc = session.startedWithRoom { session.firestore().document(path).get(Source.SERVER) }.await()
             val household = names.remember(householdId, stateOf(doc)) as? HouseholdState.Live
             household?.let { cleanedUp(householdId, uid, owner = it.ownerUid == uid) }
         } catch (expected: FirebaseFirestoreException) {
@@ -93,7 +95,7 @@ class FirestoreHouseholdDetails(
         owner: Boolean,
     ): List<OpenInvite> {
         val query =
-            started {
+            session.startedWithRoom {
                 val all = session.firestore().collection(INVITES).whereEqualTo(HOUSEHOLD_ID, householdId)
                 (if (owner) all else all.whereEqualTo(CREATED_BY, uid)).get(Source.SERVER)
             }

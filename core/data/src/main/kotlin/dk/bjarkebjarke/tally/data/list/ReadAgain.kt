@@ -8,6 +8,8 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.MetadataChanges
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.awaitRoom
+import dk.bjarkebjarke.tally.data.session.leftWithRoom
 import dk.bjarkebjarke.tally.data.session.notListening
 import dk.bjarkebjarke.tally.data.session.snapshots
 import kotlinx.coroutines.delay
@@ -90,7 +92,7 @@ internal suspend fun <T> FirestoreSession.readBack(
 ): Task<T>? = againFrom(started(read).ended(), { current(auth, uid, db) }, uid, db, read)
 
 /** [readAgain] of [read] on [db], each time the server answers for [uid]. */
-private suspend fun <T> againFrom(
+private suspend fun <T> FirestoreSession.againFrom(
     first: Task<T>,
     current: () -> Boolean,
     uid: String,
@@ -99,15 +101,17 @@ private suspend fun <T> againFrom(
 ): Task<T>? = readAgain(first, current, { it.answered() }, { reached(db, uid) }) { started(read) }
 
 /**
- * Waits until the server answers for the user's own doc, which the app listens to anyway: at once with a connection.
- * False on an instance a sign-out terminated.
+ * Waits until the server answers for the user's own doc, which the app listens to anyway: at once with a connection. On
+ * a full phone it may not, so there must be room first, which the read after this needs too (M2-372.3.1). False on an
+ * instance a sign-out terminated.
  */
-private suspend fun reached(
+private suspend fun FirestoreSession.reached(
     db: FirebaseFirestore,
     uid: String,
 ): Boolean =
     try {
-        snapshots { db.document("users/$uid").addSnapshotListener(MetadataChanges.INCLUDE, it) }
+        awaitRoom()
+        snapshots { db.document("users/$uid").addSnapshotListener(MetadataChanges.INCLUDE, it).leftWithRoom(this) }
             .first { !it.metadata.isFromCache }
         true
     } catch (expected: FirebaseFirestoreException) {

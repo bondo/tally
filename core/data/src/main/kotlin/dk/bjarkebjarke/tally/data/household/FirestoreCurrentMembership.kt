@@ -2,12 +2,17 @@ package dk.bjarkebjarke.tally.data.household
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.followedWithRoom
 import dk.bjarkebjarke.tally.data.session.leftWithRoom
 import dk.bjarkebjarke.tally.data.session.notListening
 import dk.bjarkebjarke.tally.data.session.reportedSnapshots
+import dk.bjarkebjarke.tally.data.session.told
 import dk.bjarkebjarke.tally.domain.household.CurrentMembership
 import dk.bjarkebjarke.tally.domain.household.CurrentUser
 import kotlinx.coroutines.CancellationException
@@ -59,9 +64,12 @@ private val usersDocListeners = AtomicLong()
  * `users/{uid}` of the user [auth] has signed in, on [session]'s instance, as [read] makes it (also a doc that does not
  * exist): another user's sign-in follows that user's doc; null while signed out and once the listener fails (a sign-out
  * terminated the instance, the rules refuse). A doc the cache holds as not existing waits [OFFLINE_FIRST_START_MS] for
- * the server (M1-39.5). Shared by [FirestoreCurrentMembership], [dk.bjarkebjarke.tally.data.account.FirestoreNameState]
- * (M1-39.1), the saved name of [dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository] (M1-39.4)
- * and the list ids of [dk.bjarkebjarke.tally.data.list.MyListMarks] (M2-197.1.2, M2-199.1).
+ * the server (M1-39.5). On a full phone it is read once from the phone's copy, and listened to once there is room
+ * ([followedWithRoom], M2-372.3.1); one that the copy does not know is listened to at once, as the start would show
+ * nothing till there is room; one it holds as not existing is told of as that, after the same wait. Shared by
+ * [FirestoreCurrentMembership], [dk.bjarkebjarke.tally.data.account.FirestoreNameState] (M1-39.1), the saved name of
+ * [dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository] (M1-39.4) and the list ids of
+ * [dk.bjarkebjarke.tally.data.list.MyListMarks] (M2-197.1.2, M2-199.1).
  *
  * Each listener reports whether the doc has a write not yet sent, as the list and item listeners do (M2-414): a pin or
  * an archive writes nothing else, and any other queued write of the doc (the saved name) counts the same.
@@ -76,13 +84,18 @@ internal fun <T : Any> usersDoc(
         if (uid == null) {
             flowOf(null)
         } else {
-            reregisteredUntilFirst(REREGISTER_MS, ::notListening) {
-                val key = "users/$uid#${usersDocListeners.incrementAndGet()}"
-                session.reportedSnapshots<DocumentSnapshot>(key, { it.metadata }) {
-                    val own = session.firestore().document("users/$uid")
-                    own.addSnapshotListener(MetadataChanges.INCLUDE, it).leftWithRoom(session)
+            val own = { session.firestore().document("users/$uid") }
+            val asked = { register: (EventListener<DocumentSnapshot>) -> ListenerRegistration ->
+                reregisteredUntilFirst(REREGISTER_MS, ::notListening) {
+                    val key = "users/$uid#${usersDocListeners.incrementAndGet()}"
+                    session.reportedSnapshots(key, DocumentSnapshot::getMetadata, register = register)
                 }
-            }.settleCachedAbsence({ !it.exists() && it.metadata.isFromCache }, OFFLINE_FIRST_START_MS)
+            }
+            session
+                .followedWithRoom(
+                    copy = asked { own().get(Source.CACHE).told(it) },
+                    live = asked { own().addSnapshotListener(MetadataChanges.INCLUDE, it).leftWithRoom(session) },
+                ).settleCachedAbsence({ !it.exists() && it.metadata.isFromCache }, OFFLINE_FIRST_START_MS)
                 .map<DocumentSnapshot, T?> { read(uid, it) }
                 .catch { error -> if (error is FirebaseFirestoreException) emit(null) else throw error }
         }

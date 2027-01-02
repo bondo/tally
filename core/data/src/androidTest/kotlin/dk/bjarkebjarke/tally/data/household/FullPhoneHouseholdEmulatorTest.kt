@@ -2,11 +2,13 @@ package dk.bjarkebjarke.tally.data.household
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.firestore.Source
+import dk.bjarkebjarke.tally.data.account.FirebaseAccountDeletion
 import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.domain.account.NameSaving
 import dk.bjarkebjarke.tally.domain.account.Renaming
 import dk.bjarkebjarke.tally.domain.household.Deletion
+import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
 import dk.bjarkebjarke.tally.domain.household.HouseholdFacts
 import dk.bjarkebjarke.tally.domain.household.INVITE_PAGE
 import dk.bjarkebjarke.tally.domain.household.InviteResult
@@ -36,6 +38,7 @@ import org.junit.runner.RunWith
 
 // trace: M2-372.1.2
 // trace: M2-372.1.2.1
+// trace: M2-372.3.1
 // trace: M2-372.1.1 SYNC-01.7
 
 /**
@@ -181,10 +184,10 @@ class FullPhoneHouseholdEmulatorTest {
             assertEquals(invites, codes(details.openInvites(home)).size)
             room(looks = 1) // the Leave's, not its page's
             assertEquals(Leaving.NoRoom, households.leave(home))
+            room()
             assertEquals(invites, codes(details.openInvites(home)).size)
             assertTrue(bob in members(home))
             assertNull(read(list)["sharedWith"]) // as in any Leave that is interrupted
-            room()
             assertEquals(Leaving.Left, households.leave(home))
             assertEquals(listOf(null), fields("users/$bob", "householdId"))
         }
@@ -201,15 +204,20 @@ class FullPhoneHouseholdEmulatorTest {
             assertEquals(Revoking.Revoked, details.revokeInvite(code))
         }
 
+    /** R1-01 of #1989: the household screen reads them at each return to it, and Firestore stores what it reads. */
     @Test
-    fun anExpiredInviteStaysAndTheOpenOnesAreStillRead() =
+    fun theOpenInvitesAreNotReadUntilThereIsRoomAndAnExpiredOneStaysTillThen() =
         fixture {
             val (home) = withBob()
             now -= 2 * Invites.LIFETIME_MS
             val expired = checkNotNull(households.inviteCode(home))
             now += 2 * Invites.LIFETIME_MS
             val open = checkNotNull(households.inviteCode(home))
-            room(looks = 0)
+            for (reads in 0..1) { // not the household, then not the invites
+                room(reads)
+                assertNull("$reads", details.openInvites(home))
+            }
+            room(looks = 2) // both reads', not the delete's
             assertEquals(setOf(open), codes(details.openInvites(home)))
             assertEquals(setOf(open, expired), invitesOf(home))
             room()
@@ -258,7 +266,10 @@ class FullPhoneHouseholdEmulatorTest {
             room(looks = 2) // the removal's and its batch's, not the unshare's
             assertEquals(Removal.Removed, households.removeMember(home, bob))
             assertEquals(home, read(list)["sharedWith"])
-            room(looks = 1) // the unshare's, not the marker's
+            room(looks = 1) // the markers' read, not the unshare
+            assertFalse(start.deleteRemovedMarkers(ann, home))
+            assertEquals(home, read(list)["sharedWith"])
+            room(looks = 2) // the unshare's, not the marker's
             assertFalse(start.deleteRemovedMarkers(ann, home))
             assertTrue(runCatching { read(list) }.isFailure) // no longer shared with Ann
             assertTrue(read(marker).exists())
@@ -287,6 +298,44 @@ class FullPhoneHouseholdEmulatorTest {
             assertNull(SelfHealNotices(start, names, appScope).startCheck())
             assertEquals(HouseholdFacts.NoHousehold, start.read(ann))
             assertEquals(emptySet<String>(), invitesOf(home))
+        }
+
+    /** M2-372.3.1: Firestore stores what it reads, so the self-heal looks before each read, as Delete account does. */
+    @Test
+    fun theSelfHealAndDeleteAccountReadNothingUntilThereIsRoom() =
+        fixture {
+            val deletion = FirebaseAccountDeletion(auth, session)
+            val (home) = withBob()
+            val ann = checkNotNull(start.signedInUid())
+            room(looks = 0)
+            assertNull(start.read(ann))
+            assertNull(deletion.hasOtherMembers(ann, home))
+            val own = session.firestore().document("users/$ann")
+            assertTrue(runCatching { own.get(Source.CACHE).await() }.isFailure) // the sign-in emptied the copy
+            for (reads in 1..2) { // the user's doc, then the own member doc too
+                room(reads)
+                assertNull("$reads", start.read(ann))
+            }
+            room(looks = 3) // and the household
+            assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Live(ann)), start.read(ann))
+            assertNull(deletion.hasOtherMembers(ann, home)) // Delete account's next read
+            room()
+            assertEquals(true, deletion.hasOtherMembers(ann, home))
+        }
+
+    /** As a removal looks, the household is read past the rules' refusal, and then the user's doc once more. */
+    @Test
+    fun aRemovalIsNotReadToItsEndUntilThereIsRoom() =
+        fixture {
+            val (home, bob) = withBob()
+            removeMember(home, bob)
+            signIn("Bob")
+            for (reads in 2..3) { // not the household, then not the last one
+                room(reads)
+                assertNull("$reads", start.read(bob))
+            }
+            room()
+            assertEquals(HouseholdFacts.InHousehold(home, false, HouseholdDoc.Refused), start.read(bob))
         }
 
     private companion object {

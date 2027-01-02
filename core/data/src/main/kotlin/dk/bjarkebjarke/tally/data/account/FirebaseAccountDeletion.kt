@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.data.household.HOUSEHOLDS
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.PendingSecondFactor
+import dk.bjarkebjarke.tally.data.session.startedWithRoom
 import dk.bjarkebjarke.tally.data.session.transaction
 import dk.bjarkebjarke.tally.domain.account.AccountDeletion
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
@@ -61,7 +62,8 @@ class FirebaseAccountDeletion internal constructor(
 
     /**
      * The members read from the server, which the rules allow a member of the live household (PLAN 3.1 Reads); two
-     * documents are enough to tell whether one is not [uid]. Null when the read failed.
+     * documents are enough to tell whether one is not [uid]. Null when the read failed, or was not made for want of
+     * room on the phone, where Firestore stores what it reads (M2-372.3.1).
      */
     override suspend fun hasOtherMembers(
         uid: String,
@@ -69,7 +71,7 @@ class FirebaseAccountDeletion internal constructor(
     ): Boolean? =
         try {
             val members =
-                started {
+                session.startedWithRoom {
                     session
                         .firestore()
                         .collection(
