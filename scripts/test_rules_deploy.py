@@ -126,17 +126,25 @@ class Workflow(unittest.TestCase):
         self.flagged(lambda w: step(w, "deploy", c.FRESH).update(run=c.FRESH.replace("ref=main", "ref=${{ github.ref }}")), "steps")
 
     def test_the_deploy_job_refuses_while_the_live_min_version_is_below_the_floor(self) -> None:
-        """M2-78: scripts/min_version_check.py runs before the job authenticates or deploys, from the one frozen command line."""
+        """M2-78: scripts/min_version_check.py runs before the job deploys, from the one frozen command line. M2-78.1: it runs right after
+        the auth step, whose token it reads the document with; only it and the read-back take that token from env."""
         # trace: M2-78
+        # trace: M2-78.1
+        kinds = c.STEPS["deploy"]
+        self.assertEqual(kinds[kinds.index(c.AUTH) : kinds.index(c.DEPLOY) + 1], [c.AUTH, c.MINVERSION, c.DEPLOY])
+        token = "${{ steps.auth.outputs.access_token }}"
+        self.assertEqual(step(self.wf, "deploy", c.MINVERSION)["env"]["RULES_ACCESS_TOKEN"], token)
+        self.assertEqual({k for k, env in c.ENV.items() if token in env.values()}, {c.MINVERSION, c.READBACK})
         self.assertIn("scripts/min_version_check.py", c.MINVERSION)
         self.assertIn("firebase/test/compat/floor.json", c.MINVERSION)
         self.assertIn("python3 -I scripts/test_min_version_check.py", c.COMMANDS)
         self.flagged(lambda w: w["jobs"]["deploy"]["steps"].remove(step(w, "deploy", c.MINVERSION)), "steps")
-        for target in (c.INSTALL, c.AUTH, c.DEPLOY, c.READBACK):
+        for target in (c.INSTALL, c.AUTH, c.DEPLOY, c.READBACK):  # before the first two it has no token, after the others it is too late
 
             def move(w: Any, t: str = target) -> None:
                 s = w["jobs"]["deploy"]["steps"]
-                s.insert(s.index(step(w, "deploy", t)) + 1, s.pop(s.index(step(w, "deploy", c.MINVERSION))))
+                check = s.pop(s.index(step(w, "deploy", c.MINVERSION)))
+                s.insert(s.index(step(w, "deploy", t)) + (t in (c.DEPLOY, c.READBACK)), check)
 
             with self.subTest(target):
                 self.flagged(move, "steps")
@@ -151,6 +159,7 @@ class Workflow(unittest.TestCase):
                 self.flagged(lambda w, x=run: step(w, "deploy", c.MINVERSION).update(run=x), "steps")
         self.flagged(lambda w: step(w, "deploy", c.MINVERSION).update(env={"PROJECT_ID": "${{ secrets.PROJECT }}"}), "env")
         self.flagged(lambda w: step(w, "deploy", c.MINVERSION)["env"].update(RULES_ACCESS_TOKEN="x"), "env")
+        self.flagged(lambda w: step(w, "deploy", c.MINVERSION)["env"].pop("RULES_ACCESS_TOKEN"), "env")
         self.flagged(lambda w: step(w, "deploy", c.MINVERSION).update({"continue-on-error": True}), "keys")
         self.flagged(lambda w: step(w, "deploy", c.MINVERSION).update({"if": "false"}), "keys")
         self.flagged(lambda w: step(w, "deploy", c.MINVERSION).update({"working-directory": "firebase"}), "working-directory")
