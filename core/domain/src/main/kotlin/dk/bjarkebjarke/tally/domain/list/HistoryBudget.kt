@@ -85,6 +85,9 @@ class HistoryBudget(
         /** Entries a day from one phone while it deletes an account, all others it deleted that day included. */
         const val WITH_ACCOUNT = 5_000
 
+        /** Entries a day of another person's list while the phone deletes an account (M3-13). */
+        const val OF_ANOTHER = WITH_ACCOUNT
+
         private const val OVER = Int.MAX_VALUE
         private const val ANSWER_SECONDS = 30L
 
