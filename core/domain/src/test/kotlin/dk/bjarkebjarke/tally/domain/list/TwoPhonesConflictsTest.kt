@@ -188,6 +188,8 @@ H4: she wrote my name after I did, and I put the old one back having seen that: 
   1 Milk>Rye; Anna Milk>Rye; 3 Rye>Milk; 3 Rye>Milk U2 => Rye | Rye
 H4: the same, but she took it back and I wrote it again after that: then it is mine, so it does not come back
   1 Milk>Rye; Anna Milk>Rye; Anna Rye>Milk; 4 Milk>Rye; 5 Rye>Milk; 5 Rye>Milk U5 => Milk | Rye
+H4: the same, with a rename in between that I undid: that Undo is no older change, so it is still hers
+  1 Milk>Rye; Anna Milk>Rye; 3 Rye>Tea; 4 Tea>Rye U4; 5 Rye>Milk; 2 Rye>Milk U2 => Rye | Rye
 H4: I put her name back, undo that and write it myself: it is still hers, also after a Redo of the first
   Anna Milk>Rye; 1 Milk>Rye; 3 Rye>Milk; 3 Rye>Milk U3; 5 Milk>Rye => Milk, Rye | Rye
 H4: the same with her year, and a name of mine
