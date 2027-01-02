@@ -177,6 +177,11 @@ class ReadEstimateTest :
             shouldThrow<IllegalArgumentException> { ReadEstimate.deletePass(items = 2001, shared = false) }
         }
 
+        // trace: M3-13
+        test("an account deletion reads one document a list to find the own logs, more only where there are more") {
+            listOf(0, 1, 2).map(ReadEstimate::closeOwnLogs) shouldBe listOf(1, 1, 2)
+        }
+
         test("the start-time resume's two queries are billed as the overview's two") {
             ReadEstimate.resumeStart(own = 0, shared = 0, inHousehold = false) shouldBe 1
             ReadEstimate.resumeStart(own = 1, shared = 2, inHousehold = true) shouldBe
