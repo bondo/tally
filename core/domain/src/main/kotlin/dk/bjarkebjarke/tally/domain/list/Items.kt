@@ -127,33 +127,47 @@ sealed interface ItemSave {
 
 /** A tick or untick (ITEM-04), queued at once as a counted batch, also offline (M2-20). */
 enum class ItemTick {
-    /** Queued, or nothing to send: the phone's copy holds that have already. */
+    /**
+     * Queued, or held till the server has the item ([KeptLists]), or nothing to send: the phone's copy holds that have
+     * already, and what is kept of the item too.
+     */
     Queued,
 
-    /** The phone's copy of the list does not hold the item: "this item was removed" (PLAN 3.2). */
+    /** The phone's copy does not hold the item, nor is it kept ([KeptLists]): "this item was removed" (PLAN 3.2). */
     Removed,
 
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
     ReadOnly,
 
-    /** Signed out (also the instance it terminated), list not in the phone's copy, or no room ([ItemDenial.noRoom]). */
+    /**
+     * Signed out (also the instance it terminated), list not in the phone's copy, nor is it kept ([KeptLists]), or no
+     * room ([ItemDenial.noRoom]).
+     */
     Failed,
 }
 
 /** A delete (ITEM-03), queued at once as a counted batch, also offline (M2-20). */
 sealed interface ItemDelete {
-    /** The [item] as the phone's copy held it when deleted: what an [Items.undo] restores. */
+    /**
+     * The [item] as the phone's copy held it when deleted, or as it was kept ([KeptLists]): what an [Items.undo]
+     * restores.
+     */
     data class Deleted(
         val item: ListItem,
     ) : ItemDelete
 
-    /** The phone's copy of the list does not hold the item (deleted meanwhile, also by another phone). */
+    /**
+     * The phone's copy does not hold the item (deleted meanwhile, also by another phone), nor is it kept ([KeptLists]).
+     */
     data object Removed : ItemDelete
 
     /** The list's `schemaVersion` is newer than this app knows (M2-80): nothing written. */
     data object ReadOnly : ItemDelete
 
-    /** Signed out (also the instance it terminated), list not in the phone's copy, or no room ([ItemDenial.noRoom]). */
+    /**
+     * Signed out (also the instance it terminated), list not in the phone's copy, nor is it kept ([KeptLists]), or no
+     * room ([ItemDenial.noRoom]).
+     */
     data object Failed : ItemDelete
 }
 
@@ -173,8 +187,9 @@ enum class ItemUndo {
     ReadOnly,
 
     /**
-     * Nobody is signed in, the list is not in the phone's copy, the deleted item has no id, or the instance a sign-out
-     * terminated; or the phone has too little free space, which [Items.denials] tells of (M2-372).
+     * Nobody is signed in, the list is not in the phone's copy, nor is it kept ([KeptLists]), the deleted item has no
+     * id, or the instance a sign-out terminated; or the phone has too little free space, which [Items.denials] tells of
+     * (M2-372).
      */
     Failed,
 }
@@ -311,8 +326,9 @@ interface Items {
     ): ItemSave
 
     /**
-     * Sets the have of [itemId] (ITEM-04) as M2-06's counted batch, planned on the phone's copy of the item: nothing is
-     * sent when the copy holds [have] already (the rules would deny a batch that counts nothing).
+     * Sets the have of [itemId] (ITEM-04) as M2-06's counted batch, planned on the phone's copy of the item, or on
+     * the item as it is kept when the copy has none ([KeptLists]): nothing is sent when both hold [have] already (the
+     * rules would deny a batch that counts nothing).
      */
     suspend fun setHave(
         listId: String,
@@ -320,7 +336,10 @@ interface Items {
         have: Boolean,
     ): ItemTick
 
-    /** Deletes [itemId] (ITEM-03) as M2-06's counted batch, planned on the phone's copy of the item. */
+    /**
+     * Deletes [itemId] (ITEM-03) as M2-06's counted batch, planned on the phone's copy of the item, or on the item as
+     * it is kept when the copy has none ([KeptLists]).
+     */
     suspend fun delete(
         listId: String,
         itemId: String,
@@ -328,10 +347,11 @@ interface Items {
 
     /**
      * Creates [deleted] again under its id with its fields, have and `createdAt` (OQ-37), and the adder of [UndoAdder],
-     * as M2-06's counted create (PLAN 3.2), planned on the phone's copy: nothing is sent when the copy holds the item
-     * again, but for one that this phone removed last the server is asked first (M2-379); nor when [steps] took this
-     * removal back already, and [ItemUndo.ListFull] past the cap of M2.md L8. An item deleted before its add reached
-     * the server gets the server's time as `createdAt`: the copy held only this phone's estimate.
+     * as M2-06's counted create (PLAN 3.2), planned on the phone's copy, or on what is kept of a new list the server
+     * refused ([KeptLists]): nothing is sent when that holds the item again, but for one that this phone removed last
+     * the server is asked first (M2-379); nor when [steps] took this removal back already, and [ItemUndo.ListFull] past
+     * the cap of M2.md L8. An item deleted before its add reached the server gets the server's time as `createdAt`: the
+     * copy held only this phone's estimate.
      */
     suspend fun undo(
         listId: String,

@@ -285,7 +285,8 @@ object CountedWrites {
      * nothing; [ItemRemoved], [ListFull] and [AccessLost] a message; [Stale] a resend while [sends] < [MAX_SENDS];
      * [Rejected] one resend, after its first send only, then a message that the change was dropped (M2-79, V4). On a
      * list not [editable] by this app ([ServerView.Readable.editable]) nothing is resent (LIST-01.8, #1137). [late]:
-     * the change, if not read back at once (M2-322): another phone may have taken back a [Rejected] tick or delete.
+     * the change, if not read back at once (M2-322): another phone may have taken back a [Rejected] tick or delete;
+     * null for one never sent.
      * [stepped]: the delete of an Undo or Redo: [Stale] or [Rejected], it is told of and not sent again, so an item
      * that someone else ticked stays (M3-26; M3.md H4, Refused).
      * An Undo that was only checked ([UndoStart.Check], M2-379) was sent 0 times: [Rejected], it is sent now.
