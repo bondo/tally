@@ -5,6 +5,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestoreException
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.transaction
 import dk.bjarkebjarke.tally.domain.list.Held
 import dk.bjarkebjarke.tally.domain.list.ServerCopy
 import kotlinx.coroutines.tasks.await
@@ -30,7 +31,7 @@ class FirestoreServerCopy(
             started {
                 val list = session.list(listId)
                 val items = itemIds.map { session.items(listId).document(it) }
-                db.runTransaction { tx -> held(tx.get(list)) { items.map(tx::get) } }
+                db.transaction { tx -> held(tx.get(list)) { items.map(tx::get) } }
             }
         val held =
             try {

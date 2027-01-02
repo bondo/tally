@@ -146,7 +146,7 @@ class LineBreaksInNamesTest {
 
     @Test
     fun theNameStep() {
-        show { NameStepScreen(NameStepUiState(name = name), NameStepActions(::take) {}) }
+        show { NameStepScreen(NameStepUiState(name = name), NameStepActions(::take, {}, {})) }
         pasteInto("Your name")
     }
 

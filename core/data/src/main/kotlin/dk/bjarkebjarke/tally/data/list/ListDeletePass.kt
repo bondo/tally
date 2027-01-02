@@ -47,6 +47,10 @@ internal class ListDeletePass(
     var waits = false
         private set
 
+    /** Whether the server answered that the list has no item any more: a flagged one gets none, however this ends. */
+    var emptied = false
+        private set
+
     /** [run] in a run over several lists: nothing is sent, and it [waits], once an unanswered page ended the day. */
     suspend fun runInDay(acknowledged: suspend () -> Unit): ListDeletion {
         waits = session.historyBudget.over()
@@ -90,6 +94,7 @@ internal class ListDeletePass(
             commit(turn) { page.forEach(::delete) }
             after(PassStep.PAGE)
         }
+        emptied = true
         val history = HistoryDeletePass(session, stored, uid, limit, after) { deletes -> commit(turn, deletes) }.run()
         if (history == HistoryDeletePass.End.GONE) {
             commit(turn) {

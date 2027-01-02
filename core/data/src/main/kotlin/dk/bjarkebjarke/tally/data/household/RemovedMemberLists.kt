@@ -6,6 +6,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_
 import dk.bjarkebjarke.tally.data.list.listsSharedWith
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.startedWithRoom
+import dk.bjarkebjarke.tally.data.session.transaction
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.household.REMOVE_UNSHARE_PAGE
@@ -70,7 +71,7 @@ private suspend fun unshareIsOver(
     val (household, member) =
         started {
             val docs = db.document("$HOUSEHOLDS/$householdId") to db.document(memberPath(householdId, target))
-            db.runTransaction { it.get(docs.first) to it.get(docs.second) }
+            db.transaction { it.get(docs.first) to it.get(docs.second) }
         }.await()
     return unshareEnds(stateOf(household), member.exists())
 }

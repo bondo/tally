@@ -83,6 +83,11 @@ class StartViewModel
                             unanswered
                         }
 
+                        // Account, which follows a sign-out, stays: one that succeeds cancels the deletion.
+                        ResumeState.Deleting -> {
+                            unanswered.takeIf { it is StartUiState.SigningOut } ?: StartUiState.Deleting
+                        }
+
                         is ResumeState.Blocked -> {
                             StartUiState.FinishDeletion(resumed.ui)
                         }
@@ -234,6 +239,9 @@ sealed interface StartUiState {
         val route: StartStep,
         val transferFirst: Boolean = false,
     ) : StartUiState
+
+    /** An unfinished account deletion goes on, which can take minutes (M3-13.3.1.1): the root says so. */
+    data object Deleting : StartUiState
 
     /** An unfinished account deletion (M1-32.8) needs the user before the gates after the update gate: its dialog. */
     data class FinishDeletion(

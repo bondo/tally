@@ -41,11 +41,13 @@ All in suite I, against the Firestore emulator.
 | Calls (adapter) | Real-library success test |
 |---|---|
 | Clear the cache and wait for pending writes at sign-out (`FirestoreSession`) | `SessionEmulatorTest#signOutWithEverythingSentAsksNothingAndKeepsTheServerCopy` |
+| Every `runTransaction`, ended at sign-out (`Transactions.kt`) | `EndedTransactionsEmulatorTest#aClearFreesTheThreadsOfTheTransactionsThatReadAndStartsNoneThatWaited`, `SharedListDeleteEmulatorTest#onlineASharedListIsDeletedAlsoRightAfterAnAddAndATickOfThisPhone` |
 | `waitForPendingWrites` after a change is queued while something is unsent, to date it for the bar (`FirestoreSession.overdue`) | `SessionEmulatorTest#aChangeKeptFromTheServerTurnsOverdueAndIsNoLongerOnceItIsSent` |
 | Minimum version read | `MinVersionEmulatorTest#theMinimumIsReadSignedOutUnderTheProjectRules` |
 | Probe listener on the own users doc before a cut read is sent again (`ReadAgain`) | `ListReadBackEmulatorTest#aRenameWhoseReadBackFailsWithoutADenialIsReadBackAgainAndLands` (the first read's failure is injected; the probe is real) |
 | Save the name, name listener, rename transaction (profile adapters) | `ProfileEmulatorTest#aNewAccountWithNoUsersDocGetsOneWithTheNameAndNoHousehold`, `ProfileEmulatorTest#theNameStateFollowsTheSignedInUsersDoc`, `RenameEmulatorTest#aMembersRenameSetsTheUsersDocAndTheOwnMemberDocTogether` |
 | Account deletion: own lists, own uid on others' items, users doc | `AccountListsEmulatorTest#everyOwnListGoesWithEveryItemOnItAndAFlaggedOneIsFinished`, `AccountListsEmulatorTest#theOwnUidGoesFromOtherPeoplesSharedListsInPagesOfFiveAndNothingElseChanges`, `DeleteAccountEmulatorTest#aCrashAfterTheUsersDocDeleteRunAgainDeletesTheAuthUser` |
+| Account deletion: the own logs on others' lists, found and closed (`OwnLogs`) | `OwnLogsEmulatorTest#theOwnLogsAreClosedOnceNoItemHoldsTheUidAndEveryEntryStays` |
 | Account deletion: are there other members | `DeleteAccountEmulatorTest#theFirebaseCallsAnswerPerTheirContract` |
 | Create, join and leave a household | `HouseholdsEmulatorTest#theCreatorIsTheOwnerAndOnlyMemberAndInvitesToTheHousehold`, `HouseholdsEmulatorTest#aMemberWithMoreThanEightOpenInvitesLeavesWithThemAndTheNameCopyGoes` |
 | Invites: create, count, revoke | `InviteCapEmulatorTest#twentyInvitesFillTheWindowTheTwentyFirstIsRefusedAndANewWindowOpensOnceItHasEnded`, `HouseholdsEmulatorTest#aMemberRevokesAndCleansUpTheirOwnInvitesAndTheOwnerAllOfTheHouseholds` |

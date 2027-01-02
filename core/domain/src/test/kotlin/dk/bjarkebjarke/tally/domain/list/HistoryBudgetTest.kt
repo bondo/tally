@@ -83,6 +83,18 @@ class HistoryBudgetTest :
             budget.take(1, HistoryBudget.WITH_ACCOUNT) shouldBe null
         }
 
+        // trace: M3-13
+        test("another person's list takes nothing of an account deletion's day, and a log without entries may go") {
+            for (used in listOf(0, 1, HistoryBudget.WITH_ACCOUNT)) {
+                val store = Store(DeletedEntries(day, used))
+                val budget = HistoryBudget(store) { noon }
+                budget.take(1, HistoryBudget.OF_ANOTHER) shouldBe null
+                budget.take(0, HistoryBudget.OF_ANOTHER) shouldBe 0
+                store.saved shouldBe DeletedEntries(day, used)
+                budget.over() shouldBe false
+            }
+        }
+
         test("the count and the end of a day outlive the process, till midnight in California, summer and winter") {
             val nights = listOf("2027-01-16T08:00:00Z", "2027-07-16T07:00:00Z").map(Instant::parse)
             for (night in nights) {
