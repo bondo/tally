@@ -4,10 +4,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.account.FirestoreNameState
 import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
+import dk.bjarkebjarke.tally.data.list.FirestorePinnedLists
 import dk.bjarkebjarke.tally.data.list.str
 import dk.bjarkebjarke.tally.data.list.update
 import dk.bjarkebjarke.tally.data.session.ROOM_MS
 import dk.bjarkebjarke.tally.domain.list.FreeSpace
+import dk.bjarkebjarke.tally.domain.list.Pinning
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -17,6 +19,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -78,6 +81,24 @@ class FullPhoneOwnDocEmulatorTest {
             on.signIn("Ann") // over an empty copy now
             space(FreeSpace.LEAST - 1)
             assertEquals("Ann", withTimeout(WAIT_MS) { names.savedName().first() })
+        }
+
+    /** A pin not sent before the app was closed: no listener has told of it since. */
+    @Test
+    fun anUnsentPinInTheCopyCountsAsUnsentOnAFullPhoneToo() =
+        on.emulatorTest {
+            on.signIn("Ann")
+            val pins = FirestorePinnedLists(on.session, on.auth)
+            on.session
+                .firestore()
+                .disableNetwork()
+                .await()
+            val list = "a".repeat(20)
+            assertEquals(Pinning.Sent, pins.pin(list))
+            assertFalse(on.session.unsentChangesSeen())
+            space(FreeSpace.LEAST - 1)
+            assertEquals(setOf(list), pins.pinned().first())
+            assertTrue(on.session.unsentChangesSeen())
         }
 
     private companion object {

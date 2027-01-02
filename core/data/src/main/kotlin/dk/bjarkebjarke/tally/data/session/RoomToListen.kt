@@ -16,7 +16,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Whether the phone has room for Firestore to start or stop a listener (M2-372.3): it writes to its own files then,
- * which would end the app as a change does ([hasRoom]). Nobody is told, as the user changed nothing.
+ * which would end the app as a change does ([hasRoom]). So it does for what it reads from the server, as the
+ * update gate does (M2-372.3.1). Nobody is told, as the user changed nothing.
  */
 internal fun FirestoreSession.roomToListen(): Boolean = FreeSpace.enough(freeSpace())
 
@@ -55,7 +56,8 @@ internal fun <S : Any> FirestoreSession.listening(
 
 /**
  * [live], which starts a listener, once there is [roomToListen]; until then the first value of [copy], which reads the
- * phone's copy. A [copy] that fails, as [told] does for a document the phone does not know, is not waited with.
+ * phone's copy. A [copy] that fails, as [told] does for a document the phone does not know, is not waited with: [live]
+ * starts at once, and fails too when nobody is signed in or a sign-out terminated the instance.
  */
 internal fun <S : Any> FirestoreSession.followedWithRoom(
     copy: Flow<S>,

@@ -266,6 +266,21 @@ class FullPhoneHouseholdEmulatorTest {
             assertEquals(true, deletion.hasOtherMembers(ann, home))
         }
 
+    /** As a removal looks, the household is read past the rules' refusal, and then the user's doc once more. */
+    @Test
+    fun aRemovalIsNotReadToItsEndUntilThereIsRoom() =
+        fixture {
+            val (home, bob) = withBob()
+            removeMember(home, bob)
+            signIn("Bob")
+            for (reads in 2..3) { // not the household, then not the last one
+                room(reads)
+                assertNull("$reads", start.read(bob))
+            }
+            room()
+            assertEquals(HouseholdFacts.InHousehold(home, false, HouseholdDoc.Refused), start.read(bob))
+        }
+
     private companion object {
         const val ANSWER_MS = 3_000L // a write that is queued, or a transaction, does not end by then
     }

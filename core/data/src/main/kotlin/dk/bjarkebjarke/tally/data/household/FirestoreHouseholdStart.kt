@@ -54,8 +54,9 @@ class FirestoreHouseholdStart(
      * shows as a member doc with a refused household read, which heals nothing until the next check. What looks like
      * a removal reads `users/{uid}` once more ([pastTheListener]). All reads
      * go to one instance, so a sign-out that finishes in between fails the rest instead of reading as nobody. A missing
-     * `users/{uid}` reads as no household. Before each read the phone must have room, as Firestore stores what it reads
-     * (M2-372.3.1): without it the read fails as offline, for Delete account too, and a later check reads again.
+     * `users/{uid}` reads as no household. Before each read the phone must have room, as Firestore stores what a get
+     * answers (M2-372.3.1): without it the read fails as offline, for Delete account too, and a later check reads
+     * again.
      */
     override suspend fun read(uid: String): HouseholdFacts? =
         try {

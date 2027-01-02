@@ -66,8 +66,8 @@ private val usersDocListeners = AtomicLong()
  * terminated the instance, the rules refuse). A doc the cache holds as not existing waits [OFFLINE_FIRST_START_MS] for
  * the server (M1-39.5). On a full phone it is read once from the phone's copy, and listened to once there is room
  * ([followedWithRoom], M2-372.3.1); one that the copy does not know is listened to at once, as the start would show
- * nothing till there is room. Shared by [FirestoreCurrentMembership],
- * [dk.bjarkebjarke.tally.data.account.FirestoreNameState] (M1-39.1), the saved name of
+ * nothing till there is room; one it holds as not existing is told of as that, after the same wait. Shared by
+ * [FirestoreCurrentMembership], [dk.bjarkebjarke.tally.data.account.FirestoreNameState] (M1-39.1), the saved name of
  * [dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository] (M1-39.4) and the list ids of
  * [dk.bjarkebjarke.tally.data.list.MyListMarks] (M2-197.1.2, M2-199.1).
  *
@@ -85,7 +85,7 @@ internal fun <T : Any> usersDoc(
             flowOf(null)
         } else {
             val own = { session.firestore().document("users/$uid") }
-            val told = { register: (EventListener<DocumentSnapshot>) -> ListenerRegistration ->
+            val asked = { register: (EventListener<DocumentSnapshot>) -> ListenerRegistration ->
                 reregisteredUntilFirst(REREGISTER_MS, ::notListening) {
                     val key = "users/$uid#${usersDocListeners.incrementAndGet()}"
                     session.reportedSnapshots(key, DocumentSnapshot::getMetadata, register = register)
@@ -93,8 +93,8 @@ internal fun <T : Any> usersDoc(
             }
             session
                 .followedWithRoom(
-                    copy = told { own().get(Source.CACHE).told(it) },
-                    live = told { own().addSnapshotListener(MetadataChanges.INCLUDE, it).leftWithRoom(session) },
+                    copy = asked { own().get(Source.CACHE).told(it) },
+                    live = asked { own().addSnapshotListener(MetadataChanges.INCLUDE, it).leftWithRoom(session) },
                 ).settleCachedAbsence({ !it.exists() && it.metadata.isFromCache }, OFFLINE_FIRST_START_MS)
                 .map<DocumentSnapshot, T?> { read(uid, it) }
                 .catch { error -> if (error is FirebaseFirestoreException) emit(null) else throw error }
