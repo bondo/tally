@@ -6,6 +6,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code.ABORTED
 import com.google.firebase.firestore.Transaction
+import dk.bjarkebjarke.tally.data.session.transaction
 import dk.bjarkebjarke.tally.domain.household.OwnMember
 import dk.bjarkebjarke.tally.domain.household.wayOutStands
 import kotlinx.coroutines.currentCoroutineContext
@@ -68,7 +69,7 @@ internal suspend fun sendIfStillMeant(
 ) {
     val caller = currentCoroutineContext().job
     started {
-        db.runTransaction(ONE_ATTEMPT) { transaction ->
+        db.transaction(ONE_ATTEMPT) { transaction ->
             if (!meant.holds(meant.paths.map { transaction.get(db.document(it)) }) || !caller.isActive) {
                 throw FirebaseFirestoreException("no longer meant", ABORTED)
             }

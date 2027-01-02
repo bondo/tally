@@ -8170,12 +8170,12 @@ notes = "area:sync-merge. #1895 (MG8). SharingDropEmulatorTest, the share stalle
 id = "M2-405.1"
 title = "Data: an instance ended while a transaction reads keeps one of the library's five transaction threads"
 milestone = "M2"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "high"
 risk_class = "A"
 depends_on = ["M2-405"]
-notes = "area:sync-merge. Found in M2-405, where it was a test fault; not seen in the app. Firestore 27.3.0 runs the transaction functions of the whole process on one pool of 5 threads, a read there has no time limit, and an instance terminated while it reads drops the answer, so the thread stays taken till the process ends; so does one terminated between two attempts of a transaction, whose next attempt still runs. FirestoreSession.clear() terminates. A sign-out waits for a share or stop sharing, but not for a check that gave up after its time limit (SharingChange.asAsked) and still reads, and SignedOutCleanup clears with no wait when Firebase signs out by itself. With all 5 taken, no transaction starts. Find out whether 5 can be reached in one process, then keep clear() from terminating while one reads, or write down why not"
+notes = "area:sync-merge. Found in M2-405, where it was a test fault; not seen in the app. Firestore 27.3.0 runs the transaction functions of the whole process on one pool of 5 threads, a read there has no time limit, and an instance terminated while it reads drops the answer, so the thread stays taken till the process ends; so does one terminated between two attempts of a transaction, whose next attempt still runs. FirestoreSession.clear() terminates. A sign-out waits for a share or stop sharing, but not for a check that gave up after its time limit (SharingChange.asAsked) and still reads, and SignedOutCleanup clears with no wait when Firebase signs out by itself. With all 5 taken, no transaction starts. Find out whether 5 can be reached in one process, then keep clear() from terminating while one reads, or write down why not. FOUND: yes, in one sign-out: each refused item change is read back in a transaction of its own. clear() does not wait for a read, which can take about a minute: it ends them once the instance is terminated, and none starts after that (Transactions.kt)"
 
 [[task]]
 id = "M2-385"
