@@ -11,6 +11,7 @@ import com.google.firebase.firestore.WriteBatch
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.hasRoom
+import dk.bjarkebjarke.tally.data.session.transaction
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.key
 import dk.bjarkebjarke.tally.data.shape.toFirestore
@@ -793,7 +794,7 @@ internal fun FirestoreSession.serverView(
 ): Task<ServerView> {
     val list = list(listId)
     val item = items(listId).document(itemId)
-    return db.runTransaction<ServerView> { tx ->
+    return db.transaction<ServerView> { tx ->
         val doc = tx.get(list)
         if (!doc.exists() || doc.getBoolean("deleting") == true) {
             ServerView.Unreadable

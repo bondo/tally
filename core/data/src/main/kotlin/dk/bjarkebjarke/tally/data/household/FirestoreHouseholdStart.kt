@@ -12,6 +12,7 @@ import com.google.firebase.firestore.TransactionOptions
 import dk.bjarkebjarke.tally.data.list.unshareListsInTries
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.startedWithRoom
+import dk.bjarkebjarke.tally.data.session.transaction
 import dk.bjarkebjarke.tally.data.shape.UserPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
@@ -168,7 +169,7 @@ class FirestoreHouseholdStart(
             val db = session.firestore()
             started {
                 val doc = db.document(path) // on the caller's thread, inside started (a terminated instance throws)
-                db.runTransaction(ONE_ATTEMPT) { change(it, doc) }
+                db.transaction(ONE_ATTEMPT) { change(it, doc) }
             }.await()
             true
         } catch (expected: FirebaseFirestoreException) {
@@ -215,7 +216,7 @@ private class FactsReader(
         try {
             asked {
                 val path = db.document("users/$uid")
-                db.runTransaction<Unit> {
+                db.transaction<Unit> {
                     householdId = it.get(path).stringOrNull(HOUSEHOLD_ID)
                     throw ReadOnly()
                 }
@@ -238,7 +239,7 @@ private class FactsReader(
     ): HouseholdDoc? =
         try {
             val path = db.document("$HOUSEHOLDS/$householdId")
-            val doc = asked { if (ownMemberDoc) path.get(Source.SERVER) else db.runTransaction { it.get(path) } }
+            val doc = asked { if (ownMemberDoc) path.get(Source.SERVER) else db.transaction { it.get(path) } }
             when (val state = names.remember(householdId, stateOf(doc))) {
                 is HouseholdState.Live -> HouseholdDoc.Live(state.ownerUid)
                 HouseholdState.Gone -> doc.stringOrNull(OWNER_UID)?.let(HouseholdDoc::Tombstone)

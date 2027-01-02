@@ -44,7 +44,7 @@ import kotlinx.coroutines.withContext
  * `IllegalStateException`, and a `get()` in flight when it is terminated never answers, so a read has a time limit (the
  * update gate's, M1-82) and the gate's read goes once more to the new instance when [holds] says the clear has ended
  * (#407). After `SignOut`'s clear that one works on a new, empty instance; while another runs, on the same one
- * (terminating it again is a no-op).
+ * (terminating it again is a no-op). A transaction on the terminated instance is ended too ([endTransactions]).
  */
 class FirestoreSession(
     internal val settling: CoroutineScope = CoroutineScope(SupervisorJob()),
@@ -206,6 +206,7 @@ class FirestoreSession(
             withContext(NonCancellable) {
                 unsent.clear()
                 instance.terminate().await()
+                instance.endTransactions() // their reads are never answered now, and would keep their threads
                 followUps.clear() // a terminated instance may never answer
                 deletePasses.clear() // nor may a pass on it
                 deletePasses = DeletePasses()

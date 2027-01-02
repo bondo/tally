@@ -17,6 +17,7 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.change
 import dk.bjarkebjarke.tally.data.session.noRoom
 import dk.bjarkebjarke.tally.data.session.startedWithRoom
+import dk.bjarkebjarke.tally.data.session.transaction
 import dk.bjarkebjarke.tally.data.shape.HouseholdPayloads
 import dk.bjarkebjarke.tally.data.shape.UserPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
@@ -344,7 +345,7 @@ internal suspend fun <T> serverTransaction(
 ): T {
     val user = db.document("users/$uid")
     started { user.get(Source.SERVER) }.await()
-    val result = started { db.runTransaction(body) }.await()
+    val result = started { db.transaction(body = body) }.await()
     cacheFromServer(user)
     return result
 }

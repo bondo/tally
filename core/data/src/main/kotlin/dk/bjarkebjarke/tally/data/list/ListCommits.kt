@@ -5,6 +5,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.hasRoom
+import dk.bjarkebjarke.tally.data.session.transaction
 import dk.bjarkebjarke.tally.data.shape.ListPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.list.AfterDenial
@@ -194,4 +195,4 @@ internal class ListCommits(
 internal fun FirestoreSession.serverList(
     db: FirebaseFirestore,
     listId: String,
-): Task<TallyList?> = db.runTransaction<TallyList?> { tx -> ListDocs.toList(tx.get(list(listId))) }
+): Task<TallyList?> = db.transaction<TallyList?> { tx -> ListDocs.toList(tx.get(list(listId))) }
