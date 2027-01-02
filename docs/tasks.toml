@@ -4900,12 +4900,23 @@ notes = "Done: test_collab_inbox (342 errors)."
 id = "M6-05.1.36"
 title = "mypy --strict, step 2zu: test_startup_measure_prtt, its own per-module section (issue 40; about 340 errors)"
 milestone = "M6"
-status = "todo"
+status = "done"
 assignee = "implementer"
 risk = "normal"
 risk_class = "C"
 depends_on = ["M6-05.1.35"]
-notes = "Tooling env (mypy.ini is owner-controlled), owner merge. Same method as M6-05.1.35: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; test_startup_measure_prtt 340; about 400 changed lines or fewer (a changed line counts twice). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
+notes = "Done: test_startup_measure_prtt (340 errors)."
+
+[[task]]
+id = "M6-05.1.37"
+title = "mypy --strict, step 2zv: hooks/test_guards_cli_flags, its own per-module section (issue 40; about 380 errors)"
+milestone = "M6"
+status = "todo"
+assignee = "implementer"
+risk = "normal"
+risk_class = "C"
+depends_on = ["M6-05.1.36"]
+notes = "Tooling env (mypy.ini is owner-controlled), owner merge. Same method as M6-05.1.36: re-measure first with `mypy --config-file mypy.ini --strict --follow-imports=silent scripts`; test_guards_cli_flags 378; about 400 changed lines or fewer (a changed line counts twice). Leave out modules changed or deleted by open PRs. Drop any `# type: ignore[no-untyped-call]` that a newly typed module makes unused (warn_unused_ignores says which). hooks/test_guards_mentions, hooks/test_guards_yaml_fold, hooks/test_guards_rewrap and hooks/test_guards_runner_options are strict already; the errors the global --strict run still shows there go when test_guards_sh is typed. Calls into a module not yet typed take `# type: ignore[no-untyped-call]  # justified: <reason>`. This PR adds the next step's row under the first free M6-05.1.x id (checked against docs/tasks.toml and the open PRs); the PR that makes the last module strict adds the row that sets strict = True globally and drops the sections; that row also depends on M6-05.1.2.2.3 (test_pit_task)"
 
 [[task]]
 id = "M6-05.19"
