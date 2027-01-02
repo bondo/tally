@@ -272,13 +272,6 @@ class ShareListDialogTest {
         compose.onNodeWithText(FAILED).assertDoesNotExist()
         over = false
         compose.onNodeWithText(FAILED).assertIsDisplayed()
-        over = true // cut off: it is said again
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(SHOWN_MS)
-        compose.onNodeWithText(FAILED).assertDoesNotExist()
-        model.changing.value.failed.size shouldBe 1
-        over = false
-        compose.onNodeWithText(FAILED).assertIsDisplayed()
         compose.mainClock.advanceTimeBy(SHOWN_MS)
         model.changing.value.failed shouldBe emptyList()
     }

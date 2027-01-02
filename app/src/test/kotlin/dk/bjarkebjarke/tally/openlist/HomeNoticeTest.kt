@@ -391,28 +391,20 @@ class HomeNoticeTest {
 
     // trace: M2-335.1.1 SYNC-03.1
     @Test
-    fun sharingThatFailedOnAListTheUserDeletedSinceIsNotSaidAndIsOver() =
+    fun sharingThatFailedOnAListDeletedHereOrLostSinceIsNotSaidAndIsOver() =
         runTest {
             val told = mutableListOf<String>()
-            val (deleted, kept) = listOf("l1", "l2").map { SharingFailed(it, ShareKind.Stop) }
+            val (deleted, lost, kept) = listOf("l1", "l2", "l3").map { SharingFailed(it, ShareKind.Stop) }
             model.elsewhere.deletedHere("l1")
             model.elsewhere.sharingFailed(listOf(deleted)) { told += it.listId }
             home() shouldBe null
-            told shouldBe listOf("l1")
-            model.elsewhere.sharingFailed(listOf(deleted, kept)) { told += it.listId }
-            home() shouldBe OpenListNotice.SharingFailed
-            next() shouldBe null
-            told shouldBe listOf("l1", "l1", "l2")
-        }
-
-    // trace: M2-335.1.1 SYNC-03.1
-    @Test
-    fun sharingThatFailedOnAListThatIsGoneIsNotSaidAfterThatItIsGone() =
-        runTest {
-            model.elsewhere.lost("l1")
-            model.elsewhere.sharingFailed(listOf(SharingFailed("l1", ShareKind.Stop))) {}
+            model.elsewhere.lost("l2")
+            model.elsewhere.sharingFailed(listOf(lost, kept)) { told += it.listId }
+            told shouldBe listOf("l1", "l2")
             home() shouldBe OpenListNotice.ListGone
+            next() shouldBe OpenListNotice.SharingFailed
             next() shouldBe null
+            told shouldBe listOf("l1", "l2", "l3")
         }
 
     // trace: M2-324 SYNC-02.6

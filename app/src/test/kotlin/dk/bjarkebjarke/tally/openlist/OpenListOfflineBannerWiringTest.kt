@@ -603,6 +603,7 @@ class OpenListOfflineBannerWiringTest {
 
     /** Stop sharing of the list, which is open, is on its way. */
     private fun sendStopSharing() {
+        if (!::changes.isInitialized) hilt.inject()
         fakeConnectivity.online = true
         share()
         openTheList()
@@ -610,6 +611,15 @@ class OpenListOfflineBannerWiringTest {
         chooseInMenu("Stop sharing")
         compose.onNodeWithText("Stop sharing").performClick() // the dialog's
         compose.waitUntil(TIMEOUT_MS) { "l1" in changes.state.value.onTheirWay }
+    }
+
+    /** The list still fades out. */
+    private fun leaveWhileStopSharingIsSent() {
+        sendStopSharing()
+        compose.mainClock.autoAdvance = false
+        arrow()
+        repeat(FADING_FRAMES) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithText("Add item").assertExists()
     }
 
     /** It is answered on another thread. */
@@ -655,12 +665,7 @@ class OpenListOfflineBannerWiringTest {
     // trace: M2-335.1.1 SYNC-03.1
     @Test
     fun thatStopSharingFailedWhileItsListFadesOutIsForTheHomeAtOnce() {
-        hilt.inject()
-        sendStopSharing()
-        compose.mainClock.autoAdvance = false
-        arrow()
-        repeat(FADING_FRAMES) { compose.mainClock.advanceTimeByFrame() }
-        compose.onNodeWithText("Add item").assertExists()
+        leaveWhileStopSharingIsSent()
         stopSharingFails()
         val model = ViewModelProvider(compose.activity)[ShareListViewModel::class.java]
         compose.runOnIdle { model.failedAway.value.map { it.listId } shouldBe listOf("l1") }
@@ -669,8 +674,11 @@ class OpenListOfflineBannerWiringTest {
         awaitText(SHARING_FAILED)
     }
 
-    /** The rows of before may be older than the change. */
-    private fun leaveAfterALongStay() {
+    // trace: M2-335.1.1 SYNC-03.1
+    // The rows that the home shows first may be older than the change.
+    @Test
+    fun theHomeSaysThatStopSharingFailedOnceItHasReadItsListsAgain() {
+        sendStopSharing()
         ShadowLooper.idleMainLooper(PAST_GRACE_MS, TimeUnit.MILLISECONDS)
         fakeLists.silent = true // the new listener has not answered yet
         arrow()
@@ -680,21 +688,12 @@ class OpenListOfflineBannerWiringTest {
         compose.onNodeWithText(SHARING_FAILED).assertDoesNotExist()
         fakeLists.silent = false
         compose.runOnIdle { ViewModelProvider(compose.activity)[ListsViewModel::class.java].retry() }
-    }
-
-    // trace: M2-335.1.1 SYNC-03.1
-    @Test
-    fun theHomeSaysThatStopSharingFailedOnceItHasReadItsListsAgain() {
-        hilt.inject()
-        sendStopSharing()
-        leaveAfterALongStay()
         awaitText(SHARING_FAILED)
     }
 
     // trace: M2-335.1.1 SYNC-03.1
     @Test
     fun aRecreatedActivitySaysThatStopSharingFailedOnItsOpenList() {
-        hilt.inject()
         sendStopSharing()
         compose.activityRule.scenario.recreate()
         awaitText("Add item")
@@ -708,12 +707,7 @@ class OpenListOfflineBannerWiringTest {
     // trace: M2-335.1.1 SYNC-03.1
     @Test
     fun aListOpenedAgainWhileItFadesOutSaysItselfThatStopSharingFailed() {
-        hilt.inject()
-        sendStopSharing()
-        compose.mainClock.autoAdvance = false
-        arrow()
-        repeat(FADING_FRAMES) { compose.mainClock.advanceTimeByFrame() }
-        compose.onNodeWithText("Add item").assertExists()
+        leaveWhileStopSharingIsSent()
         compose.onNode(hasText("Indkøb") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         compose.mainClock.autoAdvance = true
         compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Create list").fetchSemanticsNodes().isEmpty() }
@@ -725,7 +719,6 @@ class OpenListOfflineBannerWiringTest {
     // trace: M2-335.1.1 SYNC-03.1
     @Test
     fun thatStopSharingFailedWaitsWhileADialogOrASheetIsOverItsList() {
-        hilt.inject()
         sendStopSharing()
         compose.onNodeWithText("Add item").performClick()
         stopSharingFails()
@@ -737,17 +730,15 @@ class OpenListOfflineBannerWiringTest {
             chooseInMenu(entry)
             compose.mainClock.advanceTimeBy(SHOWN_MS)
             compose.onNodeWithText(SHARING_FAILED).assertDoesNotExist()
-            compose.onNodeWithText("Cancel").performClick()
+            compose.onNodeWithText("Cancel").performClick() // cut off, it is said again
             compose.onNodeWithText(SHARING_FAILED).assertIsDisplayed()
         }
     }
 
     // trace: M2-335.1.1 SYNC-03.1
-
-    /** #1885: the server made the change, and only its answer was lost. */
+    // #1885: the server made the change, and only its answer was lost.
     @Test
     fun theHomeDoesNotSayThatStopSharingFailedOfAListThatItShowsAsPrivate() {
-        hilt.inject()
         sendStopSharing()
         arrow()
         awaitText("Create list")
