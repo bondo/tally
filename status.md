@@ -1007,7 +1007,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-404 | Flaky test&#58; a time that is not the request time is never the request time (rules tests) | done | none | implementer |  |
 | M2-415 | Tooling&#58; the spawn messages and the next-step line name the right finished task and approver | done | none | implementer |  |
 | M2-405 | Flaky test&#58; a share stalled at its transaction's read ends once the phone is connected again | done | M2-335 | implementer |  |
-| M2-405.1 | Data&#58; an instance ended while a transaction reads keeps one of the library's five transaction thre… | ready | M2-405 | implementer |  |
+| M2-405.1 | Data&#58; an instance ended while a transaction reads keeps one of the library's five transaction thre… | in progress | M2-405 | implementer | [#1987](https://github.com/bondo/tally/issues/1987) |
 | M2-385 | Data&#58; a former member's account id keeps being taken off the items after the list is left | done | none | implementer |  |
 | M2-335 | Data&#58; sharing on a slow connection&#58; a second try that finds it done is no failure | done | M2-333 | implementer |  |
 | M2-335.1 | Sharing on a slow connection&#58; the menu shows that it runs, and a failure outlives the list's scr… | done | M2-335, M2-330.1.1, M3-05.2 | implementer |  |
@@ -1222,7 +1222,7 @@ flowchart LR
     n16["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n17["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
     n18["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n19["M2-405.1 Data: an instance ended while a transa… (ready)"]:::ready
+    n19["M2-405.1 Data: an instance ended while a transa… (in progress)"]:::progress
     n20["M2-335.1.1 The home says that Share or Stop shari… (in progress)"]:::progress
     n21["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n22["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
