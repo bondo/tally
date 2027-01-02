@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 671/695 (96%) | 24 |
+| M2 | Inventory lists | 672/695 (96%) | 23 |
 | M3 | Undo, redo and a log of changes | 106/128 (82%) | 22 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 671/695 done (96%), 24 open.
+**Progress:** 672/695 done (96%), 23 open.
 
 ### Tasks
 
@@ -1007,7 +1007,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-404 | Flaky test&#58; a time that is not the request time is never the request time (rules tests) | done | none | implementer |  |
 | M2-415 | Tooling&#58; the spawn messages and the next-step line name the right finished task and approver | done | none | implementer |  |
 | M2-405 | Flaky test&#58; a share stalled at its transaction's read ends once the phone is connected again | done | M2-335 | implementer |  |
-| M2-405.1 | Data&#58; an instance ended while a transaction reads keeps one of the library's five transaction thre… | in progress | M2-405 | implementer | [#1987](https://github.com/bondo/tally/issues/1987) |
+| M2-405.1 | Data&#58; an instance ended while a transaction reads keeps one of the library's five transaction thre… | done | M2-405 | implementer |  |
 | M2-385 | Data&#58; a former member's account id keeps being taken off the items after the list is left | done | none | implementer |  |
 | M2-335 | Data&#58; sharing on a slow connection&#58; a second try that finds it done is no failure | done | M2-333 | implementer |  |
 | M2-335.1 | Sharing on a slow connection&#58; the menu shows that it runs, and a failure outlives the list's scr… | done | M2-335, M2-330.1.1, M3-05.2 | implementer |  |
@@ -1219,14 +1219,13 @@ flowchart LR
     n13["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
     n14["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
     n15["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n16["M2-405.1 Data: an instance ended while a transa… (in progress)"]:::progress
-    n17["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n18["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n19["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n20["M2-128.4.2.2.2 Data: the items of a refused new list… (in progress)"]:::progress
-    n21["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
-    n22["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n23["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n16["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n17["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n18["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
+    n19["M2-128.4.2.2.2 Data: the items of a refused new list… (in progress)"]:::progress
+    n20["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
+    n21["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n22["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
     n2 --> n1
     n1 --> n3
     n3 --> n4
@@ -1246,13 +1245,12 @@ flowchart LR
     n18 --> n5
     n19 --> n5
     n20 --> n5
-    n21 --> n5
     n12 --> n13
     n11 --> n14
-    n17 --> n18
-    n13 --> n18
-    n23 --> n19
-    n20 --> n21
+    n16 --> n17
+    n13 --> n17
+    n22 --> n18
+    n19 --> n20
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1707,7 +1705,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.33 | mypy --strict, step 2zr&#58; test_session_sweep_script and test_pr_next, one per-module section each… | done | M6-05.1.32 | implementer |  |
 | M6-05.1.34 | mypy --strict, step 2zs&#58; test_pr_next, its own per-module section (issue 40; about 330 errors) | done | M6-05.1.33 | implementer |  |
 | M6-05.1.35 | mypy --strict, step 2zt&#58; test_collab_inbox, its own per-module section (issue 40; about 340 erro… | done | M6-05.1.34 | implementer |  |
-| M6-05.1.36 | mypy --strict, step 2zu&#58; test_startup_measure_prtt, its own per-module section (issue 40; about… | ready | M6-05.1.35 | implementer |  |
+| M6-05.1.36 | mypy --strict, step 2zu&#58; test_startup_measure_prtt, its own per-module section (issue 40; about… | in progress | M6-05.1.35 | implementer | [#1996](https://github.com/bondo/tally/issues/1996) |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.20 | implementer |  |
@@ -1723,7 +1721,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n1["M6-05.1.1.6 ruff format scripts/test_check_build_g… (parked)"]:::parked
-    n2["M6-05.1.36 mypy --strict, step 2zu: test_startup_… (ready)"]:::ready
+    n2["M6-05.1.36 mypy --strict, step 2zu: test_startup_… (in progress)"]:::progress
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1829,7 +1827,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 197 | 39 |
+| Class A | 198 | 39 |
 | Class B | 161 | 18 |
 | Class C | 120 | 157 |
 
@@ -1866,7 +1864,7 @@ Apart, in no slice: 474 done rows without a class, 26 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-49, M2-38, M2-39 +13
+- **task** M2-FU: waits on M2-49, M2-38, M2-39 +12
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
