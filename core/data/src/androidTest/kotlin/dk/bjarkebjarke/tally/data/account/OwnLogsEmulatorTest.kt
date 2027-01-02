@@ -213,7 +213,7 @@ class OwnLogsEmulatorTest {
             assertEquals(anns, open(id))
         }
 
-    /** Any failure but a refusal: the account, and the leave, wait for the close. */
+    /** Any failure, also a close refused in all three passes: the account, and the leave, wait for the close. */
     @Test
     fun aCloseThatTheFullPhoneDoesNotSendFailsTheDeletionTillThereIsRoom() =
         on.emulatorTest {
@@ -226,6 +226,10 @@ class OwnLogsEmulatorTest {
             assertEquals(anns + bobs, open(id))
 
             on.sessions.freeSpace = { FreeSpace.LEAST }
+            atClose = { FirebaseEmulator.loadWritesDeniedRules() }
+            assertFalse(account.anonymiseOwnItems(bob, home))
+            assertEquals(1 + 3, closes)
+            FirebaseEmulator.restoreProjectRules()
             atClose = {}
             assertTrue(account.anonymiseOwnItems(bob, home))
             assertEquals(anns, open(id))
@@ -275,6 +279,9 @@ class OwnLogsEmulatorTest {
         on.emulatorTest {
             val id = sharedList()
             flag(id)
+            atStep = { if (it == PassStep.READ) on.sessions.freeSpace = { FreeSpace.LEAST - 1 } }
+            assertFalse(account.anonymiseOwnItems(bob, home)) // a delete that failed
+            on.sessions.freeSpace = { FreeSpace.LEAST }
             atStep = { if (it == PassStep.READ) shared(id, with = null) }
 
             assertTrue(account.anonymiseOwnItems(bob, home))

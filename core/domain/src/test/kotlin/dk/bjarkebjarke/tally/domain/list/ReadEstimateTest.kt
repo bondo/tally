@@ -177,7 +177,7 @@ class ReadEstimateTest :
             shouldThrow<IllegalArgumentException> { ReadEstimate.deletePass(items = 2001, shared = false) }
         }
 
-        // trace: M3-13 ITEM-06.12
+        // trace: M3-13
         test("an account deletion reads one document a list to find the own logs, more only where there are more") {
             listOf(0, 1, 2).map(ReadEstimate::closeOwnLogs) shouldBe listOf(1, 1, 2)
         }

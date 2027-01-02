@@ -83,7 +83,7 @@ class HistoryBudgetTest :
             budget.take(1, HistoryBudget.WITH_ACCOUNT) shouldBe null
         }
 
-        // trace: M3-13 ITEM-06.12
+        // trace: M3-13
         test("another person's list takes nothing of an account deletion's day, and a log without entries may go") {
             for (used in listOf(0, 1, HistoryBudget.WITH_ACCOUNT)) {
                 val store = Store(DeletedEntries(day, used))
