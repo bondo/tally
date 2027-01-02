@@ -156,11 +156,11 @@ object History {
      * Undo left (ITEM-07.4).
      *
      * [others]: the other members' logs of the list by uid, at least from the base of each entry of mine to it, and
-     * on to its last Redo as a whole; for an edit that replaced a value of an edit of mine, the last one before it that
-     * wrote that value, from the base of that one on. Null when nobody has looked: then no conflict is found, not with
-     * my other phone either, but one that an Undo of mine has shown. What an edit of mine replaced unseen is a step
-     * above it, and below that one the step to the value from before both; for a removal it is its own step (H5), and
-     * for a late Undo or Redo of mine.
+     * on to its last Redo as a whole; and once an edit of mine is undone whose value a newer one replaced, from the
+     * base of the last edit before the newer one that wrote that value. Null when nobody has looked: then no conflict
+     * is found, not with my other phone either, but one that an Undo of mine has shown. What an edit of mine replaced
+     * unseen is a step above it, and below that one the step to the value from before both; for a removal it is its
+     * own step (H5), and for a late Undo or Redo of mine.
      */
     fun stacks(
         entries: Collection<HistoryEntry>,

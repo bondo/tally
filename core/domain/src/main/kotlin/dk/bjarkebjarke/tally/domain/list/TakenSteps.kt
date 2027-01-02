@@ -116,11 +116,11 @@ internal fun HistoryStep.undoneBelow(
     val after = ItemValues(edit.after, have = false, createdAt = null)
     val wrote = { entry: HistoryEntry, field: ItemField -> after.after(entry.change)[field] == edit.before[field] }
     val (mine, theirs) = log.takeWhile { it.second != last }.partition { it.first == null }
-    val edits = mine.map { it.second }.filter { it.change is HistoryChange.Edit && (it.undoes ?: it.redoes) == null }
+    val before = mine.map { it.second }.takeWhile { it.id != id }.filter { (it.undoes ?: it.redoes) == null }
     return edit.fields
         .filter { standing(it, edit.before)[it] == edit.after[it] }
         .filter { field ->
-            val older = edits.lastOrNull { wrote(it, field) }
+            val older = before.lastOrNull { wrote(it, field) }
             theirs.none { (_, entry) -> older?.saw(entry) != true && wrote(entry, field) }
         }.toSet()
 }
