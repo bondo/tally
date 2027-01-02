@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 672/695 (96%) | 23 |
+| M2 | Inventory lists | 673/696 (96%) | 23 |
 | M3 | Undo, redo and a log of changes | 107/129 (82%) | 22 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 672/695 done (96%), 23 open.
+**Progress:** 673/696 done (96%), 23 open.
 
 ### Tasks
 
@@ -1142,8 +1142,9 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-128.4.2.2.6 | Data&#58; an untick of an item whose tick is held is not lost, nor is one held here behind an older t… | done | M2-128.4.2.2.5 | implementer |  |
 | M2-128.4.2.2.7 | Data&#58; an Undo that finds its item on a refused new list sends the tick, name and years that the … | done | M2-128.4.2.2.6 | implementer |  |
 | M2-128.4.2.2.9 | Data&#58; what is kept of a refused new list says which of its items the server has not confirmed … | done | M2-128.4.2.2.7 | implementer |  |
-| M2-128.4.2.2.2 | Data&#58; the items of a refused new list stay on the open list, and can be ticked, removed and brou… | in progress | M2-128.4.2.2.9 | implementer | [#1992](https://github.com/bondo/tally/issues/1992) |
-| M2-128.4.2.2.8 | Data&#58; a refused new list opened again shows what is kept at once, and its rename shows at once… | blocked | M2-128.4.2.2.2 | implementer |  |
+| M2-128.4.2.2.2 | Data&#58; an item of a refused new list can be ticked, removed and brought back while the list is s… | done | M2-128.4.2.2.9 | implementer |  |
+| M2-128.4.2.2.10 | Data&#58; the items of a refused new list stay on the open list, with what the user changed, while… | ready | M2-128.4.2.2.2 | implementer |  |
+| M2-128.4.2.2.8 | Data&#58; a refused new list opened again shows what is kept at once, and its rename shows at once… | blocked | M2-128.4.2.2.10 | implementer |  |
 | M2-128.4.2.2.3 | Data&#58; a refused new list can be renamed, and also deleted once it was found on the server (part … | done | M2-128.4.2.2.5 | implementer |  |
 | M2-118 | Forms&#58; the keyboard's Done key does what the main button does (review U-06) | done | none | implementer |  |
 | M2-148 | Device coverage follow-ups&#58; the avatar wiring test alone, and the three dialogs no emulator test… | done | M2-59.1 | implementer |  |
@@ -1222,7 +1223,7 @@ flowchart LR
     n16["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
     n17["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
     n18["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n19["M2-128.4.2.2.2 Data: the items of a refused new list… (in progress)"]:::progress
+    n19["M2-128.4.2.2.10 Data: the items of a refused new list… (ready)"]:::ready
     n20["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
     n21["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
     n22["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
@@ -1317,7 +1318,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-11.1.3.1 | Domain&#58; Undo and Redo of an item that both my phones changed | done | M3-11.1.3 | implementer |  |
 | M3-11.1.3.1.1 | Domain&#58; an add of mine undone late, and an item that both my phones removed | done | M3-11.1.3.1 | implementer |  |
 | M3-11.1.3.1.2 | Domain&#58; the edits of two phones&#58; equal values | done | M3-11.1.3.1.1 | implementer |  |
-| M3-11.1.3.1.3 | Domain&#58; the edits of two phones, the rest&#58; her writes in between, a tick beside a removal | ready | M3-11.1.3.1.2 | implementer |  |
+| M3-11.1.3.1.3 | Domain&#58; the edits of two phones, the rest&#58; her writes in between, a tick beside a removal | in progress | M3-11.1.3.1.2 | implementer | [#1998](https://github.com/bondo/tally/issues/1998) |
 | M3-11.1.3.2 | Domain&#58; who wrote what an Undo or Redo step shows, and when | blocked | M3-11.1.3.1.3 | implementer |  |
 | M3-11.2 | Domain&#58; the several-phones simulation with undo and redo | blocked | M3-11.1.3.2 | implementer |  |
 | M3-12 | Data&#58; sharing a list with a history hides its earlier changes from the others | done | M3-09.1 | implementer |  |
@@ -1408,7 +1409,7 @@ flowchart LR
     n0["M3-O5 One console setting: stop indexing the … (owner to-do)"]:::owner
     n1["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
-    n3["M3-11.1.3.1.3 Domain: the edits of two phones, the … (ready)"]:::ready
+    n3["M3-11.1.3.1.3 Domain: the edits of two phones, the … (in progress)"]:::progress
     n4["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
     n5["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
     n6["M3-13.1 Data: the open list takes a person who… (in progress)"]:::progress
@@ -1829,7 +1830,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 198 | 40 |
+| Class A | 200 | 39 |
 | Class B | 161 | 18 |
 | Class C | 120 | 158 |
 
@@ -1872,4 +1873,4 @@ Apart, in no slice: 474 done rows without a class, 26 docs-only rows.
 - **task** M2-382.9: waits on M2-382.8
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
 - **task** M2-127.9: waits on M2-O9
-- **task** M2-128.4.2.2.8: waits on M2-128.4.2.2.2
+- **task** M2-128.4.2.2.8: waits on M2-128.4.2.2.10
