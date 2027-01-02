@@ -1,6 +1,8 @@
 package dk.bjarkebjarke.tally.data.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.tasks.TaskCompletionSource
+import com.google.android.gms.tasks.Tasks
 import dk.bjarkebjarke.tally.data.FirebaseEmulator
 import dk.bjarkebjarke.tally.domain.list.DeniedWrite
 import dk.bjarkebjarke.tally.domain.list.ItemDelete
@@ -8,7 +10,6 @@ import dk.bjarkebjarke.tally.domain.list.ItemDenial
 import dk.bjarkebjarke.tally.domain.list.ItemTick
 import dk.bjarkebjarke.tally.domain.list.ItemUndo
 import dk.bjarkebjarke.tally.domain.list.ListItem
-import dk.bjarkebjarke.tally.testing.android.EmulatorAdminReads
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
@@ -56,22 +57,41 @@ class NewListTickRemoveEmulatorTest {
         }
 
     // trace: M2-128.4.2.2.2 SYNC-01.3 ITEM-04.1
-    @Test // the copy has the list, which is on the server, and not its item, which is still to be sent
-    fun anUntickWhileThePhoneIsOfflineOnceTheListLandedIsOnTheServerInTheEnd() =
+    @Test // the copy has the list again, and not Milk, which waits for the list's answer
+    fun anUntickWhileTheListIsSentAgainAndThePhoneIsOfflineIsOnTheServerInTheEnd() =
         open.openWhileRefused { id, _, answer ->
             open.saved(id, open.milk, "Oat milk", true)
             val seen =
                 open.keptOf(id) {
-                    answer.setResult(Unit)
-                    open.until { EmulatorAdminReads.exists("lists/$id") }
                     db.disableNetwork().await()
+                    answer.setResult(Unit)
                     open.until { new.on.session.cachedList(id) != null }
+                    assertEquals(null, open.copied(id))
                     assertEquals(ItemTick.Queued, new.items.setHave(id, open.milk.id, false))
                     assertEquals(listOf("Oat milk" to false), kept(id))
                     db.enableNetwork().await()
                     open.sent(id, listOf("Oat milk"), have = 0)
                 }
             assertEquals(setOf(OAT, listOf("Oat milk" to false)), seen)
+        }
+
+    // trace: M2-128.4.2.2.2 SYNC-01.3 ITEM-04.1
+    // trace: M2-128.4.2.2.6
+    @Test // the list was found; Milk is queued again, and in the copy without its tick, which is held
+    fun anUntickThatTakesAHeldTickBackWhileTheItemIsQueuedAgainLeavesItUnticked() =
+        open.openWhileRefused(listens = true, landed = true) { id, _, answer ->
+            assertEquals(ItemTick.Queued, new.items.setHave(id, open.milk.id, true))
+            val read = TaskCompletionSource<Unit>().also { new.checks = it.task }
+            answer.setResult(Unit)
+            open.until { new.readBacks == 1 }
+            db.disableNetwork().await() // a read-back is a transaction, which still reaches the emulator
+            read.setResult(Unit)
+            open.until { open.copied(id)?.have == false }
+            assertEquals(TICKED, kept(id))
+            assertEquals(ItemTick.Queued, new.items.setHave(id, open.milk.id, false))
+            assertEquals(UNTICKED, kept(id))
+            db.enableNetwork().await()
+            open.sent(id, listOf("Milk"), have = 0)
         }
 
     // trace: M2-128.4.2.2.2 ITEM-03.1
@@ -117,14 +137,46 @@ class NewListTickRemoveEmulatorTest {
      */
     private fun removedOnceFound(end: suspend (String, ListItem) -> Unit) =
         open.openWhileRefused(listens = true, landed = true) { id, _, answer ->
-            db.disableNetwork().await() // a read-back is a transaction, which still reaches the emulator
-            EmulatorRest.commitAsAdmin(open.milkOnTheServer(id), update("lists/$id", "itemCount" to int(1)))
+            milkLandedOffline(id)
             answer.setResult(Unit)
             open.until { new.readBacks == 1 }
             delay(QUIET_MS) // the read-back is answered
             val deleted = removed(id)
             assertEquals(emptyList<Pair<String, Boolean>>(), kept(id))
+            assertEquals(
+                0,
+                new.on.session
+                    .cachedList(id)
+                    ?.itemCount,
+            ) // on the home: none, not -1 of the empty copy
             end(id, deleted)
+        }
+
+    /** The phone is offline, and an earlier send of Milk has landed. */
+    private suspend fun milkLandedOffline(id: String) {
+        db.disableNetwork().await() // a read-back is a transaction, which still reaches the emulator
+        EmulatorRest.commitAsAdmin(open.milkOnTheServer(id), update("lists/$id", "itemCount" to int(1)))
+    }
+
+    // trace: M2-128.4.2.2.2 ITEM-03.1 SYNC-01.3
+    // trace: M2-322
+    // Held, so never sent: nobody can have taken it back. The list and Milk landed, both answers lost.
+    @Test
+    fun aRemovalHeldHereWhoseReadBackLosesTheConnectionIsSentOnceItIsBack() =
+        open.openWhileRefused(listens = true, landed = true) { id, _, answer ->
+            milkLandedOffline(id)
+            val seen =
+                open.keptOf(id) {
+                    removed(id)
+                    new.check = {
+                        if (it <= 2) Tasks.forException(NewListItemsEmulatorTest.OFFLINE) else Tasks.forResult(Unit)
+                    } // the first ones of the add and the removal
+                    answer.setResult(Unit)
+                    open.until { new.readBacks == 2 }
+                    db.enableNetwork().await()
+                    open.sent(id, emptyList(), have = 0)
+                }
+            assertEquals(setOf(UNTICKED, emptyList()), seen)
         }
 
     // trace: M2-128.4.2.2.2 ITEM-03.1
