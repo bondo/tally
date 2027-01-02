@@ -218,6 +218,23 @@ class NameStepScreenTest {
         compose.onNodeWithText("Your phone is out of storage. The change was not saved.").assertDoesNotExist()
     }
 
+    /** R1-02 of #1990: the second refusal comes before the screen has looked at the first. */
+    @Test
+    @Config(qualifiers = "en")
+    fun onAFullPhoneTwoTapsWithinAFrameSaySoAndSoDoesALaterOne() {
+        val text = "Your phone is out of storage. The change was not saved."
+        compose.mainClock.autoAdvance = false
+        fullPhone()
+        compose.onNodeWithTag(NAME_STEP_CONTINUE_TAG).performClick()
+        repeat(2) {
+            compose.mainClock.advanceTimeBy(SHOWN_MS)
+            compose.onNodeWithText(text).assertIsDisplayed()
+            compose.mainClock.advanceTimeBy(OVER_MS)
+            compose.onNodeWithText(text).assertDoesNotExist()
+            compose.onNodeWithTag(NAME_STEP_CONTINUE_TAG).performClick()
+        }
+    }
+
     @Test
     @Config(qualifiers = "da")
     fun theMessageOfAFullPhoneInDanishShowsAboveTheKeyboard() {

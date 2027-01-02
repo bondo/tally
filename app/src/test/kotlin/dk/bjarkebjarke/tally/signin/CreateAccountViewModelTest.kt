@@ -69,7 +69,7 @@ class CreateAccountViewModelTest {
         viewModel.uiState.value.busy shouldBe false
     }
 
-    // trace: M2-372.1.1 SYNC-01.7
+    // trace: M2-372.1.1 AUTH-05.3
 
     @Test // the name step asks for the name later
     fun onAFullPhoneTheAccountIsMadeWithNoNameSaved() {
@@ -79,6 +79,18 @@ class CreateAccountViewModelTest {
         profiles.saved shouldBe emptyList()
         steps shouldBe listOf("createUser", "saveName", "useAppLanguage", "sendEmailVerification")
         viewModel.uiState.value.checkYourEmail shouldBe true
+    }
+
+    // trace: M2-372.1.1
+
+    @Test // as for a new account, the name step asks for the name later
+    fun onAFullPhoneTheOwnAccountIsSignedInToWithNoNameSaved() {
+        authentication.createUserAnswer = PasswordAnswer.EmailInUse
+        authentication.signedInEmailVerified = true
+        profiles.saving = NameSaving.NoRoom
+        filled().createAccount()
+        steps shouldBe listOf("createUser", "signIn", "saveNameIfNone")
+        profiles.saved shouldBe emptyList()
     }
 
     // trace: M2-368 AUTH-05.8
