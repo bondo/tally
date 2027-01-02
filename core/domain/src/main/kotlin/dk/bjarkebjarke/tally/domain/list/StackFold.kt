@@ -79,7 +79,8 @@ internal class StackFold(
                 val gone = latest.getValue(step.last.itemId).takeIf { it.change is HistoryChange.Remove }
                 val conflict = conflicts[key.id]
                 if (key.part == null || conflict == null) {
-                    step.without(lost[key.id].orEmpty() + step.undoneBelow { f, now -> standing(key.id, f, now) })
+                    val log = logs.getValue(step.last.itemId).takeIf { others != null }.orEmpty()
+                    step.without(lost[key.id].orEmpty() + step.undoneBelow(log) { f, now -> standing(key.id, f, now) })
                 } else {
                     val back =
                         conflict.undo(key.part, item, gone) { values ->
@@ -122,6 +123,7 @@ internal class StackFold(
      * The values [now] from before my change [id], of which only [field] counts: where an earlier edit of mine wrote
      * it, what is left of that edit, as it may be undone, or show the other version, or as my Redo of the add wrote the
      * whole item since. Where an Undo of mine wrote it, what is left from before the edit that it took back.
+     * Where that edit wrote what my other phone had left there already, the value is that phone's change's.
      * [seen]: up to then my phone had seen all when it made the change. If the last entry about the edit is no
      * Undo and had landed by then, its value stays, also when my Undo of the add took the edit off since.
      * [undone]: the same for my Undos, but below an edit that was undone only later, the phone that made that edit must
