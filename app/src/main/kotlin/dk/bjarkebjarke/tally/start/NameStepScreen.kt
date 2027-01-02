@@ -2,8 +2,11 @@ package dk.bjarkebjarke.tally.start
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,6 +16,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -34,6 +40,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.Sizes
 import dk.bjarkebjarke.tally.Spacing
 import dk.bjarkebjarke.tally.TallyTheme
+import dk.bjarkebjarke.tally.account.SnackbarMessage
 import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.rememberOneLineField
 
@@ -71,7 +78,8 @@ internal fun NameStepRoute(
 /**
  * AUTH-12, wireframe 42: "What should we call you?", a note (that the name came from Google, when it did, and that the
  * household sees the name and never the email), "Your name" with its field error, and Continue. No back arrow: the
- * step is required; system Back is left to the root, so it leaves the app and saves nothing.
+ * step is required; system Back is left to the root, so it leaves the app and saves nothing. That a full phone could
+ * not save the name is a snackbar (SYNC-01.7), above the keyboard, which stays open after its Done.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,8 +88,12 @@ fun NameStepScreen(
     actions: NameStepActions,
     modifier: Modifier = Modifier,
 ) {
+    val snackbars = remember { SnackbarHostState() }
+    SnackbarMessage(snackbars, state.outOfStorage, R.string.open_list_out_of_storage, actions.onMessageShown)
     Scaffold(
         modifier,
+        snackbarHost = { SnackbarHost(snackbars) },
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.ime),
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.gate_name_title), Modifier.semantics { heading() }) })
         },

@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.domain.NameError
 import dk.bjarkebjarke.tally.domain.Validation
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.AccountProfiles
+import dk.bjarkebjarke.tally.domain.account.NameSaving
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -75,8 +76,8 @@ class NameStepViewModel
             }
             state.update { it.copy(busy = true, outOfStorage = false) }
             viewModelScope.launch {
-                names.saveName(Validation.normalizedName(current.name))
-                state.update { it.copy(busy = false, outOfStorage = false) }
+                val saving = names.saveName(Validation.normalizedName(current.name))
+                state.update { it.copy(busy = false, outOfStorage = saving == NameSaving.NoRoom) }
             }
         }
 
