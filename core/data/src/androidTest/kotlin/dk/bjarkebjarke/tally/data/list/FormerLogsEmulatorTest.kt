@@ -234,8 +234,11 @@ class FormerLogsEmulatorTest {
     fun aLogStaysOpenWhileAnItemNamesItsWriter() =
         test {
             leave("Bob", "Cat")
+            val db = on.session.firestore()
+            on.sessions.freeSpace = { FreeSpace.LEAST.also { if ("$list/items" in reads) db.disableNetwork() } }
             pass { EmulatorRest.seedFields("$list/items/Late", item("Late") + ("createdBy" to uid["Bob"])) }
-            assertEquals(logsOf("Ann", "Bob", "Dan"), open())
+            on.sessions.freeSpace = { FreeSpace.LEAST }.also { db.enableNetwork().await() }
+            assertEquals(LOGS.filterValues { it != null }, open()) // the copy, without Late, was not asked
             pass { EmulatorRest.seedFields("$list/items/Late", item("Late") + ("updatedBy" to uid["Bob"])) }
             assertEquals(logsOf("Ann", "Bob", "Dan"), open())
             pass()
