@@ -204,6 +204,7 @@ class FirestoreSession(
             withContext(NonCancellable) {
                 unsent.clear()
                 instance.terminate().await()
+                instance.endTransactions() // their reads are never answered now, and would keep their threads
                 followUps.clear() // a terminated instance may never answer
                 deletePasses.clear() // nor may a pass on it
                 deletePasses = DeletePasses()
