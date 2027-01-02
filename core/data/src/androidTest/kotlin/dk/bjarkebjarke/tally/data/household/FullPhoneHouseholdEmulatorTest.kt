@@ -124,7 +124,8 @@ class FullPhoneHouseholdEmulatorTest {
             val me = "users/$ann"
             read(me) // the phone knows the doc, as at the name step
             refused(NameSaving.NoRoom) { profiles.saveName("Ann") }
-            room(looks = 1) // filled up while the account was asked about
+            check(session.clear()) // a doc the phone does not know: the account is asked about first
+            room(looks = 1) // filled up meanwhile
             assertEquals(NameSaving.NoRoom, profiles.saveName("Ann"))
             assertTrue(session.queuedSent())
             assertEquals(listOf(null), fields(me, "name"))

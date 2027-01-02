@@ -1,6 +1,9 @@
 package dk.bjarkebjarke.tally.start
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -158,13 +161,27 @@ class NameStepScreenTest {
     }
 
     private val profiles = FakeProfileRepository()
+    private var hidden = 0
+
+    private val keyboard =
+        object : SoftwareKeyboardController {
+            override fun show() = Unit
+
+            override fun hide() {
+                hidden++
+            }
+        }
 
     /** The step as the app has it, over a phone that is full. */
     private fun fullPhone() {
         profiles.saving = NameSaving.NoRoom
         val model = NameStepViewModel(FakeAccountProfiles(), profiles, SavedStateHandle())
         model.nameChanged("Sam")
-        compose.setContent { TallyTheme(false) { NameStepRoute(model) } }
+        compose.setContent {
+            CompositionLocalProvider(LocalSoftwareKeyboardController provides keyboard) {
+                TallyTheme(false) { NameStepRoute(model) }
+            }
+        }
         compose.onNodeWithTag(NAME_STEP_CONTINUE_TAG).performClick()
     }
 
@@ -182,6 +199,23 @@ class NameStepScreenTest {
             compose.onNodeWithText(text).assertDoesNotExist()
             compose.onNodeWithTag(NAME_STEP_CONTINUE_TAG).performClick()
         }
+    }
+
+    /** Self-review: before Android 11 the window does not hear of the keyboard, which would cover the message. */
+    @Test
+    @Config(qualifiers = "en")
+    fun onAFullPhoneTheKeyboardClosesAndQuickTapsSayItOnce() {
+        compose.mainClock.autoAdvance = false
+        fullPhone()
+        repeat(2) {
+            compose.mainClock.advanceTimeBy(SHOWN_MS)
+            hidden shouldBe it + 1
+            compose.onNodeWithTag(NAME_STEP_CONTINUE_TAG).performClick()
+        }
+        compose.mainClock.advanceTimeBy(SHOWN_MS)
+        compose.onNodeWithText("Your phone is out of storage. The change was not saved.").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(OVER_MS)
+        compose.onNodeWithText("Your phone is out of storage. The change was not saved.").assertDoesNotExist()
     }
 
     @Test

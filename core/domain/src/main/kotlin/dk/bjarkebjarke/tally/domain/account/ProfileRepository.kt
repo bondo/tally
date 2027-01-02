@@ -42,7 +42,7 @@ interface ProfileRepository {
 
 /** What came of a [ProfileRepository.saveName]. */
 enum class NameSaving {
-    /** Queued on the phone: it counts at once, and is sent later when offline. */
+    /** Given to the phone's queue: it counts at once, and is sent later when offline. A sign-out just then drops it. */
     Queued,
 
     /** The phone has too little free space (`FreeSpace`, M2-372.1.1): nothing written, and the name step says so. */
