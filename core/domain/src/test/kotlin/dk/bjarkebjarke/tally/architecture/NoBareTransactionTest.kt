@@ -30,8 +30,9 @@ class NoBareTransactionTest {
     @Test
     fun onlyTransactionsKtCallsIt() {
         val found =
-            listOf("app/src/main", "core/data/src/main")
-                .flatMap { File("../../$it").walkTopDown().filter { file -> file.isFile && file.extension == "kt" } }
+            DataSourceRules
+                .productionSourceDirs(File("../.."))
+                .flatMap { it.walkTopDown().filter { file -> file.isFile && file.extension == "kt" } }
                 .filter { calls(it.readText()).isNotEmpty() }
         found.map { it.name } shouldBe listOf("Transactions.kt")
     }
