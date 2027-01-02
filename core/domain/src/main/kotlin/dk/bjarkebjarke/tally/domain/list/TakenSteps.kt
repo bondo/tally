@@ -106,8 +106,8 @@ internal fun HistoryEntry.onAgain(log: List<Pair<String?, HistoryEntry>>): ItemF
  * The fields that this step of an edit without a conflict wrote back to what [standing] leaves of the value before it,
  * as an older change of mine that wrote that value is undone: there is nothing of this one to take back. Nor is there
  * once the item, as I [left] it, shows what stands below in place of the value before it, as after an Undo of a step
- * below. Not where someone else wrote that value too, unseen by that older change, by the [log] of its item: then it is
- * theirs to show. The log is empty when nobody has looked.
+ * below. Not where someone else wrote the value before it too, unseen by that older change, by the [log] of its item:
+ * then it is theirs to show. The log is empty when nobody has looked.
  */
 internal fun HistoryStep.undoneBelow(
     log: List<Pair<String?, HistoryEntry>>,

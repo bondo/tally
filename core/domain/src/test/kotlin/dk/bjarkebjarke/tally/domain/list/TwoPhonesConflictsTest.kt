@@ -156,7 +156,9 @@ H5: the same when it also wrote a year: Redo brings that back, and Undo takes it
   1 Milk>Rye; 2 Rye>Milk/1980; 1 Rye>Milk U2 => Milk | Rye/1980
 H5: my other phone put the name from before my second rename back: that is passed over after the next Undo too
   1 Milk>Rye; 1 Milk>Tea; 3 Tea>Milk; 1 Tea>Milk U3 => Rye, Milk | Milk
-H5: my other phone wrote back what my Undo did, below a name that both had written: one Undo takes that off
+H5: my other phone renamed my name, then I undo mine unseen: its name is gone and mine does not come back
+  1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2 => Milk | Rye
+H5: my other phone wrote back what my Undo did, over a name that both had written: one Undo takes that off
   1 Milk>Tea; 1 Milk>Tea; 3 Tea>Rye; 4 Rye>Tea; 4 Rye>Tea U4 => Milk | Rye
 H4: she put the old name back and I wrote mine again: once that is undone, Undo still says that she changed the first
   1 Milk>Rye; Anna Rye>Milk; 3 Milk>Rye => Milk, Milk | Rye
