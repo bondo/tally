@@ -117,7 +117,7 @@ H5: the same two renames, and my phone had seen that the upper one was undone: t
 H5: my phone had seen the Undo and the Redo of a name, then my other phone undoes it again: it does not come back
   1 Milk>Rye; 2 Rye>Milk U2; 3 Milk>Rye R2; Anna Rye>Oat; 4 Rye>Mine; 4 Rye>Milk U2 => Oat, Milk | Rye
 H5: I rename twice without having seen a Redo that is undone again in between: that name does not come back
-  1 Milk>Rye; 2 Rye>Mine; 2 Rye>Milk U2; 4 Milk>Rye R2; 4 Milk>Cola; 4 Rye>Milk U2; 4 Cola>Tea; 8 Tea>Cola => Tea, Milk, Milk | Cola
+  1 Milk>Rye; 2 Rye>Mine; 2 Rye>Milk U2; 4 Milk>Rye R2; 4 Milk>Cola; 4 Rye>Milk U2; 4 Cola>Tea; 8 Tea>Cola => Tea, Milk | Cola
 H5: a late Undo of a rename by a phone that had seen nothing: the name that I had undone before does not come back
   1 Milk>Rye; 2 Rye>Mine; 2 Rye>Milk U2; 3 Mine>Rye U3; 5 Rye>Mine; 1 Milk>Tea; 5 Mine>Cola; 1 Tea>Milk U7 => Mine, Rye, Milk, Mine, Milk | Cola
 H5: two offline renames, both undone, one again after a Redo that my phone had not seen: nothing is left to undo
@@ -139,7 +139,7 @@ H5: my other phone puts a name back twice, without having seen that I had undone
 H5: a late Undo of a rename that was redone: below it is what its phone had seen when it made it, not when it redid it
   1 Milk>Rye; 2 Rye>Mine; 1 Rye>Milk U2; 2 Mine>Rye U3; 5 Rye>Mine R3; 6 Mine>Milk; 6 Milk>Mine U7; 7 Milk>Tea; 7 Mine>Rye U3 => Milk | Mine
 H5: I rename a name that was back on the list under one that I had redone, then it is undone late: it does not come back
-  1 Milk>Rye; 2 Rye>Mine; 3 Mine>Rye U3; 4 Rye>Tea; 4 Rye>Mine R3; 5 Tea>Rye U5; Anna Rye>Oat; 7 Rye>Cola; 5 Rye>Milk U2 => Oat, Milk, Milk | Rye
+  1 Milk>Rye; 2 Rye>Mine; 3 Mine>Rye U3; 4 Rye>Tea; 4 Rye>Mine R3; 5 Tea>Rye U5; Anna Rye>Oat; 7 Rye>Cola; 5 Rye>Milk U2 => Oat, Milk | Rye
 H5: an undone name was back on the list when I renamed it, then a step of it is redone late: from before both is that name
   Anna Milk>Oat; 1 Milk>Rye; 3 Rye>Tea; 3 Rye>Oat U3 Other; 5 Oat>Milk U3 Before; 4 Tea>Rye U4; Anna Rye>Soy; 7 Rye>Cola; 5 Milk>Oat R3 Before => Oat, Soy, Rye | Oat
 H5: of five renames on two phones only the first two stand, the second after a Redo: no undone name is shown
@@ -154,6 +154,8 @@ H5: my other phone wrote the old name back, then I undo my rename without having
   1 Milk>Rye; 2 Rye>Milk; 1 Rye>Milk U2 => Milk | Rye
 H5: the same when it also wrote a year: Redo brings that back, and Undo takes it off, not the name that was undone
   1 Milk>Rye; 2 Rye>Milk/1980; 1 Rye>Milk U2 => Milk | Rye/1980
+H5: my other phone put the name from before my second rename back: that is passed over after the next Undo too
+  1 Milk>Rye; 1 Milk>Tea; 3 Tea>Milk; 1 Tea>Milk U3 => Rye, Milk | Tea
 H4: the same, but she wrote my name too after I did: it is hers, so Undo shows it
   1 Milk>Rye; Anna Milk>Rye; 3 Rye>Milk; 2 Rye>Milk U2 => Rye | Rye
 H4: the same with a year that she had changed and put back
