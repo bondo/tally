@@ -19,7 +19,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// trace: M2-128.4.2.2.2 SYNC-01.2 SYNC-02.6
+// trace: M2-128.4.2.2.2 SYNC-02.6
 // trace: M2-128.4.2
 // trace: M2-128.4.2.2
 // trace: M2-128.4.2.2.4
@@ -90,6 +90,12 @@ class NewListTickRemoveEmulatorTest {
             assertEquals(TICKED, kept(id))
             assertEquals(ItemTick.Queued, new.items.setHave(id, open.milk.id, false))
             assertEquals(UNTICKED, kept(id))
+            assertEquals(
+                0,
+                new.on.session
+                    .cachedList(id)
+                    ?.haveCount,
+            ) // on the home: none, not -1 of the copy, where the tick was never counted
             db.enableNetwork().await()
             open.sent(id, listOf("Milk"), have = 0)
         }
