@@ -15,6 +15,7 @@ import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.change
 import dk.bjarkebjarke.tally.data.shape.UserPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
+import dk.bjarkebjarke.tally.domain.account.NameSaving
 import dk.bjarkebjarke.tally.domain.account.ProfileRepository
 import dk.bjarkebjarke.tally.domain.account.Renaming
 import kotlinx.coroutines.flow.Flow
@@ -51,29 +52,50 @@ class FirestoreProfileRepository(
      * take the write for as long as the token lives. So Firebase is asked about the account first, and nothing is
      * written for one that is gone (M2-315.1). Still open: a save between the deletion's two steps, and one made with
      * no connection.
+     *
+     * With too little free space nothing is read or written, as that could end the app (M2-372.1.1). The answer says
+     * so, as the denials that tell of a list's change do not show on the name step.
      */
-    override suspend fun saveName(name: String) {
-        val uid = auth.currentUser?.uid ?: return
-        val doc =
-            try {
-                session.firestore().document("$USERS/$uid")
-            } catch (expected: IllegalStateException) {
-                return // a terminated instance: a sign-out is under way, nothing to save for
-            }
+    override suspend fun saveName(name: String): NameSaving =
+        session.change(auth.currentUser?.uid, NameSaving.Failed, NameSaving.NoRoom) { saveNameAs(it, name) }
+
+    private suspend fun saveNameAs(
+        uid: String,
+        name: String,
+    ): NameSaving {
+        val doc = doc(uid) ?: return NameSaving.Failed
         val fields =
             when {
                 cached(doc) -> UserPayloads.userName(name)
                 auth.stillSignedInAfter { it.reload().await() } -> UserPayloads.newUser(name)
                 else -> null
             }
-        // queued locally; the server's answer is not awaited
-        fields?.let { started { doc.set(it.toFirestore(), SetOptions.merge()) } }
+        return if (fields == null) {
+            NameSaving.Failed
+        } else {
+            // looked at once more, as the account can have taken seconds to answer
+            session.change(uid, NameSaving.Failed, NameSaving.NoRoom) {
+                // queued locally; the server's answer is not awaited
+                started { doc.set(fields.toFirestore(), SetOptions.merge()) }
+                NameSaving.Queued
+            }
+        }
     }
 
-    /** Asks the server, with [ASK_MS] to answer: a cache that was cleared at sign-in would know of no name. */
+    /** `users/{[uid]}`; null on a terminated instance: a sign-out is under way, nothing to save for. */
+    private fun doc(uid: String): DocumentReference? =
+        try {
+            session.firestore().document("$USERS/$uid")
+        } catch (expected: IllegalStateException) {
+            null
+        }
+
+    /**
+     * Asks the server, with [ASK_MS] to answer: a cache that was cleared at sign-in would know of no name. Not on a
+     * full phone, as its answer is written there too (M2-372.1.1).
+     */
     override suspend fun saveNameIfNone(name: String) {
-        val uid = auth.currentUser?.uid ?: return
-        if (serverSaysNoName(uid)) saveName(name)
+        session.change(auth.currentUser?.uid, Unit, Unit) { if (serverSaysNoName(it)) saveName(name) }
     }
 
     private suspend fun serverSaysNoName(uid: String): Boolean =

@@ -364,6 +364,49 @@ class HomeNoticeTest {
             home() shouldBe OpenListNotice.ListGone
         }
 
+    // trace: M2-335.1.1
+    @Test
+    fun sharingThatFailedOnListsThatWereLeftIsSaidOnceOnTheHomeUntilEachWasTold() =
+        runTest {
+            val told = mutableListOf<String>()
+            val (first, second) = ShareKind.entries.zip(listOf("l1", "l2")) { kind, id -> SharingFailed(id, kind) }
+            model.elsewhere.sharingFailed(listOf(first)) { told += it.listId }
+            model.elsewhere.sharingFailed(listOf(first, second)) { told += it.listId }
+            home() shouldBe OpenListNotice.SharingFailed
+            told shouldBe emptyList()
+            next() shouldBe null
+            told.toSet() shouldBe setOf("l1", "l2")
+        }
+
+    // trace: M2-335.1.1
+    @Test
+    fun sharingThatFailedIsNotSaidOnceItsListWasTriedAgainOrOpened() =
+        runTest {
+            model.elsewhere.sharingFailed(listOf(SharingFailed("l1", ShareKind.Stop))) {}
+            denied(DeniedWrite.ItemRemoved, "l2")
+            model.elsewhere.sharingFailed(emptyList()) {}
+            home() shouldBe OpenListNotice.ItemRemoved
+            next() shouldBe null
+        }
+
+    // trace: M2-335.1.1
+    @Test
+    fun sharingThatFailedOnAListDeletedHereOrLostSinceIsNotSaidAndIsOver() =
+        runTest {
+            val told = mutableListOf<String>()
+            val (deleted, lost, kept) = listOf("l1", "l2", "l3").map { SharingFailed(it, ShareKind.Stop) }
+            model.elsewhere.deletedHere("l1")
+            model.elsewhere.sharingFailed(listOf(deleted)) { told += it.listId }
+            home() shouldBe null
+            model.elsewhere.lost("l2")
+            model.elsewhere.sharingFailed(listOf(lost, kept)) { told += it.listId }
+            told shouldBe listOf("l1", "l2")
+            home() shouldBe OpenListNotice.ListGone
+            next() shouldBe OpenListNotice.SharingFailed
+            next() shouldBe null
+            told shouldBe listOf("l1", "l2", "l3")
+        }
+
     // trace: M2-324 SYNC-02.6
     @Test
     fun aRefusedDeleteOfAListIsSaidThoughTheUserDeletedItHere() =
