@@ -88,6 +88,12 @@ data class HistoryStep(
     val change: HistoryChange get() = reverses ?: last.change
 
     /**
+     * No change of mine is left in the item, but a late Undo or Redo of mine, [last], has left it with a value that is
+     * not the one from before all of them: this step goes back to that one (M3.md H5).
+     */
+    val isLeftOver: Boolean get() = half != null && first == null
+
+    /**
      * What others wrote from here on stops the step (H4): for a half of a conflict from [first] on, also after an
      * Undo or Redo of it, which may have landed on a newer value of theirs unseen. So those need a lookup, or notes.
      */
@@ -103,13 +109,14 @@ data class HistoryStep(
  * Once the whole log is read, there is nothing more to read for one: the server refuses the Undo of a change that it
  * refused, so such a change is nowhere only while its Undo is not sent, or among the notes of an [OpenHistory], whose
  * writes have no entry on the server. The stacks leave it out.
- * From the newest entries of a longer log an empty [undo] says only that older ones must be read. If it is not empty,
- * take the change that its last step is about (for a late Undo or Redo, the change that it undid or redid), and each
- * one that an entry after that change is about, also an undone one, but no tick, and an add only if it was undone. Of a
- * Redo among them, take also what I did to its item from the change that it put on again up to it: that may stay above
- * it. With nothing unknown, the last of [undo] and of [redo] are right once the entries go back to the
- * [HistoryEntry.base] of all of these (null: all entries), as my other phone's change can have replaced one of mine
- * from that far back unseen.
+ * From the newest entries of a longer log an empty [undo], or one whose last step is a left-over
+ * ([HistoryStep.isLeftOver]), says only that older ones must be read, and for a left-over the others' logs from my
+ * first entry about its item on. If it is neither, take the change that its last step is about (for a late Undo or
+ * Redo, the change that it undid or redid), and each one that an entry after that change is about, also an undone one,
+ * but no tick, and an add only if it was undone. Of a Redo among them, take also what I did to its item from the change
+ * that it put on again up to it: that may stay above it. With nothing unknown, the last of [undo] and of [redo] are
+ * right once the entries go back to the [HistoryEntry.base] of all of these (null: all entries), as my other phone's
+ * change can have replaced one of mine from that far back unseen.
  * Look again after reading more: another change can be the last then.
  */
 data class HistoryStacks(
@@ -160,19 +167,21 @@ object History {
      * base of the last edit before the newer one that wrote that value. Null when nobody has looked: then no conflict
      * is found, not with my other phone either, but one that an Undo of mine has shown. What an edit of mine replaced
      * unseen is a step above it, and below that one the step to the value from before both; for a removal it is its
-     * own step (H5), and for a late Undo or Redo of mine.
+     * own step (H5), and for a late Undo or Redo of mine. Once nothing else of mine is left in an item, what a late one
+     * put back is the last step ([HistoryStep.isLeftOver]), not where someone else wrote that field too.
      */
     fun stacks(
         entries: Collection<HistoryEntry>,
         dropped: Set<String> = emptySet(),
         others: Map<String, Collection<HistoryEntry>>? = null,
     ): HistoryStacks {
-        val fold = StackFold(entries.sortedWith(ORDER), others)
+        val leftOvers = LeftOvers(entries.sortedWith(ORDER), others)
+        val fold = StackFold(leftOvers.entries, others, leftOvers.taken)
         val left = { change: HistoryChange -> change is HistoryChange.Move || change.written().isNotEmpty() }
         val shown = { step: HistoryStep -> step.key !in dropped && left(step.change) }
         val named = entries.mapNotNull { it.undoes ?: it.redoes }
         return HistoryStacks(
-            fold.undo.filter(shown),
+            leftOvers.addTo(fold.undo.filter(shown), dropped),
             fold.redo.filter(shown).dropLastWhile(fold::overwritten),
             named.toSet() - entries.map { it.id }.toSet(),
         )

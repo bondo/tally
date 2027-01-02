@@ -12,6 +12,10 @@ import kotlin.random.Random
 // trace: M3-11.1.3.1.3 SYNC-04.1 SYNC-04.3
 
 private const val MILK = "Milk"
+private const val BREAD = "Bread"
+
+/** My other phone had not seen that I undid my rename to Rye, so its Undo put that name back. */
+private const val PUT_BACK = "1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2; 2 Tea>Rye U3"
 
 /** Each a name, and under it a [TapCase]: its history => what Undo all shows | where Redo all ends. */
 private const val CASES = """
@@ -80,6 +84,51 @@ class LeftOverStepTest :
         for ((name, case) in CASES.trim().lines().chunked(2)) {
             val (history, shown, mine) = case.trim().split(" => ", " | ")
             test(name) { TapCase(name, history, shown, mine).check() }
+        }
+
+        test("H5: the step is stored as the Undo of the late one, and its Redo as of that, one of no half") {
+            val world = World().play(PUT_BACK)
+            val step = world.stacks().undo.single()
+            (step.id to step.isLeftOver) shouldBe ("5" to true)
+            step.since shouldBe world.mine.last().at
+            History.named(step, redo = false, world.mine) shouldBe
+                NamedStep(false, "5", ConflictHalf.Other, late = true)
+            world.tap()
+            val redo = world.stacks().redo.last()
+            History.named(redo, redo = true, world.mine) shouldBe NamedStep(true, "6", half = null, late = false)
+            world.tap(undo = false)
+            val again = world.stacks().undo.single()
+            (again.id to again.isLeftOver) shouldBe ("5" to false)
+            val hers = World().play("1 Milk>Rye; Anna Rye>Oat; 1 Rye>Milk U2") // a late Undo over her name
+            hers.stacks().next(redo = false)?.isLeftOver shouldBe false
+        }
+
+        test("H4: no such step when nobody has looked, when it was dropped, or when older entries are not read yet") {
+            val world = World().play(PUT_BACK)
+            History.stacks(world.mine).undo shouldBe emptyList()
+            History.stacks(world.mine.drop(1), others = emptyMap()).undo shouldBe emptyList()
+            world.dropped += world.stacks().undo.map { it.key }
+            world.stacks().undo shouldBe emptyList()
+        }
+
+        test("H4: none when she wrote that name or an older one, or my entries say so as her log is not there") {
+            val hers = World().play("Anna Milk>Oat; 2 Oat>Rye; 3 Rye>Tea; 2 Rye>Oat U3; 3 Tea>Rye U4")
+            hers.stacks().undo shouldBe emptyList()
+            val seen = World().play("1 Milk>Rye; Anna Rye>Oat; 3 Oat>Tea; 4 Tea>Cola; 3 Tea>Oat U4; 4 Cola>Tea U5")
+            for (others in listOf(mapOf("anna" to seen.annas), emptyMap())) {
+                History.stacks(seen.mine, others = others).undo.none { it.isLeftOver } shouldBe true
+            }
+        }
+
+        test("H1: it comes below my changes of other items, but above my add of its own") {
+            val seen = "1 Milk>Milk/1970; 2 Milk/1970>Milk U2"
+            for ((first, ids) in listOf(seen to listOf("7", "8"), "1 ->Milk" to listOf("2", "6", "7"))) {
+                val world = World(MILK, BREAD).play(first)
+                val at = world.clock
+                world.play("$at Milk>Rye; ${at + 1} Rye>Tea; $at Rye>Milk U${at + 1}; ${at + 1} Tea>Rye U${at + 2}")
+                world.by("me", BREAD, Edit(ItemFields(BREAD), ItemFields("Rolls")))
+                world.stacks().undo.map { it.id } shouldBe ids
+            }
         }
 
         test("random: two phones offline from the start, only I write: Undo all ends on the old name and year") {

@@ -338,7 +338,7 @@ class HistoryRandomTest :
                     val (older, newest) = world.mine.dropLast(count) to world.mine.takeLast(count)
                     val stacks = History.stacks(newest, others = others)
                     val undo = stacks.next(redo = false)
-                    if (undo == null || stacks.unknown.isNotEmpty()) continue
+                    if (undo == null || undo.isLeftOver || stacks.unknown.isNotEmpty()) continue
                     val change = newest.first { it.id == undo.id }.let { it.undoes ?: it.redoes ?: it.id }
                     val since = newest.dropWhile { it.id != change }
                     val about = (since + since.flatMap(newest::under)).map { it.undoes ?: it.redoes ?: it.id }.toSet()
