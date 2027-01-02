@@ -8,6 +8,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_
 import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.transaction
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.toFirestore
 import dk.bjarkebjarke.tally.domain.list.Anonymise
@@ -167,7 +168,7 @@ internal class FirestoreFormerMembers(
         paths.forEach { beforeRead(it) }
         return try {
             val db = pass.db
-            val docs = started { db.runTransaction { tx -> paths.map { tx.get(db.document(it)) } } }.await()
+            val docs = started { db.transaction { tx -> paths.map { tx.get(db.document(it)) } } }.await()
             val read = docs[0].takeIf { it.exists() }?.let(ListDocs::toList)?.takeUnless(TallyList::deleting)
             val fresh = docs.subList(1, 1 + items.size).filter { it.exists() }.associateBy { it.id }
             val rejoined = uids.filterIndexed { i, _ -> docs[1 + items.size + i].exists() }

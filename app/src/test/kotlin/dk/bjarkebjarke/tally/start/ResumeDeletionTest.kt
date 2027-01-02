@@ -7,6 +7,7 @@ import dk.bjarkebjarke.tally.domain.account.AccountDeletion
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
 import dk.bjarkebjarke.tally.domain.account.DeleteAccount
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
+import dk.bjarkebjarke.tally.domain.account.DeletionMarker
 import dk.bjarkebjarke.tally.domain.account.DeletionMarkerLocalUserData
 import dk.bjarkebjarke.tally.domain.account.DeletionPhone
 import dk.bjarkebjarke.tally.domain.account.OwnLists
@@ -136,7 +137,7 @@ class ResumeDeletionTest {
     private val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
     private var session: SessionState = FakeSessionState(signedIn = true)
 
-    private fun resume(): ResumeDeletion {
+    private fun resume(marker: DeletionMarker = this.marker): ResumeDeletion {
         val deleteAccount =
             DeleteAccount(
                 connectivity,
@@ -224,6 +225,37 @@ class ResumeDeletionTest {
         server.ownLists = OwnLists.Gone
         resume().state() shouldBe ResumeState.Done()
         server.steps shouldBe listOf("deleteUserDoc", "deleteAuthUser")
+    }
+
+    // trace: M3-13.3.1.1 AUTH-04.5
+    @Test
+    fun whileItGoesOnTheStateSaysSo() {
+        server.gate = CompletableDeferred()
+        val resume = resume()
+        resume.state() shouldBe ResumeState.Deleting
+        resume.dismissed()
+        resume.confirm()
+        resume.state() shouldBe ResumeState.Deleting
+        server.gate?.complete(Unit)
+        resume.state() shouldBe ResumeState.Done()
+    }
+
+    /** The marker is read after the sign-out: its answer does not bring the deletion back on the screen. */
+    @Test
+    fun aDeletionThatGoesOnOnlyAfterASignOutIsNotShown() {
+        val read = CompletableDeferred<Unit>()
+        val slow =
+            object : DeletionMarker by marker {
+                override suspend fun uid() = read.await().let { marker.uid() }
+            }
+        server.gate = CompletableDeferred()
+        val resume = resume(slow)
+        resume.state() shouldBe ResumeState.Checking
+        signedIn.signedIn = false
+        read.complete(Unit)
+        server.steps shouldBe listOf("deleteUserDoc")
+        resume.state() shouldBe ResumeState.Done()
+        server.gate?.complete(Unit)
     }
 
     @Test
@@ -679,11 +711,11 @@ class ResumeDeletionTest {
     }
 
     @Test
-    fun aSignOutWhileTheStartStillChecksLeavesNoPromptWhenTheRunEnds() {
+    fun aSignOutWhileTheDeletionGoesOnLeavesNoPromptWhenTheRunEnds() {
         server.authAnswer = needsSignIn
         server.gate = CompletableDeferred()
         val resume = resume()
-        resume.state() shouldBe ResumeState.Checking
+        resume.state() shouldBe ResumeState.Deleting
         signedIn.signedIn = false
         resume.state() shouldBe ResumeState.Done()
         server.gate?.complete(Unit)

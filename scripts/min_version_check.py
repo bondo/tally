@@ -2,23 +2,26 @@
 while the live `config/app.minVersionCode` is below the supported floor. A rules change that drops an old write shape would otherwise
 lock out every install that still sends it; the owner raises `minVersionCode` in the console first (step 3).
 
-Reads config/app of the real project over the Firestore REST API (the document is world-readable, so no token is sent) and the floor
-file (firebase/test/compat/floor.json: `shapeSet` and `versionCode`, null until MO-O21 records it).
+Reads config/app of the real project over the Firestore REST API and the floor file (firebase/test/compat/floor.json: `shapeSet` and
+`versionCode`, null until MO-O21 records it). The read carries the deploy's own OAuth token (M2-78.1): the document is world-readable,
+but once App Check is enforced on Firestore a read without a service account's token is refused.
 
-Usage: python3 -I scripts/min_version_check.py --project ID --floor firebase/test/compat/floor.json
+Usage: RULES_ACCESS_TOKEN=<OAuth access token> python3 -I scripts/min_version_check.py --project ID --floor firebase/test/compat/floor.json
 Exit 0 and one line when the live code is at or above the floor's version code, or when the floor has none yet (nothing is read then).
-Exit 1 and one line on stderr when it is below, the document or the field is missing, the field is not an integer, the floor file cannot
-be trusted or the read fails. Never prints a response body. Standard library only (no pip install in the deploy job).
+Exit 1 and one line on stderr when it is below, the token is not set (also when the floor has no version code), the document or the field
+is missing, the field is not an integer, the floor file cannot be trusted or the read fails. Never prints the token or a response body.
+Standard library only (no pip install in the deploy job).
 Tests: scripts/test_min_version_check.py."""
 
 import argparse
 import http.client
 import json
+import os
 import re
 import sys
 import urllib.error
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +33,7 @@ TIMEOUT = 30
 
 
 class Refused(Exception):
-    """A reason the deploy must not go ahead; its text is printed, so it never holds anything read from the response."""
+    """A reason the deploy must not go ahead; its text is printed, so it never holds the token or anything read from the response."""
 
 
 def floor_code(path: str) -> int | None:
@@ -46,10 +49,11 @@ def floor_code(path: str) -> int | None:
     return code
 
 
-def live_code(project: str, opener: Callable[..., Any]) -> int:
-    """config/app.minVersionCode of the project, read anonymously; refuses on any answer that is not exactly an integer."""
+def live_code(project: str, token: str, opener: Callable[..., Any]) -> int:
+    """config/app.minVersionCode of the project, read with the token; refuses on any answer that is not exactly an integer."""
     where = "config/app"
     req = urllib.request.Request(f"{API}projects/{project}/databases/(default)/documents/{where}", headers={"Accept": "application/json"})
+    req.add_unredirected_header("Authorization", f"Bearer {token}")  # urllib would carry a plain header along to a redirect's host
     try:
         with opener(req, timeout=TIMEOUT) as resp:
             document = json.load(resp)
@@ -68,7 +72,7 @@ def live_code(project: str, opener: Callable[..., Any]) -> int:
     return int(text)
 
 
-def main(argv: list[str] | None = None, opener: Callable[..., Any] = urllib.request.urlopen) -> int:
+def main(argv: list[str] | None = None, env: Mapping[str, str] = os.environ, opener: Callable[..., Any] = urllib.request.urlopen) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--project", required=True)
     parser.add_argument("--floor", required=True)
@@ -76,11 +80,14 @@ def main(argv: list[str] | None = None, opener: Callable[..., Any] = urllib.requ
     try:
         if not PROJECT.fullmatch(args.project):
             raise Refused(f"not a Google Cloud project id: {args.project!r}")
+        token = env.get("RULES_ACCESS_TOKEN")
+        if not token:
+            raise Refused("RULES_ACCESS_TOKEN is not set")
         floor = floor_code(args.floor)
         if floor is None:
             print(f"min_version_check: the floor has no version code yet (MO-O21), so {FIELD} of {args.project} is not compared")
             return 0
-        live = live_code(args.project, opener)
+        live = live_code(args.project, token, opener)
         if live < floor:
             raise Refused(f"{FIELD} of {args.project} is {live}, below the floor's version code {floor}: the owner raises it first (TESTING.md section 10)")
     except Refused as e:

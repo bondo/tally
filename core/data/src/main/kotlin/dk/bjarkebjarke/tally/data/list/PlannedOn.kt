@@ -74,12 +74,15 @@ internal suspend fun <T> sinceLastRemoval(
     }
 }
 
-/** [deleted] as its Undo brings it back when the phone's copy of [list] has it ([KeptLists.latest]), or null. */
+/**
+ * [deleted] as its Undo brings it back when the phone's copy of [list] has it, or it is kept ([keptItem]), as after a
+ * first tap on a list the server refused ([KeptLists.latest]); or null.
+ */
 internal suspend fun FirestoreSession.broughtBack(
     list: TallyList?,
     deleted: ListItem,
     record: ChangeRecord,
 ): ListItem? {
-    val doc = if (list == null) return null else cached { items(list.id).document(deleted.id) }
-    return doc?.let(::item)?.let { keptLists.latest(list.id, it, record, addedAt(doc) == null, deleted) }
+    val on = if (list == null) return null else plannedOn(list.id, deleted.id)
+    return on?.run { keptLists.latest(list.id, item, record, doc?.let(::addedAt) == null, deleted) }
 }

@@ -18,6 +18,7 @@ import dk.bjarkebjarke.tally.data.household.HOUSEHOLDS
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.PendingSecondFactor
+import dk.bjarkebjarke.tally.data.session.transaction
 import dk.bjarkebjarke.tally.domain.account.AccountDeletion
 import dk.bjarkebjarke.tally.domain.account.DeletionAnswer
 import kotlinx.coroutines.tasks.await
@@ -100,7 +101,7 @@ class FirebaseAccountDeletion internal constructor(
             started {
                 val db = session.firestore()
                 val doc = db.document("users/$uid") // inside started: a terminated instance throws
-                db.runTransaction(ONE_ATTEMPT) { it.delete(doc) }
+                db.transaction(ONE_ATTEMPT) { it.delete(doc) }
             }.await()
             true
         } catch (expected: FirebaseFirestoreException) {

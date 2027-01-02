@@ -1,8 +1,10 @@
 """Tests for scripts/min_version_check.py (M2-78; owner decision 7577984652 items 1 and 2, docs/TESTING.md section 10, step 5 of the
 rollout recipe): the rules deploy refuses while the live `config/app.minVersionCode` is below the supported floor's version code.
+M2-78.1: it reads the document with the deploy's own token, which App Check enforcement does not reject, and never prints that token.
 Runs against a fake HTTP opener; nothing leaves the machine. Run: python3 -I scripts/test_min_version_check.py"""
 
 # trace: M2-78
+# trace: M2-78.1
 
 import email.message
 import http.client
@@ -14,6 +16,7 @@ import unittest
 import unittest.mock
 import urllib.error
 import urllib.request
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +27,8 @@ ROOT = Path(__file__).resolve().parent.parent
 PROJECT = "tally-prod-1"
 URL = f"https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents/config/app"
 SECRET = "SECRET-RESPONSE-BODY-4f1c"  # a marker that must never reach the output
+TOKEN = "ya29.SECRET-TOKEN-9b2e"  # neither may this one
+ENV = {"RULES_ACCESS_TOKEN": TOKEN}
 
 
 def doc(value: object) -> dict[str, Any]:
@@ -64,15 +69,16 @@ class Run(unittest.TestCase):
         path.write_text(text if isinstance(text, str) else json.dumps(text))
         return str(path)
 
-    def run_main(self, opener: Opener, floor: str | None = None, project: str = PROJECT) -> tuple[int, str, str]:
+    def run_main(self, opener: Opener, floor: str | None = None, project: str = PROJECT, env: Mapping[str, str] = ENV) -> tuple[int, str, str]:
         floor = floor if floor is not None else self.floor({"shapeSet": "compat-1", "versionCode": 42})
         out, err = io.StringIO(), io.StringIO()
         with unittest.mock.patch("sys.stdout", out), unittest.mock.patch("sys.stderr", err):
-            code = m.main([f"--project={project}", f"--floor={floor}"], opener)
+            code = m.main([f"--project={project}", f"--floor={floor}"], env, opener)
+        self.assertNotIn(TOKEN, out.getvalue() + err.getvalue())
         return code, out.getvalue(), err.getvalue()
 
-    def refused(self, opener: Opener, floor: str | None = None, project: str = PROJECT) -> str:
-        code, out, err = self.run_main(opener, floor, project)
+    def refused(self, opener: Opener, floor: str | None = None, project: str = PROJECT, env: Mapping[str, str] = ENV) -> str:
+        code, out, err = self.run_main(opener, floor, project, env)
         self.assertEqual(code, 1, (out, err))
         self.assertEqual(out, "")
         self.assertTrue(err.startswith("min_version_check: "), err)
@@ -97,13 +103,16 @@ class Passes(Run):
                     code, _, _ = self.run_main(Opener(integer(live)), self.floor({"shapeSet": "compat-1", "versionCode": floor}))
                     self.assertEqual(code, 0 if live >= floor else 1)
 
-    def test_the_read_is_one_anonymous_get_of_config_app_with_a_timeout(self) -> None:
+    def test_the_read_is_one_get_of_config_app_with_the_token_and_a_timeout(self) -> None:
         opener = Opener(integer(42))
         self.run_main(opener)
         ((req, timeout),) = opener.requests
         self.assertEqual(req.full_url, URL)
         self.assertEqual(req.get_method(), "GET")
-        self.assertEqual({k.lower() for k in req.headers}, {"accept"}, "the document is world-readable: no token")
+        self.assertEqual(req.get_header("Authorization"), f"Bearer {TOKEN}")
+        self.assertNotIn("Authorization", req.headers, "a redirect must not carry the token to another host")
+        self.assertEqual({k.lower() for k, _ in req.header_items()}, {"accept", "authorization"})
+        self.assertNotIn(TOKEN, req.full_url)
         self.assertTrue(timeout and 0 < timeout <= 60)
 
     def test_a_floor_without_a_version_code_passes_with_a_line_that_says_so_and_reads_nothing(self) -> None:
@@ -169,6 +178,19 @@ class Refuses(Run):
             with self.subTest(value):
                 self.assertIn("integer", self.refused(Opener(doc(value))))
 
+    def test_a_missing_or_empty_token_refuses_before_any_read_also_when_the_floor_has_no_version_code(self) -> None:
+        env: dict[str, str]
+        for env in ({}, {"RULES_ACCESS_TOKEN": ""}, {"rules_access_token": TOKEN}, {"GH_TOKEN": TOKEN}):
+            for code in (42, None):
+                with self.subTest(env=sorted(env), floor=code):
+                    opener = Opener(integer(10**9))
+                    self.assertIn("RULES_ACCESS_TOKEN", self.refused(opener, self.floor({"shapeSet": "compat-1", "versionCode": code}), env=env))
+                    self.assertEqual(opener.requests, [])
+
+    def test_an_error_that_quotes_the_token_does_not_print_it(self) -> None:
+        """http.client quotes the header value in its ValueError when the token holds a newline."""
+        self.assertIn("ValueError", self.refused(Opener(error=ValueError(f"Invalid header value b'Bearer {TOKEN}'"))))
+
     def test_http_errors_print_no_response_body(self) -> None:
         for code in (400, 401, 403, 404, 429, 500, 503):
             with self.subTest(code):
@@ -229,7 +251,7 @@ class Refuses(Run):
         for argv in ([], ["--project", PROJECT], ["--floor", "f.json"]):
             with self.subTest(argv), unittest.mock.patch("sys.stderr", io.StringIO()):
                 with self.assertRaises(SystemExit) as stop:
-                    m.main(argv, Opener(integer(1)))
+                    m.main(argv, ENV, Opener(integer(1)))
                 self.assertEqual(stop.exception.code, 2)
 
 

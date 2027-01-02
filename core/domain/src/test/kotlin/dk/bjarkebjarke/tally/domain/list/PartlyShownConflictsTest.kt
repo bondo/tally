@@ -419,7 +419,7 @@ class PartlyShownConflictsTest :
             World().play(GONE_TWICE).all(undo = false) shouldBe listOf("(removed)")
         }
 
-        // The second Undo all goes one step further here too (M3-11.1.3.1.2).
+        // The second Undo all goes one step further here too (M3-11.1.3.1.3).
         test("H5: my other phone undoes its edit from before the removal: Redo all removes the item") {
             val world = World().play("1 Milk>Rye/1985; 1 Milk>-; 1 ->Milk U3; 1 Rye/1985>Milk U2")
             world.all()
@@ -436,7 +436,7 @@ class PartlyShownConflictsTest :
             World().play("$hers; 1 Milk>-; 1 ->Milk U6; 3 Rye>Oat U3").all() shouldBe listOf("Rye")
         }
 
-        // That Rye comes back, though it was undone, is for M3-11.1.3.1.2.
+        // That Rye comes back, though it was undone, is for M3-11.1.3.1.3.
         test("H5: I undo my first rename and the removal: my other phone's second rename is still shown") {
             val world = World().play("1 Milk>Rye; 2 Rye>Mine; 2 Rye>-; 2 ->Rye U4; 2 Rye>Milk U2")
             world.all() shouldBe listOf("Mine", "Rye")

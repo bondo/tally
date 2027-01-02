@@ -2,6 +2,8 @@ package dk.bjarkebjarke.tally.data.list
 
 import com.google.firebase.firestore.AggregateSource
 import dk.bjarkebjarke.tally.data.household.HouseholdsEmulatorTest
+import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.domain.list.ListItem
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
@@ -41,3 +43,9 @@ internal fun update(
         .put("update", JSONObject().put("name", EmulatorRest.document(path)).put("fields", values))
         .put("updateMask", mask)
 }
+
+/** [itemId] in the phone's copy of the open list; null when the copy does not hold it. */
+internal suspend fun FirestoreSession.cachedItem(
+    listId: String,
+    itemId: String,
+): ListItem? = cached { items(listId).document(itemId) }?.let(::item)

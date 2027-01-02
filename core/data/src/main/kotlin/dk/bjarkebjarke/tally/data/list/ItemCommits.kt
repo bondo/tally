@@ -11,6 +11,7 @@ import com.google.firebase.firestore.WriteBatch
 import dk.bjarkebjarke.tally.data.household.started
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
 import dk.bjarkebjarke.tally.data.session.hasRoom
+import dk.bjarkebjarke.tally.data.session.transaction
 import dk.bjarkebjarke.tally.data.shape.ItemPayloads
 import dk.bjarkebjarke.tally.data.shape.key
 import dk.bjarkebjarke.tally.data.shape.toFirestore
@@ -283,10 +284,11 @@ internal class ItemCommits(
      * [sent], denied: the server's state read and classified with this client's later change of its item, then what
      * [CountedWrites.after] says: a Show is told of ([FirestoreSession.told]) before it is [classified]. A denied read
      * is a list this client cannot read; one that fails otherwise (no connection) is made again, and when it is never
-     * answered, the change is told of as not saved ([readBack], M2-322). M2-20.4.1: a create's denial is noted first;
-     * a held tick or edit is not read back ([DeniedCreates.updateDenied]). M2-128.4.1: nor is anything on a new list
-     * that just [landed], known to be empty: each read-back is a transaction on the one list doc that the resends keep
-     * changing, and most items of a long list were lost, unseen (R1-03 of #1393).
+     * answered, the change is told of as not saved ([readBack], M2-322); one held here ([hold]) never landed, so its
+     * read-back is never late. M2-20.4.1: a create's denial is noted first; a held tick or edit is not read back
+     * ([DeniedCreates.updateDenied]). M2-128.4.1: nor is anything on a new list that just [landed], known to be empty:
+     * each read-back is a transaction on the one list doc that the resends keep changing, and most items of a long
+     * list were lost, unseen (R1-03 of #1393).
      */
     private fun follow(
         sent: Sent,
@@ -322,7 +324,7 @@ internal class ItemCommits(
             if (read == null) {
                 lost(sent)
             } else {
-                val kind = answer(sent, seen(read, quiet), db, quiet, sent.batch.change.takeIf { late })
+                val kind = answer(sent, seen(read, quiet), db, quiet, sent.batch.change.takeIf { late && !sent.unsent })
                 if (kind == DeniedWrite.Benign && sent.batch.write == ItemWrite.Delete) sent.noted.gone()
                 classified(kind)
             }
@@ -793,7 +795,7 @@ internal fun FirestoreSession.serverView(
 ): Task<ServerView> {
     val list = list(listId)
     val item = items(listId).document(itemId)
-    return db.runTransaction<ServerView> { tx ->
+    return db.transaction<ServerView> { tx ->
         val doc = tx.get(list)
         if (!doc.exists() || doc.getBoolean("deleting") == true) {
             ServerView.Unreadable

@@ -6,9 +6,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
+import androidx.test.espresso.Espresso
 import dk.bjarkebjarke.tally.NoOpDeleteActions
 import dk.bjarkebjarke.tally.TallyTheme
 import dk.bjarkebjarke.tally.domain.account.AccountProfile
@@ -26,6 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // trace: M3-13.3.1 AUTH-04.5
+// trace: M3-13.3.1.1 AUTH-04.5
 
 /** M3-13.3.1 (AUTH-04.5, wireframe 52): an account deletion that takes days; each opening of Tally goes on with it. */
 @RunWith(RobolectricTestRunner::class)
@@ -101,6 +104,15 @@ class NextDayDialogTest {
         marker.saved shouldBe "me"
     }
 
+    /** Its button is the one way on: behind the dialog a list could be made that is then deleted. */
+    @Test
+    fun backLeavesTheDialogAndTheAppOpen() {
+        show()
+        Espresso.pressBackUnconditionally()
+        assertFinishing(false)
+        compose.onNodeWithTag(DELETE_ACCOUNT_NEXT_DAY_TAG).assertExists()
+    }
+
     /** Else the app would still show this on the next day, with no start that goes on. */
     @Test
     fun leavingTheAppClosesItTooSoThatOpeningItIsANewStart() {
@@ -119,6 +131,16 @@ class NextDayDialogTest {
         assertFinishing(false) // the deletion still runs
         takesDays.value = true
         assertFinishing(true)
+    }
+
+    /** Another window has the focus, as in split screen, but Tally is still seen: its dialog shows. */
+    @Test
+    fun aDeletionThatEndsSoWhileTheAppIsOnlyPausedLeavesItOpen() {
+        takesDays.value = false
+        show()
+        scenario.moveToState(Lifecycle.State.STARTED)
+        takesDays.value = true
+        assertFinishing(false)
     }
 
     @Test

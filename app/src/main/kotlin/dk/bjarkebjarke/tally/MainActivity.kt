@@ -35,8 +35,10 @@ import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.home.CreateListRoute
 import dk.bjarkebjarke.tally.home.CreateListViewModel
 import dk.bjarkebjarke.tally.home.ListsViewModel
+import dk.bjarkebjarke.tally.home.areRead
 import dk.bjarkebjarke.tally.home.listsActions
 import dk.bjarkebjarke.tally.home.nameOf
+import dk.bjarkebjarke.tally.home.sharingOf
 import dk.bjarkebjarke.tally.household.HouseholdRoute
 import dk.bjarkebjarke.tally.household.HouseholdViewModel
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
@@ -53,7 +55,9 @@ import dk.bjarkebjarke.tally.openlist.RenameListViewModel
 import dk.bjarkebjarke.tally.openlist.ShareKind
 import dk.bjarkebjarke.tally.openlist.ShareListRoute
 import dk.bjarkebjarke.tally.openlist.ShareListViewModel
+import dk.bjarkebjarke.tally.openlist.SharingFailedMessage
 import dk.bjarkebjarke.tally.openlist.deleteEnded
+import dk.bjarkebjarke.tally.openlist.sharingFailed
 import dk.bjarkebjarke.tally.openlist.showsShared
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorHost
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorRoute
@@ -81,6 +85,7 @@ import dk.bjarkebjarke.tally.totp.TotpEnrolViewModel
 import dk.bjarkebjarke.tally.totp.TotpKeyNote
 import dk.bjarkebjarke.tally.totp.TotpTurnOffViewModel
 import dk.bjarkebjarke.tally.totp.TwoStepModels
+import dk.bjarkebjarke.tally.transition.isLeaving
 import dk.bjarkebjarke.tally.transition.isTransitioning
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -215,7 +220,7 @@ class MainActivity : ComponentActivity() {
             val draft = createListModel.uiState.collectAsStateWithLifecycle()
             val creating by remember { derivedStateOf { draft.value != null } }
             val yourName by yourNameModel.uiState.collectAsStateWithLifecycle()
-            TellOfDeletesEndedAway()
+            TellOfWhatEndedAway()
             TallyApp(
                 start,
                 household = { onBack -> HouseholdRoute(householdModel, onBack) },
@@ -252,12 +257,23 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** The home tells of the deletes that ended after their list was left (LIST-04.3). */
+    /**
+     * The home tells of the deletes that ended after their list was left (LIST-04.3), and of the changes of sharing
+     * that failed (M2-335.1.1), but not of one that it shows as made, once it has read its lists.
+     */
     @Composable
-    private fun TellOfDeletesEndedAway() {
+    private fun TellOfWhatEndedAway() {
         val ended by deleteListModel.endedAway.collectAsStateWithLifecycle()
         SideEffect(ended) {
             ended.filter(deleteListModel::takeAway).forEach(openListModel.elsewhere::deleteEnded)
+        }
+        val failed by shareListModel.failedAway.collectAsStateWithLifecycle()
+        val lists by listsModel.uiState.collectAsStateWithLifecycle()
+        SideEffect(failed, lists) {
+            if (failed.isNotEmpty() && !lists.areRead()) return@SideEffect
+            val (made, missing) = failed.partition { it.wasMade(lists.sharingOf(it.listId)) }
+            made.forEach(shareListModel::told)
+            openListModel.elsewhere.sharingFailed(missing, shareListModel::told)
         }
     }
 
@@ -298,6 +314,7 @@ class MainActivity : ComponentActivity() {
             covered = renaming || deleting || sharing,
             onShowLists = onShowLists,
             listName = listName,
+            sharingFailed = { now, over -> SharingFailedMessage(shareListModel, id, now, over, snackbar) },
         )
         RenameListRoute(renameListModel, id)
         val onSending = { sent: Boolean -> if (sent) elsewhere.deletedHere(id, open = true) else elsewhere.opened(id) }
@@ -305,7 +322,7 @@ class MainActivity : ComponentActivity() {
             deletedHere(id)
             onBack()
         }
-        ShareListRoute(shareListModel, id, snackbar)
+        ShareListRoute(shareListModel, id, snackbar, isLeaving())
     }
 
     /** The user deleted the list [id] on its own screen: its loss is not told of, and the kept rows drop it. */

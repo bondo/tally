@@ -44,7 +44,7 @@ import kotlinx.coroutines.withContext
  * `IllegalStateException`, and a `get()` in flight when it is terminated never answers, so a read has a time limit (the
  * update gate's, M1-82) and the gate's read goes once more to the new instance when [holds] says the clear has ended
  * (#407). After `SignOut`'s clear that one works on a new, empty instance; while another runs, on the same one
- * (terminating it again is a no-op).
+ * (terminating it again is a no-op). A transaction on the terminated instance is ended too ([endTransactions]).
  */
 class FirestoreSession(
     internal val settling: CoroutineScope = CoroutineScope(SupervisorJob()),
@@ -53,8 +53,9 @@ class FirestoreSession(
     /**
      * The bytes the app may still use where Firestore keeps its files, read before each change ([hasRoom]), and by the
      * clean-up of former members at its start and before each page (M2-396); for listeners by [roomToListen], and for
-     * the household's changes, the rename and the self-heal's writes (M2-372.1.2, M2-372.1.2.1), and by the passes of a
-     * list's delete and the list steps of an account deletion (M2-372.4).
+     * the household's changes, the rename, the first save of the name and the self-heal's writes (M2-372.1.2,
+     * M2-372.1.2.1, M2-372.1.1), and by the passes of a list's delete and the list steps of an account deletion
+     * (M2-372.4).
      */
     internal val freeSpace: () -> Long = { Long.MAX_VALUE },
     /** The phone's, whoever is signed in (M3-12.1.2): [clear] leaves it as it is. */
@@ -204,6 +205,7 @@ class FirestoreSession(
             withContext(NonCancellable) {
                 unsent.clear()
                 instance.terminate().await()
+                instance.endTransactions() // their reads are never answered now, and would keep their threads
                 followUps.clear() // a terminated instance may never answer
                 deletePasses.clear() // nor may a pass on it
                 deletePasses = DeletePasses()
