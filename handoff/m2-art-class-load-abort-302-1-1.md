@@ -23,7 +23,7 @@ b6dc79e02101ea00827a35a55ab6597a), emulator 4, repeat 7.
 00:59:01.671  9150  9202 F libc: Fatal signal 6 (SIGABRT), tid 9202 (grpc-default-ex)
 ```
 
-Aborting thread `grpc-default-executor-2` (Runnable, code run by nterp from `oat/x86_64/base.vdex`, no compiled code):
+Aborting thread `grpc-default-executor-2` (Runnable, code run by nterp from the APK's vdex file, no compiled code):
 `ClassLinker::InitializeDefaultInterfaceRecursive+431` < `InitializeClass` < `EnsureInitialized` < `NterpAllocateObject` <
 `OkHttpClientTransport.start:33` < `ForwardingConnectionClientTransport.start:5` (twice) <
 `InternalSubchannel.startNewTransport:257` < `InternalSubchannel$2.run:102` < `SynchronizationContext.drain:24` <
