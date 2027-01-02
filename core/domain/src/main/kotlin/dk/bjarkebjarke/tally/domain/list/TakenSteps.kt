@@ -94,3 +94,19 @@ internal fun HistoryEntry.seenByBoth(time: Instant?) = time?.let { minOf(it, bas
 
 /** The server had this entry at [time]. */
 internal fun HistoryEntry?.landedBy(time: Instant?) = this?.at != null && time != null && at <= time
+
+/** The item as my Redo of the add wrote it after this entry, by [log]; null: none before what someone else wrote. */
+internal fun HistoryEntry.onAgain(log: List<Pair<String?, HistoryEntry>>): ItemFields? {
+    val alone = log.takeWhile { it.first == null }.map { it.second }
+    val redone = alone.dropWhile { it != this }.filter { it.redoes != null }
+    return redone.firstNotNullOfOrNull { (it.change as? HistoryChange.Add)?.item?.fields }
+}
+
+/**
+ * The fields that this step of an edit without a conflict wrote back to what is there without an older change that I
+ * have undone since, which [standing] says: that change is off, so there is nothing of this one to take back.
+ */
+internal fun HistoryStep.undoneBelow(standing: (ItemField, ItemFields) -> ItemFields): Set<ItemField> {
+    val edit = change as? HistoryChange.Edit ?: return emptySet()
+    return edit.fields.filter { standing(it, edit.before)[it] == edit.after[it] }.toSet()
+}
