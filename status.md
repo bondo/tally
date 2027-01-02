@@ -10,7 +10,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
 | M2 | Inventory lists | 672/695 (96%) | 23 |
-| M3 | Undo, redo and a log of changes | 106/128 (82%) | 22 |
+| M3 | Undo, redo and a log of changes | 107/129 (82%) | 22 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
 | M6 | Release | 85/89 (95%) | 4 |
@@ -1263,7 +1263,7 @@ flowchart LR
 
 Undo and redo of my own changes in each list, also after a conflict, and a log of who changed what.
 
-**Progress:** 106/128 done (82%), 22 open.
+**Progress:** 107/129 done (82%), 22 open.
 
 ### Tasks
 
@@ -1316,8 +1316,9 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-11.1.3 | Domain&#58; a late Undo and a late Redo through a conflict | done | M3-11.1.1.2 | implementer |  |
 | M3-11.1.3.1 | Domain&#58; Undo and Redo of an item that both my phones changed | done | M3-11.1.3 | implementer |  |
 | M3-11.1.3.1.1 | Domain&#58; an add of mine undone late, and an item that both my phones removed | done | M3-11.1.3.1 | implementer |  |
-| M3-11.1.3.1.2 | Domain&#58; the edits of two phones&#58; equal values, her writes in between, a tick beside a removal | in progress | M3-11.1.3.1.1 | implementer | [#1983](https://github.com/bondo/tally/issues/1983) |
-| M3-11.1.3.2 | Domain&#58; who wrote what an Undo or Redo step shows, and when | blocked | M3-11.1.3.1.2 | implementer |  |
+| M3-11.1.3.1.2 | Domain&#58; the edits of two phones&#58; equal values | done | M3-11.1.3.1.1 | implementer |  |
+| M3-11.1.3.1.3 | Domain&#58; the edits of two phones, the rest&#58; her writes in between, a tick beside a removal | ready | M3-11.1.3.1.2 | implementer |  |
+| M3-11.1.3.2 | Domain&#58; who wrote what an Undo or Redo step shows, and when | blocked | M3-11.1.3.1.3 | implementer |  |
 | M3-11.2 | Domain&#58; the several-phones simulation with undo and redo | blocked | M3-11.1.3.2 | implementer |  |
 | M3-12 | Data&#58; sharing a list with a history hides its earlier changes from the others | done | M3-09.1 | implementer |  |
 | M3-12.1 | Data&#58; the write shapes of deleting a list's history | done | M3-12 | implementer |  |
@@ -1385,7 +1386,7 @@ Undo and redo of my own changes in each list, also after a conflict, and a log o
 | M3-28 | One tap on Undo or Redo passes over all changes with nothing left to take back, with one message | done | M3-05.2, M3-26, M3-O13 | implementer |  |
 | M3-28.1 | Data&#58; one tap on Undo or Redo passes over all changes with nothing left to take back | done | M3-05, M3-28 | implementer |  |
 | M3-28.2 | The words for changes that one tap skips are approved (docs) | done | M3-28.1 | implementer |  |
-| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-08.1.2, M3-09, M3-09.1, M3-09.2, M3-10, M3-10.1, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.1.2, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-12.1.1, M3-12.1.3, M3-12.1.3.1, M3-12.1.2, M3-12.1.2.2, M3-12.1.2.1, M3-13, M3-13.1, M3-13.2, M3-13.3, M3-13.3.1, M3-13.3.1.1, M3-13.4, M3-14, M3-14.1, M3-15, M3-15.2, M3-15.3, M3-15.3.1, M3-15.3.2, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.10, M3-24.5.11, M3-24.5.12, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-30, M3-25, M3-25.3, M3-25.4, M3-25.5, M3-25.6, M3-25.1, M3-25.2, M3-29, M3-29.1 | implementer |  |
+| M3-FU | Follow-up burn-down for M3 | blocked | M3-07, M3-06, M3-06.1, M3-27, M3-02, M3-02.1, M3-26, M3-03, M3-04, M3-04.1, M3-04.1.1, M3-04.3, M3-04.4, M3-04.2, M3-04.2.1, M3-01, M3-05, M3-05.1, M3-05.2, M3-08, M3-08.1, M3-08.1.1, M3-08.1.1.1, M3-08.1.2, M3-09, M3-09.1, M3-09.2, M3-10, M3-10.1, M3-11, M3-11.1, M3-11.1.2, M3-11.1.1, M3-11.1.1.1, M3-11.1.1.2, M3-11.1.3, M3-11.1.3.1, M3-11.1.3.1.1, M3-11.1.3.1.2, M3-11.1.3.1.3, M3-11.1.3.2, M3-11.2, M3-12, M3-12.1, M3-12.1.1, M3-12.1.3, M3-12.1.3.1, M3-12.1.2, M3-12.1.2.2, M3-12.1.2.1, M3-13, M3-13.1, M3-13.2, M3-13.3, M3-13.3.1, M3-13.3.1.1, M3-13.4, M3-14, M3-14.1, M3-15, M3-15.2, M3-15.3, M3-15.3.1, M3-15.3.2, M3-15.1, M3-16, M3-17, M3-17.1, M3-18, M3-19, M3-19.1, M3-20, M3-21, M3-22, M3-23, M3-24, M3-24.1, M3-24.2, M3-24.2.1, M3-24.2.2, M3-24.3, M3-24.3.1, M3-24.4, M3-24.4.2, M3-24.4.4, M3-24.4.3, M3-24.4.1, M3-24.5, M3-24.5.1, M3-24.5.3, M3-24.5.5, M3-24.5.4, M3-24.5.2, M3-24.5.6, M3-24.5.7, M3-24.5.10, M3-24.5.11, M3-24.5.12, M3-24.5.8, M3-24.5.9, M3-24.6, M3-24.7, M3-24.8, M3-24.9, M3-28, M3-28.1, M3-28.2, M3-30, M3-25, M3-25.3, M3-25.4, M3-25.5, M3-25.6, M3-25.1, M3-25.2, M3-29, M3-29.1 | implementer |  |
 | M3-30 | Domain&#58; Undo and Redo always run out, also after late Undos of two phones | done | M3-29 | implementer |  |
 | M3-O10 | Approve the words on the history of a list in the privacy text (M3-14), or say what to change | done | M3-14 | owner |  |
 | M3-25 | Undo and Redo of a move while the list is open | done | M2-270.9.2, M3-04.2 | implementer |  |
@@ -1407,7 +1408,7 @@ flowchart LR
     n0["M3-O5 One console setting: stop indexing the … (owner to-do)"]:::owner
     n1["M3-O6 Raise the minimum app version to the… (owner to-do)"]:::owner
     n2["M3-O7 R10 device notes for M3 (docs/reviews… (owner to-do)"]:::owner
-    n3["M3-11.1.3.1.2 Domain: the edits of two phones: equa… (in progress)"]:::progress
+    n3["M3-11.1.3.1.3 Domain: the edits of two phones, the … (ready)"]:::ready
     n4["M3-11.1.3.2 Domain: who wrote what an Undo or R… (blocked)"]:::blocked
     n5["M3-11.2 Domain: the several-phones simulation… (blocked)"]:::blocked
     n6["M3-13.1 Data: the open list takes a person who… (in progress)"]:::progress
@@ -1706,7 +1707,7 @@ Play internal track from main once CI is green; App Check enforcement after the 
 | M6-05.1.34 | mypy --strict, step 2zs&#58; test_pr_next, its own per-module section (issue 40; about 330 errors) | done | M6-05.1.33 | implementer |  |
 | M6-05.1.35 | mypy --strict, step 2zt&#58; test_collab_inbox, its own per-module section (issue 40; about 340 erro… | done | M6-05.1.34 | implementer |  |
 | M6-05.1.36 | mypy --strict, step 2zu&#58; test_startup_measure_prtt, its own per-module section (issue 40; about… | done | M6-05.1.35 | implementer |  |
-| M6-05.1.37 | mypy --strict, step 2zv&#58; hooks/test_guards_cli_flags, its own per-module section (issue 40; abou… | ready | M6-05.1.36 | implementer |  |
+| M6-05.1.37 | mypy --strict, step 2zv&#58; hooks/test_guards_cli_flags, its own per-module section (issue 40; abou… | in progress | M6-05.1.36 | implementer | [#1997](https://github.com/bondo/tally/issues/1997) |
 | M6-05.19 | ruff format, chunk 19&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.1.1.1.1.1.1.1.1.2.1.1.1.1.1.1.1.1.1.1 | implementer |  |
 | M6-05.20 | ruff format, chunk 20&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.19 | implementer |  |
 | M6-05.21 | ruff format, chunk 21&#58; the smallest still-unformatted files by a fresh whole-tree ranking (issu… | done | M6-05.20 | implementer |  |
@@ -1722,7 +1723,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 flowchart LR
     n0["M6-05.1.1.5 ruff format scripts/test_check_pit_con… (parked)"]:::parked
     n1["M6-05.1.1.6 ruff format scripts/test_check_build_g… (parked)"]:::parked
-    n2["M6-05.1.37 mypy --strict, step 2zv: hooks/test_gu… (ready)"]:::ready
+    n2["M6-05.1.37 mypy --strict, step 2zv: hooks/test_gu… (in progress)"]:::progress
     n3["M6-FU Follow-up burn-down for M6 (blocked)"]:::blocked
     n2 --> n3
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
@@ -1828,7 +1829,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 198 | 39 |
+| Class A | 198 | 40 |
 | Class B | 161 | 18 |
 | Class C | 120 | 158 |
 
