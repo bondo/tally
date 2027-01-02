@@ -278,6 +278,7 @@ STRICT_MODULES = [
     "test_session_sweep_script",
     "test_pr_next",
     "test_collab_inbox",
+    "test_startup_measure_prtt",
 ]
 
 
