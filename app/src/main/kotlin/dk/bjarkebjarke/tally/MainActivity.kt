@@ -35,6 +35,7 @@ import dk.bjarkebjarke.tally.domain.session.SignedOutCleanup
 import dk.bjarkebjarke.tally.home.CreateListRoute
 import dk.bjarkebjarke.tally.home.CreateListViewModel
 import dk.bjarkebjarke.tally.home.ListsViewModel
+import dk.bjarkebjarke.tally.home.areRead
 import dk.bjarkebjarke.tally.home.listsActions
 import dk.bjarkebjarke.tally.home.nameOf
 import dk.bjarkebjarke.tally.home.sharingOf
@@ -258,7 +259,7 @@ class MainActivity : ComponentActivity() {
 
     /**
      * The home tells of the deletes that ended after their list was left (LIST-04.3), and of the changes of sharing
-     * that failed (M2-335.1.1), but not of one that it shows as made.
+     * that failed (M2-335.1.1), but not of one that it shows as made, once it has read its lists.
      */
     @Composable
     private fun TellOfWhatEndedAway() {
@@ -269,6 +270,7 @@ class MainActivity : ComponentActivity() {
         val failed by shareListModel.failedAway.collectAsStateWithLifecycle()
         val lists by listsModel.uiState.collectAsStateWithLifecycle()
         SideEffect(failed, lists) {
+            if (failed.isNotEmpty() && !lists.areRead()) return@SideEffect
             val (made, missing) = failed.partition { it.wasMade(lists.sharingOf(it.listId)) }
             made.forEach(shareListModel::told)
             openListModel.elsewhere.sharingFailed(missing, shareListModel::told)

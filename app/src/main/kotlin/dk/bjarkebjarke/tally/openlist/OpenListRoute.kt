@@ -77,7 +77,8 @@ fun OpenListRoute(
     val sorting = rememberSorting(id, state)
     val over = sheetState.target != null || covered || sorting.value
     val notice = noticeToShow(model, over)
-    sharingFailed(loaded?.sharing, over)
+    // while another list still fades out, the state can be that one's
+    sharingFailed(loaded?.sharing?.takeIf { model.shows(id) }, over)
     OpenListScreen(
         heldOpenItems(dragging?.shown ?: state, transitionRunning),
         held = dragging?.held,

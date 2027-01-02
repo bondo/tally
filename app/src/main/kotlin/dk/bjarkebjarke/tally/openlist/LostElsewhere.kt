@@ -56,6 +56,9 @@ internal class LostElsewhere(
      */
     private val known = mutableMapOf<String, Boolean>()
 
+    /** The lists that were lost, or deleted here, and are not [opened] since. */
+    val gone: Set<String> get() = known.keys
+
     /** By list id, the removed items its latest messages tell of, while they wait ([Removals.waits], M2-370). */
     private val removals = mutableMapOf<String, Removals>()
 
@@ -249,14 +252,14 @@ internal fun LostElsewhere.broughtBack(listId: String) = drop { (it as? OpenList
 
 /**
  * Share or Stop sharing [failed] on lists that were left and is not [told] yet: said once for all of them, but not of a
- * list the user deleted since. None left, as its list is open or was tried again: the message is over (M2-335.1.1).
+ * list that is gone since. None left, as its list is open or was tried again: the message is over (M2-335.1.1).
  */
 internal fun LostElsewhere.sharingFailed(
     failed: List<SharingFailed>,
     told: (SharingFailed) -> Unit,
 ) {
-    val (deleted, kept) = failed.partition { isDeletedHere(it.listId) }
-    deleted.forEach(told)
+    val (over, kept) = failed.partition { it.listId in gone }
+    over.forEach(told)
     if (kept.isEmpty()) {
         drop { it == OpenListNotice.SharingFailed }
     } else {
