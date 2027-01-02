@@ -126,8 +126,8 @@ internal class StackFold(
      * whole item since. Where an Undo of mine wrote it, what is left from before the edit that it took back.
      * Where that edit wrote what my other phone had left there already, the value is that phone's change's, whether the
      * edit itself was undone or stands.
-     * [seen]: up to then my phone had seen all when it made the change. If the last entry about the edit is no
-     * Undo and had landed by then, its value stays, also when my Undo of the add took the edit off since.
+     * [seen]: up to then my phone had seen all when it made the change. If the last entry about any other edit is
+     * no Undo and had landed by then, its value stays, also when my Undo of the add took the edit off since.
      * [undone]: the same for my Undos, but below an edit that was undone only later, the phone that made that edit must
      * have seen them too, as what is below was there then. If the edit was undone by then and its value was there all
      * the same, it was put back or is someone else's, so it stays.
