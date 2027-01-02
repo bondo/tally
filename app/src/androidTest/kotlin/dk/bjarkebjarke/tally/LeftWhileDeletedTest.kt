@@ -36,12 +36,13 @@ import java.util.UUID
 
 // trace: M2-330.1.1 LIST-04.3 SYNC-03.1
 // trace: M2-335.1 SYNC-03.1
+// trace: M2-335.1.1 SYNC-03.1
 
 /**
  * M2-330.1.1 on the emulators: a shared list is left with Back while its delete is on its way over a connection that
  * hangs ([SlowLink]) and is then lost. The home hides the list meanwhile, then says that this needs a connection and
- * shows the list again, which the server still has. M2-335.1: Stop sharing, off in the menu meanwhile, fails the same
- * way; the list, still shared on the server, says so on its own screen when it is opened again.
+ * shows the list again, which the server still has. Stop sharing, off in the menu meanwhile (M2-335.1), fails the same
+ * way: the home says so (M2-335.1.1), and the list is still shared on the server.
  */
 @HiltAndroidTest
 @UninstallModules(EmulatorSuiteTestModule::class)
@@ -115,7 +116,7 @@ class LeftWhileDeletedTest {
     }
 
     @Test
-    fun aStopSharingThatLosesTheConnectionAfterItsListWasLeftIsSaidThereWhenItIsOpenedAgain() {
+    fun aListLeftWhileItsStopSharingLosesTheConnectionIsStillSharedAndTheHomeSaysThatItFailed() {
         val id = anOpenSharedList()
         val household = AdminReads.field("lists/$id", "sharedWith")
         val stop = hasText(context.getString(R.string.open_list_stop_sharing))
@@ -132,10 +133,13 @@ class LeftWhileDeletedTest {
         Espresso.pressBack() // the menu
         steps.await("the menu to go") { !steps.anyNode(stop) }
         steps.backToListsFromList()
+        steps.await("the home with the list") { onTheHome() && steps.hasExactText(list) }
+        assertFalse("said before the connection was lost", steps.has(R.string.share_list_failed))
 
         link.cut()
-        steps.openList(list)
-        steps.awaitText(R.string.share_list_failed)
+        steps.await("the message on the home") { onTheHome() && steps.has(R.string.share_list_failed) }
+        steps.await("the message to go") { !steps.has(R.string.share_list_failed) }
+        compose.onAllNodes(isRoot()).tryPerformAccessibilityChecks()
         assertEquals(household, AdminReads.field("lists/$id", "sharedWith"))
     }
 

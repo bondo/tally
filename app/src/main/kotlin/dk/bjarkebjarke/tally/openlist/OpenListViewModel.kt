@@ -187,7 +187,7 @@ sealed interface OpenListNotice {
         override val count: Int,
     ) : Counted
 
-    /** On the home only but for [NotStepped], with the names of what it is about but for [NeedsConnection]. */
+    /** On the home only but for [NotStepped], with the names of what it is about but for the last two. */
     sealed interface Named : OpenListNotice
 
     /** [list] was archived in its menu: says where it is (LIST-06.1). */
@@ -226,6 +226,9 @@ sealed interface OpenListNotice {
 
     /** A shared list left while its delete was sent is still there (LIST-04.3): the text has no name. */
     data object NeedsConnection : Named
+
+    /** Share or Stop sharing failed after its list was left (M2-335.1.1): the text has no name. */
+    data object SharingFailed : Named
 
     /** A message of changes that were not saved, in words with no name or count. */
     sealed interface Unsaved : OpenListNotice
