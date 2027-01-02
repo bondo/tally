@@ -105,8 +105,8 @@ internal fun HistoryEntry.onAgain(log: List<Pair<String?, HistoryEntry>>): ItemF
 /**
  * The fields that this step of an edit without a conflict wrote back to what [standing] leaves of the value before it,
  * as an older change of mine that wrote that value is undone: there is nothing of this one to take back. Not where
- * someone else wrote that value too, by the [log] of its item: then it is theirs to show. The log is empty when nobody
- * has looked.
+ * someone else wrote that value too, unseen by that older change, by the [log] of its item: then it is theirs to show.
+ * The log is empty when nobody has looked.
  */
 internal fun HistoryStep.undoneBelow(
     log: List<Pair<String?, HistoryEntry>>,
@@ -114,9 +114,13 @@ internal fun HistoryStep.undoneBelow(
 ): Set<ItemField> {
     val edit = (change as? HistoryChange.Edit)?.takeIf { log.isNotEmpty() } ?: return emptySet()
     val after = ItemValues(edit.after, have = false, createdAt = null)
-    val theirs = log.takeWhile { it.second != last }.filter { it.first != null }.map { after.after(it.second.change) }
+    val wrote = { entry: HistoryEntry, field: ItemField -> after.after(entry.change)[field] == edit.before[field] }
+    val (mine, theirs) = log.takeWhile { it.second != last }.partition { it.first == null }
+    val edits = mine.map { it.second }.filter { it.change is HistoryChange.Edit && (it.undoes ?: it.redoes) == null }
     return edit.fields
-        .filter { field -> theirs.none { it[field] == edit.before[field] } }
         .filter { standing(it, edit.before)[it] == edit.after[it] }
-        .toSet()
+        .filter { field ->
+            val older = edits.lastOrNull { wrote(it, field) }
+            theirs.none { (_, entry) -> older?.saw(entry) != true && wrote(entry, field) }
+        }.toSet()
 }

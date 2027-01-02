@@ -40,12 +40,12 @@ H5: after a Redo, Undo shows again what it had shown before that
   1 Milk>Rye; 1 Milk>Mine; 1 Milk>Rye; 1 Mine>Rye U3 Other; 1 Rye>Mine R3 Other => Rye, Milk | Rye
 H5: an Undo of mine that showed what was left of my other version is not someone else's
   1 Milk>Tea; 2 Tea>Milk; 3 Milk>Rye; 3 Milk>Tea; 3 Rye>Tea; 3 Tea>Rye; 3 Tea>Rye U6; 3 Rye>Tea U7; 3 Rye>Milk => Tea, Rye, Milk, Tea, Milk | Milk
+H5: nor is an Undo that writes a name of mine where someone else had written an older one
+  Anna Milk>Oat; 1 Milk>Rye; 1 Milk>Tea; 1 Rye>Tea; 1 Tea>Rye; 1 Tea>Rye U5; 1 Rye>Tea U6; 1 Rye>Milk => Tea, Rye, Oat, Milk | Milk
+H5: nor is an Undo of mine where she ended on the year that I had seen: it gives no step a second turn
+  Anna Milk>Milk/1991; 2 Milk/1991>Rye/1991; 3 Rye/1991>Tea/1991; 2 Rye/1991>Milk/1991 U3; 3 Tea/1991>Rye/1991 U4; 6 Rye/1991>Cola/1991; 2 Milk/1991>Mine/1991; 6 Cola/1991>Rye/1991 U7; 9 Rye/1991>Milk/1991; Anna Rye/1991>Rye/1992; Anna Rye/1992>Rye/1991; 9 Rye/1991>Oat; 9 Milk/1991>Rye/1991 U10; 2 Milk/1991>Soy => Milk, Rye, Rye/1991, Milk/1991 | Soy
 H5: a step counts from when it last wrote its value, not from the first time
   1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2; 2 Tea>Rye U3; 5 Rye>Cola; 1 Milk>Mine; 5 Cola>Rye U6; 8 Rye>Milk; 8 Rye>Oat; 8 Milk>Rye U9; 1 Milk>Soy; 1 Soy>Milk U12 => Rye, Milk, Rye, Milk | Soy
-H5: nor is one that writes a name of mine where someone else had written an older one
-  Anna Milk>Oat; 1 Milk>Rye; 1 Milk>Tea; 1 Rye>Tea; 1 Tea>Rye; 1 Tea>Rye U5; 1 Rye>Tea U6; 1 Rye>Milk => Tea, Rye, Oat, Milk | Milk
-H5: nor is an Undo of mine something new of hers where she ended on the year that I had seen
-  Anna Milk>Milk/1991; 2 Milk/1991>Rye/1991; 3 Rye/1991>Tea/1991; 2 Rye/1991>Milk/1991 U3; 3 Tea/1991>Rye/1991 U4; 6 Rye/1991>Cola/1991; 2 Milk/1991>Mine/1991; 6 Cola/1991>Rye/1991 U7; 9 Rye/1991>Milk/1991; Anna Rye/1991>Rye/1992; Anna Rye/1992>Rye/1991; 9 Rye/1991>Oat; 9 Milk/1991>Rye/1991 U10; 2 Milk/1991>Soy => Milk, Rye, Rye/1991, Milk/1991 | Soy
 """
 
 internal val stepsRunOutHistories = CASES.trim().lines().chunked(2) { (_, case) -> case.trim().substringBefore(" => ") }
@@ -75,7 +75,7 @@ class StepsRunOutTest :
             test(name) { TapCase(name, history, shown, mine).check() }
         }
 
-        test("H5: nor is one that writes only the name where someone else wrote only the year") {
+        test("H5: an Undo of mine that writes only the name is not someone else's where she wrote only the year") {
             val world = World()
             world.play("1 Milk>Rye/1970; Anna Rye/1970>Rye/1991; 2 Rye/1970>Tea/1970; 1 Rye/1970>Milk U2")
             world.play("2 Tea/1970>Rye/1970 U4; 6 Rye>Cola; 1 Milk>Mine; 6 Cola>Rye U7; 9 Rye>Milk")
