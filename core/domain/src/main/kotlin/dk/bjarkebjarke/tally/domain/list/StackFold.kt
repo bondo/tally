@@ -80,7 +80,8 @@ internal class StackFold(
                 val conflict = conflicts[key.id]
                 if (key.part == null || conflict == null) {
                     val log = logs.getValue(step.last.itemId).takeIf { others != null }.orEmpty()
-                    step.without(lost[key.id].orEmpty() + step.undoneBelow(log) { f, now -> standing(key.id, f, now) })
+                    val undone = step.undoneBelow(log, item.fields) { f, now -> standing(key.id, f, now) }
+                    step.without(lost[key.id].orEmpty() + undone)
                 } else {
                     val back =
                         conflict.undo(key.part, item, gone) { values ->
