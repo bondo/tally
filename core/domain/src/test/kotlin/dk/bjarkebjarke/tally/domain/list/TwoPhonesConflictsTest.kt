@@ -1,5 +1,6 @@
 package dk.bjarkebjarke.tally.domain.list
 
+import dk.bjarkebjarke.tally.domain.list.Conflicts.saw
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Add
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Edit
 import dk.bjarkebjarke.tally.domain.list.HistoryChange.Remove
@@ -17,7 +18,7 @@ import kotlin.random.Random
 
 // trace: M3-11.1.3.1 SYNC-04.1 SYNC-04.2 SYNC-04.3 SYNC-04.4 SYNC-04.5 SYNC-04.6
 // trace: M3-29 SYNC-04.1 SYNC-04.3 SYNC-04.6
-// trace: M3-11.1.3.1.2 SYNC-04.1 SYNC-04.4 SYNC-04.5
+// trace: M3-11.1.3.1.2 SYNC-04.1
 
 private const val ME = "me"
 private const val ANNA = "anna"
@@ -167,9 +168,48 @@ H5: both my phones wrote the same name, and a year each: redoing all ends on my 
   1 ->Milk; 2 Milk>Milk/1980; 2 Milk>Tea/1970; 2 Milk/1980>Tea/1980; 2 Tea/1980>Mine => Mine/1970, Tea/1970, Tea/1980, Milk/1980, Milk, - | Mine
 H5: both my phones undo their last change, on different names: undoing all once more does not end on a name of mine
   1 Milk>Rye; 1 Milk>Cola/1979; 1 Rye>Tea; 1 Tea>Rye U4; 1 Cola/1979>Milk U3 => Rye, Milk | Tea/1979
+H5: both my phones wrote the same name, one took it off and the other undid its own, the later one: one still stands
+  1 Milk>Rye; 1 Milk>Rye; 1 Rye>Milk; 1 Rye>Milk U3 => Rye, Milk | Milk
+H5: the same, but the older one is undone: the name goes with it, as both wrote it
+  1 Milk>Rye; 1 Milk>Rye; 1 Rye>Milk; 1 Rye>Milk U2 => Milk | Rye
+H5: the later of two equal names is undone, with another one in between: each that stands has its step
+  1 Milk>Rye; 1 Milk>Tea; 1 Rye>Tea; 1 Tea>Rye; 1 Tea>Rye U4 => Tea, Rye, Milk | Rye
+H5: I put the old name back twice, the second time in vain, and rename it again: that can be undone
+  1 Milk>Rye; 2 Rye>Milk U2; 1 Rye>Milk; 4 Milk>Rye; 1 Milk>Rye U4 => Milk | Rye
+H5: the later of two equal names is undone, the older one has a year: both come back in one step
+  1 Milk>Rye/1980; 1 Milk>Rye; 1 Rye/1980>Milk; 1 Rye>Milk U3 => Rye/1980, Milk | Milk
+H5: the later of two equal names is undone, the older one is over hers: Undo gets back to hers
+  Anna Milk>Oat; 2 Oat>Rye; 1 Milk>Rye; 2 Rye>Milk; 1 Rye>Milk U4 => Rye, Oat | Milk
+H5: the same with a year, and the older one was undone and redone: Undo shows hers
+  1 ->Milk; Anna Milk>Oat; 3 Oat>B/1980; 3 B/1980>Oat U4; 3 Oat>B/1980 R4; 2 Milk>B/1980; 7 B/1980>Milk/1980; 7 Milk/1980>Milk; 2 B/1980>Milk U7 => Milk/1980, B/1980, Oat, Oat | Milk
+H5: I undo a rename in two steps and my other phone one below it: its year does not come back
+  1 Milk>Rye/1980; 1 Milk>Milk/1970; 3 Rye/1970>Rye/1980 U3 Other; 1 Milk/1970>Tea; 3 Rye/1980>Milk U2 => Milk | Rye/1980
+H4: she wrote my name after I did, and I put the old one back having seen that: undoing my name shows hers
+  1 Milk>Rye; Anna Milk>Rye; 3 Rye>Milk; 3 Rye>Milk U2 => Rye | Rye
+H4: she wrote that name and put the old one back before I wrote it: it is mine, so it does not come back
+  Anna Milk>Rye; Anna Rye>Milk; 3 Milk>Rye; 4 Rye>Milk; 3 Rye>Milk U4 => Milk | Rye
 H5: my other phone put a name back from before my Redo of the add, unseen: undoing all still takes the item off
   1 ->Milk; 2 Milk>Rye; 3 Rye>Milk; 1 Milk>- U2; 5 ->Milk R2; 3 Milk>Rye U4; 5 Milk>Tea => Rye, Milk, - | Tea
 """
+
+/** Of Anna's log no more than [History.stacks] asks for. */
+private fun World.asked(): List<HistoryEntry> =
+    annas.filter { hers ->
+        mine.any { entry ->
+            val (edit, before) = entry.change as? Edit to mine.takeWhile { it != entry }
+            val older =
+                edit?.fields.orEmpty().map { field ->
+                    before.lastOrNull { (it.undoes ?: it.redoes) == null && it.wrote(field, edit?.before?.get(field)) }
+                }
+            val end = mine.lastOrNull { it.redoes == entry.id } ?: entry
+            hers.id.toInt() < end.id.toInt() && (older + entry).any { it != null && !it.saw(hers) }
+        }
+    }
+
+private fun HistoryEntry.wrote(
+    field: ItemField,
+    value: Any?,
+) = (change as? Edit)?.let { field in it.fields && it.after[field] == value } == true
 
 /** A phone offline from the start: it edits or removes Milk once, and taps Undo and Redo of that. */
 private fun oneChange(rnd: Random): World {
@@ -232,6 +272,19 @@ class TwoPhonesConflictsTest :
             val world = World().play("1 Milk>Rye; 2 Rye>Milk; 1 Rye>Milk U2")
             History.stacks(world.mine).undo.map { it.id } shouldBe listOf("3")
             world.stacks().undo shouldBe emptyList()
+        }
+
+        test("H4: my other phone took my undone name off, and she writes it after that: there is no step") {
+            val world = World().play("1 Milk>Rye; 2 Rye>Milk; 1 Rye>Milk U2; Anna Milk>Rye")
+            world.stacks().undo shouldBe emptyList()
+        }
+
+        test("H3: the same steps with no more of her log than they ask for") {
+            for ((_, case) in CASES.trim().lines().chunked(2)) {
+                val world = World().play(case.trim().substringBefore(" => "))
+                val asked = History.stacks(world.mine, others = mapOf(ANNA to world.asked()))
+                withClue(case) { world.stacks() shouldBe asked }
+            }
         }
 
         // trace: M3-11.1.3.1 ITEM-07.4
