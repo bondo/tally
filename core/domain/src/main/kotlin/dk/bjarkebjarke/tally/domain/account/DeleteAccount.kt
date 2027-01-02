@@ -50,6 +50,7 @@ enum class DeleteAccountCheck { Confirm, TransferFirst, NeedsConnection, Failed 
  * who joins between the read and the Delete household is deleted with it, as in Delete household. M1-32.4: the marker
  * saved between the sign-in and the first write lets the next start go on ([resume]), also day after day while the
  * history of the own lists is too long for one ([DeleteAccountResult.NextDay], AUTH-04.5); the account goes last.
+ * With the anonymise go the caller's own logs on those lists: they are closed, before the leave (M3-13).
  */
 class DeleteAccount(
     private val connectivity: Connectivity,

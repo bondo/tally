@@ -34,7 +34,7 @@ import kotlinx.coroutines.time.withTimeoutOrNull
  * items are asked for, as Firestore stores what it reads, and before each flag and page ([startedWithRoom], M2-372.4).
  * The history of the lists is deleted within [HistoryBudget.WITH_ACCOUNT] entries a day (M3.md H16): a list that is
  * over it is left for a later day, and so is every list once the day is over ([HistoryBudget.over]), as what holds a
- * page up would hold them up too.
+ * page up would hold them up too. No entry of another person's list goes ([HistoryBudget.OF_ANOTHER]).
  * [beforePage] and [afterStep]: the tests' hooks.
  */
 class FirestoreAccountLists internal constructor(
@@ -43,18 +43,21 @@ class FirestoreAccountLists internal constructor(
     private val beforePage: suspend (listId: String, itemIds: List<String>) -> Unit,
     private val afterStep: suspend (PassStep) -> Unit,
 ) {
+    private val logs = OwnLogs(session, afterStep)
+
     /**
      * The own-uid anonymise (M2.md L6, the anonymise rule of M2-12): on every list shared with [householdId] that
      * another person created, `createdBy` and `updatedBy` set to null where they are [uid] (one server query on each,
      * L11), in pages of [PAGE] items, each one batch of `update()`s naming only the keys it nulls, so `updatedAt`,
      * `have` and the counters stay. A list flagged `deleting` is not anonymised (the rules deny item updates there):
      * its delete is finished instead ([ListDeletePass]), which removes the items; what is left of its history then is
-     * its creator's to delete (M3.md H11), and nothing for this caller. A page that fails because an item changed
-     * (denied) or went (NOT_FOUND) in between reads the list again from the server and queries again, [PASSES] passes
-     * at most; a list that can no longer be read (gone, unshared) is done. A denied list query (the caller is no
-     * longer a member) is done too: nothing is left that the caller may write, and the lazy anonymise of Q1 A (M2-25)
-     * nulls the uid when a member opens the list. False when not signed in as [uid], offline, or a list is left
-     * unfinished.
+     * for whoever still sees the list (M3.md H11, H16), and nothing for this caller. Then, on either, their own logs
+     * are closed ([OwnLogs], M3-13). A page that fails because an item changed (denied) or went (NOT_FOUND) in between
+     * reads the list again from the server and queries again, [PASSES] passes at most; a list that can no longer be
+     * read (gone, unshared) is done, and its logs stay open while its items may hold the uid. A denied list query (the
+     * caller is no longer a member) is done too: nothing is left that the caller may write, and the lazy anonymise of
+     * Q1 A (M2-25) nulls the uid when a member opens the list. False when not signed in as [uid], offline, or a list
+     * is left unfinished, also as a page of a flagged one without an answer ended the day.
      */
     suspend fun anonymiseOwnItems(
         uid: String,
@@ -137,29 +140,34 @@ class FirestoreAccountLists internal constructor(
         val pass = ListDeletePass(session, list, uid, passes, afterStep)
         return when {
             session.historyBudget.over() -> OwnLists.Waiting
-            flag == null -> finish(uid, list)
+            flag == null -> pass.left(finish(pass, list, HistoryBudget.WITH_ACCOUNT))
             else -> pass.left(pass.run(HistoryBudget.WITH_ACCOUNT) { flag.await() })
         }
     }
 
     /**
-     * The pass of a list someone flagged, once the server holds every write this phone queued: a `Source.SERVER`
+     * The [pass] of a [list] someone flagged, once the server holds every write this phone queued: a `Source.SERVER`
      * read shows pending writes, so a flag of this phone's may not be on the server yet (PLAN 3.1 Delete list).
      */
     private suspend fun finish(
-        uid: String,
+        pass: ListDeletePass,
         list: DocumentReference,
-    ): OwnLists {
-        val pass = ListDeletePass(session, list, uid, session.deletePasses, afterStep)
-        val ended = pass.run(HistoryBudget.WITH_ACCOUNT) { started { list.firestore.waitForPendingWrites() }.await() }
-        return pass.left(ended)
-    }
+        limit: Int,
+    ): ListDeletion = pass.run(limit) { started { list.firestore.waitForPendingWrites() }.await() }
 
-    /** [finish] of the flagged [list] of another person, in [anonymiseOwnItems]. */
+    /**
+     * [finish] of the flagged [list] of another person, then the close of the own logs that are left. Not of a list
+     * that could no longer be read before its items were gone, as they may hold the uid; and not once the day is over:
+     * a close would wait behind the page without an answer.
+     */
     private suspend fun finishOthers(
         uid: String,
         list: DocumentReference,
-    ): Boolean = finish(uid, list) == OwnLists.Gone
+    ): Boolean {
+        val pass = ListDeletePass(session, list, uid, session.deletePasses, afterStep)
+        val left = pass.left(finish(pass, list, HistoryBudget.OF_ANOTHER))
+        return left != OwnLists.Left && !session.historyBudget.over() && (!pass.emptied || logs.close(list, uid))
+    }
 
     /** [anonymiseOwnItems] on [list], which was not flagged when it was listed. */
     private suspend fun anonymiseOn(
@@ -180,7 +188,7 @@ class FirestoreAccountLists internal constructor(
     ): Boolean? =
         try {
             sendPages(uid, list)
-            true
+            logs.close(list, uid)
         } catch (e: FirebaseFirestoreException) {
             if (e.code == PERMISSION_DENIED || e.code == NOT_FOUND) afterFailedPage(uid, list) else false
         }
