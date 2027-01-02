@@ -4,6 +4,7 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 import dk.bjarkebjarke.tally.account.DeleteAccountActions
 import dk.bjarkebjarke.tally.account.DeleteAccountDialogs
+import dk.bjarkebjarke.tally.account.DeletionGoesOnScreen
 import dk.bjarkebjarke.tally.secondfactor.SecondFactorSlot
 import dk.bjarkebjarke.tally.start.StartUiState
 
@@ -19,6 +20,7 @@ internal fun BeforeTheGates(
     if (state is StartUiState.FinishDeletion) {
         finishSecondFactor(state.ui.secondFactorNeeded) { DeleteAccountDialogs(state.ui, finishActions) }
     }
+    if (state is StartUiState.Deleting) DeletionGoesOnScreen()
     if (state is StartUiState.SigningOut) AccountAlone(account)
 }
 

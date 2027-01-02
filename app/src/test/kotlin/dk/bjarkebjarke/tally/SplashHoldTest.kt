@@ -57,6 +57,14 @@ class SplashHoldTest {
         holds() shouldBe false
     }
 
+    // trace: M3-13.3.1.1
+    @Test
+    fun releasesOnceTheStartSaysThatADeletionGoesOn() {
+        val holds = held()
+        state = StartUiState.Deleting
+        holds() shouldBe false
+    }
+
     @Test
     fun releasesAtTheCeilingWhileStillLoading() {
         val holds = held()

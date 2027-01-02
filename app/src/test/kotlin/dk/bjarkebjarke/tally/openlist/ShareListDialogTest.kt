@@ -40,6 +40,7 @@ import java.time.Instant
 
 // trace: M2-34 VIS-02.1 VIS-02.3 VIS-04.1 VIS-04.2 SYNC-03.1
 // trace: M2-335.1
+// trace: M2-335.1.1
 
 /** M2-34 (wireframes 10, 12, 33): the menu's Share and Stop sharing entries, the confirmations, the offline message. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -207,14 +208,17 @@ class ShareListDialogTest {
     /** The failure of the list "l1", which is not there, on its own screen: a message on it alone (M2-335.1). */
     @Test
     @Config(qualifiers = "en")
-    fun aFailureIsToldOnItsOwnListOnlyAndAgainWhenThatWasLeftBeforeItsEnd() {
+    fun aFailureIsToldOnItsOwnListOnlyAndIsForTheHomeWhenThatWasLeftBeforeItsEnd() {
         val model = model(FakeLists("sam", "h1"), online = true)
         val snackbar = SnackbarHostState()
         var shown by mutableStateOf("l1")
         compose.setContent {
             TallyTheme(false) {
                 OpenListScreenNoOps(OpenListUiState.Loading, snackbar = snackbar)
-                key(shown) { ShareListRoute(model, shown, snackbar) }
+                key(shown) {
+                    ShareListRoute(model, shown, snackbar)
+                    SharingFailedMessage(model, shown, Sharing.Private, over = false, snackbar)
+                }
             }
         }
         compose.waitForIdle()
@@ -224,10 +228,65 @@ class ShareListDialogTest {
         shown = "l2"
         compose.waitForIdle()
         compose.onNodeWithText(FAILED).assertDoesNotExist()
+        model.failedAway.value.map { it.listId } shouldBe listOf("l1")
         shown = "l1"
         compose.waitForIdle()
         compose.onNodeWithText(FAILED).assertIsDisplayed()
         compose.mainClock.advanceTimeBy(SHOWN_MS)
+        compose.onNodeWithText(FAILED).assertDoesNotExist()
+        model.changing.value.failed shouldBe emptyList()
+    }
+
+    /** A share of "l1" that failed, on its screen as [now] and [over] have it. */
+    private fun failedShare(
+        now: () -> Sharing?,
+        over: () -> Boolean,
+    ): ShareListViewModel {
+        val model = model(FakeLists("sam", "h1"), online = true)
+        val snackbar = SnackbarHostState()
+        compose.setContent {
+            TallyTheme(false) {
+                OpenListScreenNoOps(OpenListUiState.Loading, snackbar = snackbar)
+                ShareListRoute(model, "l1", snackbar)
+                SharingFailedMessage(model, "l1", now(), over(), snackbar)
+            }
+        }
+        compose.waitForIdle()
+        model.open("l1", ShareKind.Share, "Home")
+        compose.onNodeWithText("Share").performClick()
+        compose.mainClock.advanceTimeBy(SHOWN_MS)
+        return model
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun aFailureWaitsTillItsListIsReadAndNothingIsOverIt() {
+        var now by mutableStateOf<Sharing?>(null)
+        var over by mutableStateOf(false)
+        val model = failedShare({ now }, { over })
+        compose.onNodeWithText(FAILED).assertDoesNotExist()
+        over = true
+        now = Sharing.Private
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(SHOWN_MS)
+        compose.onNodeWithText(FAILED).assertDoesNotExist()
+        over = false
+        compose.onNodeWithText(FAILED).assertIsDisplayed()
+        model.left("l1") // from here the home says it
+        compose.onNodeWithText(FAILED).assertDoesNotExist()
+        model.opened("l1")
+        compose.mainClock.advanceTimeBy(SHOWN_MS)
+        model.changing.value.failed shouldBe emptyList()
+    }
+
+    /** #1885: also while a sheet is over it, so that the home does not say it either. */
+    @Test
+    @Config(qualifiers = "en")
+    fun aFailureOfAListThatIsAsAskedIsOverWithoutAMessage() {
+        var now by mutableStateOf<Sharing?>(null)
+        val model = failedShare({ now }, { true })
+        model.changing.value.failed.size shouldBe 1
+        now = Sharing.Shared(null)
         compose.onNodeWithText(FAILED).assertDoesNotExist()
         model.changing.value.failed shouldBe emptyList()
     }
