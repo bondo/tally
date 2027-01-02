@@ -149,8 +149,8 @@ enum class ItemTick {
 /** A delete (ITEM-03), queued at once as a counted batch, also offline (M2-20). */
 sealed interface ItemDelete {
     /**
-     * The [item] as the phone's copy held it when deleted, or as it was kept ([KeptLists]): what an [Items.undo]
-     * restores.
+     * The [item] as the phone's copy held it when deleted, with the changes made here that it lacked, or as it was kept
+     * when the copy had none ([KeptLists.latest]): what an [Items.undo] restores.
      */
     data class Deleted(
         val item: ListItem,
@@ -174,9 +174,9 @@ sealed interface ItemDelete {
 /** The Undo of a delete (ITEM-03, PLAN 3.2), queued at once as a counted create, also offline (M2-20.3). */
 enum class ItemUndo {
     /**
-     * Queued, or nothing to send: the phone's copy holds the item again (another phone's Undo, or a second tap), or
-     * [ItemSteps] took the removal back already, also when the item was removed again since; or not known yet, as the
-     * server is asked first ([Items.undo]).
+     * Queued, or nothing to send: the phone's copy holds the item again (another phone's Undo, or a second tap), or it
+     * is kept again ([KeptLists]), or [ItemSteps] took the removal back already, also when the item was removed again
+     * since; or not known yet, as the server is asked first ([Items.undo]).
      */
     Queued,
 
@@ -350,8 +350,8 @@ interface Items {
      * as M2-06's counted create (PLAN 3.2), planned on the phone's copy, or on what is kept of a new list the server
      * refused ([KeptLists]): nothing is sent when that holds the item again, but for one that this phone removed last
      * the server is asked first (M2-379); nor when [steps] took this removal back already, and [ItemUndo.ListFull] past
-     * the cap of M2.md L8. An item deleted before its add reached the server gets the server's time as `createdAt`: the
-     * copy held only this phone's estimate.
+     * the cap of M2.md L8. An item deleted before its add reached the server, or while it was only kept, gets the
+     * server's time as `createdAt`: only this phone's estimate was known.
      */
     suspend fun undo(
         listId: String,
