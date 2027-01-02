@@ -288,6 +288,8 @@ internal object ListDocs {
                 deleting = doc.getBoolean("deleting") ?: false,
                 schemaVersion = schemaVersion(doc),
                 sort = itemOrder(doc.get("sort")),
+                historyFrom =
+                    doc.getTimestamp(ListWrites.HISTORY_FROM, ESTIMATE)?.let { instant(doc, ListWrites.HISTORY_FROM) },
             )
         }
     }

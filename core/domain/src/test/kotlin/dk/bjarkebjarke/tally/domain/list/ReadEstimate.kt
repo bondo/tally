@@ -153,6 +153,16 @@ object ReadEstimate {
     fun closeOwnLogs(logs: Int): Int = billed(logs)
 
     /**
+     * To take [people] who are gone out of an open list's history (M3-13.1, M3.md H9): for each the two queries for an
+     * item that names them, and for the write of each of their [logs] the rules' reads, with their member doc if [shared].
+     */
+    fun closeFormerLogs(
+        people: Int,
+        logs: Int,
+        shared: Boolean,
+    ): Int = people * 2 * rulesPerDoc(shared) + logs * (ITEMS_LIST_READ + if (shared) SHARED_RULES_READS + 1 else 0)
+
+    /**
      * What one change of a shared list costs the overview listeners of [phones] phones on the Lists screen, other than
      * the creator's, which reads the list doc once more.
      */

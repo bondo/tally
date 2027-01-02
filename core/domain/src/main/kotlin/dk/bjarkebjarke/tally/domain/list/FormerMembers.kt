@@ -28,19 +28,28 @@ object FormerMembers {
 
     /**
      * Whether the household's members can change the pages of [items] for [caller]: [list] is editable and shared, and
-     * a uid on them is neither its creator's nor the caller's. When not, the caller alone stands for every member set,
-     * and the members are not read (PLAN 3.3).
+     * a uid on them, or of [writers] ([gone]), is neither its creator's nor the caller's. When not, the caller alone
+     * stands for every member set, and the members are not read (PLAN 3.3).
      */
     fun needsMembers(
         list: TallyList,
         caller: String,
         items: List<ListItem>,
+        writers: Set<String?> = emptySet(),
     ): Boolean {
-        val alone = setOf(caller)
-        return list.editable &&
-            list.sharedWith != null &&
-            items.any { isFormer(it.createdBy, list, alone) || isFormer(it.updatedBy, list, alone) }
+        val uids = items.flatMap { listOf(it.createdBy, it.updatedBy) } + writers
+        return list.editable && list.sharedWith != null && uids.any { isFormer(it, list, setOf(caller)) }
     }
+
+    /**
+     * Those of [writers], who have logs in [list]'s history (null: a closed one), whose logs are to be closed (M3.md
+     * H9): the former ones, so never the creator; nobody when [list] is not editable.
+     */
+    fun gone(
+        list: TallyList,
+        current: Set<String>,
+        writers: Set<String?>,
+    ): Set<String?> = writers.filter { list.editable && isFormer(it, list, current) }.toSet()
 
     /**
      * The updates that null every former uid of [items], in their order, in pages of [PAGE]; none when [list] is not
