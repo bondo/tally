@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.bjarkebjarke.tally.connectivity.WaitAnnouncement
 import dk.bjarkebjarke.tally.domain.connectivity.BannerState
+import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetTarget
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetUiState
 import dk.bjarkebjarke.tally.itemsheet.ItemSheetViewModel
@@ -30,7 +31,8 @@ import dk.bjarkebjarke.tally.rememberConfigurationChange
  * snapshots follow each other, and a re-order must not show during the animation; an item's name or have shows at once,
  * an added item shows last and a removed one leaves at once, and the server's order applies once it has finished.
  * [covered]: a dialog of the caller is over the list. [listName]: what the Lists screen calls it, for the top bar
- * until the list is read (M2-384).
+ * until the list is read (M2-384). [sharingFailed] says that a change of sharing failed: it gets who the list is shared
+ * with, null until it is read, and whether a dialog or a sheet is over it.
  */
 @Composable
 fun OpenListRoute(
@@ -49,6 +51,7 @@ fun OpenListRoute(
     onShowLists: () -> Unit = onBack,
     listName: String? = null,
     waitAnnouncement: WaitAnnouncement? = null,
+    sharingFailed: @Composable (now: Sharing?, over: Boolean) -> Unit = { _, _ -> },
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
     val dragging by model.dragging.collectAsStateWithLifecycle()
@@ -72,7 +75,9 @@ fun OpenListRoute(
     // Only a list that is gone takes its sheet with it: a sheet restored while the list is still being read is kept.
     SideEffect { if (state == OpenListUiState.Gone) sheet.close() }
     val sorting = rememberSorting(id, state)
-    val notice = noticeToShow(model, over = sheetState.target != null || covered || sorting.value)
+    val over = sheetState.target != null || covered || sorting.value
+    val notice = noticeToShow(model, over)
+    sharingFailed(loaded?.sharing, over)
     OpenListScreen(
         heldOpenItems(dragging?.shown ?: state, transitionRunning),
         held = dragging?.held,

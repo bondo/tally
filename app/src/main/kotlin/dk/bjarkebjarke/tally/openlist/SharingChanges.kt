@@ -3,6 +3,7 @@ package dk.bjarkebjarke.tally.openlist
 import dk.bjarkebjarke.tally.ApplicationScope
 import dk.bjarkebjarke.tally.domain.list.ListSharing
 import dk.bjarkebjarke.tally.domain.list.Lists
+import dk.bjarkebjarke.tally.domain.list.Sharing
 import dk.bjarkebjarke.tally.domain.session.SessionState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,10 +15,18 @@ import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Share or Stop sharing of the list [listId] failed. No two are equal. */
+/** The change [kind] of the list [listId] failed. No two are equal. */
 class SharingFailed(
     val listId: String,
-)
+    val kind: ShareKind,
+) {
+    /** Whether the change was made after all, its answer lost: its list, as it is [now], is as asked (#1885). */
+    fun wasMade(now: Sharing?): Boolean =
+        when (kind) {
+            ShareKind.Share -> now is Sharing.Shared
+            ShareKind.Stop -> now == Sharing.Private
+        }
+}
 
 /** The number of each list's change [onTheirWay], one of a list at a time, and those that [failed], till told of. */
 data class SharingState(
@@ -61,7 +70,7 @@ class SharingChanges
             if (id in before.onTheirWay) return
             scope.launch {
                 val came = if (kind == ShareKind.Share) lists.share(id) else lists.stopSharing(id)
-                val failed = if (came.isTold()) listOf(SharingFailed(id)) else emptyList()
+                val failed = if (came.isTold()) listOf(SharingFailed(id, kind)) else emptyList()
                 now.update { state ->
                     if (state.onTheirWay[id] != change) return@update state
                     SharingState(state.onTheirWay - id, state.failed + failed)
