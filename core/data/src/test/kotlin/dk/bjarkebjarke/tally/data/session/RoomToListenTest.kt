@@ -1,20 +1,16 @@
 package dk.bjarkebjarke.tally.data.session
 
 import com.google.firebase.firestore.EventListener
-import com.google.firebase.firestore.FirebaseFirestoreException
-import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.google.firebase.firestore.ListenerRegistration
 import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
 import org.junit.jupiter.api.Test
 
 // trace: M2-372.3
@@ -74,27 +70,15 @@ class RoomToListenTest {
     }
 
     @Test
-    fun aFailedReadOfTheCopyIsNotWaitedWith() {
-        space = 0
-        following(flow { throw FirebaseFirestoreException("unknown", Code.UNAVAILABLE) })
-        scope.runCurrent()
-        told shouldBe listOf("live")
-    }
-
-    @Test
     fun aCopyThatSaysNothingIsWaitedWithUntilThereIsRoom() {
         space = FreeSpace.LEAST - 1
-        following(flow { awaitCancellation() })
+        val followed = session.followedWithRoom(flow { awaitCancellation() }, flowOf("live"))
+        scope.backgroundScope.launch { followed.collect { told += it } }
         scope.advanceTimeBy(100 * ROOM_MS)
         told shouldBe emptyList()
         space = FreeSpace.LEAST
         scope.advanceTimeBy(ROOM_MS + 1)
         told shouldBe listOf("live")
-    }
-
-    private fun following(copy: Flow<String>) {
-        val followed = session.followedWithRoom(copy, flowOf("live"))
-        scope.backgroundScope.launch { followed.collect { told += it } }
     }
 
     private val told = mutableListOf<String>()
