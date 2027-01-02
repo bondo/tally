@@ -120,15 +120,15 @@ class NameStepViewModelTest {
         names.saving = NameSaving.NoRoom
         viewModel.save()
         val typed = NameStepUiState(name = "Sammy", fromGoogle = true)
-        viewModel.uiState.value shouldBe typed.copy(outOfStorage = true)
+        viewModel.uiState.value shouldBe typed.copy(outOfStorage = true, refusals = 1)
         viewModel.messageShown()
-        viewModel.uiState.value shouldBe typed
+        viewModel.uiState.value shouldBe typed.copy(refusals = 1)
         names.saved shouldBe emptyList()
         viewModel.save() // still full: told of again
-        viewModel.uiState.value.outOfStorage shouldBe true
+        viewModel.uiState.value shouldBe typed.copy(outOfStorage = true, refusals = 2)
         names.saving = NameSaving.Queued
         viewModel.save() // room again, before the message was over
-        viewModel.uiState.value shouldBe typed
+        viewModel.uiState.value shouldBe typed.copy(refusals = 2)
         names.saved shouldBe listOf("Sammy")
     }
 

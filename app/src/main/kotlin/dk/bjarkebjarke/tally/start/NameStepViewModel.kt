@@ -74,11 +74,16 @@ class NameStepViewModel
                 state.update { it.copy(nameError = error) }
                 return
             }
-            state.update { it.copy(busy = true, outOfStorage = false) }
+            state.update { it.copy(busy = true) }
             viewModelScope.launch {
                 val saving = names.saveName(Validation.normalizedName(current.name))
-                state.update { it.copy(busy = false, outOfStorage = saving == NameSaving.NoRoom) }
+                state.update { it.saved(saving) }
             }
+        }
+
+        private fun NameStepUiState.saved(saving: NameSaving): NameStepUiState {
+            val noRoom = saving == NameSaving.NoRoom
+            return copy(busy = false, outOfStorage = noRoom, refusals = if (noRoom) refusals + 1 else refusals)
         }
 
         /** The screen has shown that the phone is out of storage: it does not show it again. */
@@ -99,4 +104,6 @@ data class NameStepUiState(
     val busy: Boolean = false,
     /** The name was not saved, as the phone has too little free space (SYNC-01.7): said once. */
     val outOfStorage: Boolean = false,
+    /** How many saves a full phone refused, so that the screen tells one from the next. */
+    val refusals: Int = 0,
 )

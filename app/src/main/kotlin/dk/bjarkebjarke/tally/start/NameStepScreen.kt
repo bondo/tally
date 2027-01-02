@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -92,13 +93,12 @@ fun NameStepScreen(
 ) {
     val snackbars = remember { SnackbarHostState() }
     val keyboard = LocalSoftwareKeyboardController.current
-    SnackbarMessage(snackbars, state.outOfStorage, R.string.open_list_out_of_storage) {
-        keyboard?.hide()
-        actions.onMessageShown()
-    }
-    val onContinue = {
-        snackbars.currentSnackbarData?.dismiss() // the last try's message: quick taps do not queue it
-        actions.onContinue()
+    // Each refusal says it anew and takes the last one's message away, also one within the same frame (R1-02 of #1990).
+    key(state.refusals) {
+        SnackbarMessage(snackbars, state.outOfStorage, R.string.open_list_out_of_storage) {
+            keyboard?.hide()
+            actions.onMessageShown()
+        }
     }
     Scaffold(
         modifier,
@@ -135,10 +135,10 @@ fun NameStepScreen(
                 singleLine = true,
                 keyboardOptions =
                     KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { onContinue() }),
+                keyboardActions = KeyboardActions(onDone = { actions.onContinue() }),
             )
             Button(
-                onContinue,
+                actions.onContinue,
                 Modifier.fillMaxWidth().padding(top = Spacing.s).testTag(NAME_STEP_CONTINUE_TAG),
                 enabled = !state.busy,
             ) { Text(stringResource(R.string.gate_name_continue)) }

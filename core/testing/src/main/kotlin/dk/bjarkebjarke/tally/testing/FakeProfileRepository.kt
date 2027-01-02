@@ -30,10 +30,10 @@ class FakeProfileRepository(
         return saving
     }
 
-    /** As the server would: saves only while [name] is null. */
+    /** As the server would: saves only while [name] is null, and as [saveName] only when it ends Queued. */
     override suspend fun saveNameIfNone(name: String) {
         steps += "saveNameIfNone"
-        if (this.name.value == null) saved += name
+        if (this.name.value == null && saving == NameSaving.Queued) saved += name
     }
 
     override suspend fun rename(name: String): Renaming {
