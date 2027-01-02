@@ -279,6 +279,7 @@ STRICT_MODULES = [
     "test_pr_next",
     "test_collab_inbox",
     "test_startup_measure_prtt",
+    "test_guards_cli_flags",
 ]
 
 
