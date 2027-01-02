@@ -158,6 +158,10 @@ H5: my other phone put the name from before my second rename back: that is passe
   1 Milk>Rye; 1 Milk>Tea; 3 Tea>Milk; 1 Tea>Milk U3 => Rye, Milk | Milk
 H5: my other phone renamed my name, then I undo mine unseen: its name is gone and mine does not come back
   1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2 => Milk | Rye
+H5: both my phones wrote the same name, and a step over it that Undo passed over writes the old one: it stays away
+  1 Milk>Rye; 1 Milk>Rye; 1 Rye>Tea; 4 Tea>Milk; 4 Tea>Rye U4 => Milk | Tea
+H5: the same with the old name that both had put back: the undone name over it does not come back
+  1 Milk>Rye; 2 Rye>Milk; 2 Rye>Milk; 2 Milk>Tea; 5 Tea>Rye; 5 Tea>Milk U5 => Rye, Milk | Tea
 H5: my other phone wrote back what my Undo did, over a name that both had written: one Undo takes that off
   1 Milk>Tea; 1 Milk>Tea; 3 Tea>Rye; 4 Rye>Tea; 4 Rye>Tea U4 => Milk | Rye
 H4: she put the old name back and I wrote mine again: once that is undone, Undo still says that she changed the first
