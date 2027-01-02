@@ -16,6 +16,7 @@ import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyAppNoOps
 import dk.bjarkebjarke.tally.account.AccountRoute
 import dk.bjarkebjarke.tally.account.AccountViewModel
+import dk.bjarkebjarke.tally.account.IdleServer
 import dk.bjarkebjarke.tally.account.YourNameViewModel
 import dk.bjarkebjarke.tally.account.idleDeleteAccount
 import dk.bjarkebjarke.tally.account.idleDeleteAccountViewModel
@@ -124,6 +125,7 @@ class StartSigningOutTest {
     private fun start(
         name: NameState = NameState { flow { awaitCancellation() } },
         deletionMarker: DeletionMarker = FakeDeletionMarker(),
+        server: IdleServer = IdleServer(),
     ): StartViewModel {
         val viewModel =
             StartViewModel(
@@ -137,7 +139,7 @@ class StartSigningOutTest {
                     signOut,
                 ),
                 applicationScope,
-                ResumeDeletion(idleDeleteAccount(marker = deletionMarker), FakeAccountProfiles()),
+                ResumeDeletion(idleDeleteAccount(answers = server, marker = deletionMarker), FakeAccountProfiles()),
                 StartListDeletes(FakeLists("me"), noPrune(), noneLost(), applicationScope),
             )
         val account =
@@ -191,6 +193,20 @@ class StartSigningOutTest {
     fun accountStaysWhileTheGatesAnswerButTheDeletionCheckHasNot() {
         aSignOutRuns()
         val viewModel = start(FakeNameState(), unreadMarker)
+        viewModel.uiState.value shouldBe StartUiState.SigningOut
+        signOutRow.assertIsNotEnabled()
+    }
+
+    // trace: M3-13.3.1.1
+
+    /** Signing out cancels the deletion, so the start does not say that it goes on. */
+    @Test
+    fun accountStaysAlsoWhileAnUnfinishedDeletionGoesOn() {
+        aSignOutRuns()
+        val viewModel =
+            start(FakeNameState(), FakeDeletionMarker(saved = "me"), IdleServer(hold = CompletableDeferred()))
+        compose.waitForIdle()
+        viewModel.deletion.value shouldBe ResumeState.Deleting
         viewModel.uiState.value shouldBe StartUiState.SigningOut
         signOutRow.assertIsNotEnabled()
     }

@@ -135,8 +135,9 @@ class DeleteAccount(
      * marker says may have written, from where it stopped, without asking for the sign-in (when Firebase wants one,
      * SignInAgain: the user signs in again and [invoke] goes on). Null when nobody is signed in or the marker is of no
      * one or another uid: nothing to finish. Offline it needs a connection, with nothing written and the marker kept.
+     * [deleting] is called once the deletion goes on, before its first read.
      */
-    suspend fun resume(): DeleteAccountRun? {
+    suspend fun resume(deleting: () -> Unit = {}): DeleteAccountRun? {
         val uid = start.signedInUid()
         return when {
             uid == null || marker.uid() != uid -> {
@@ -148,6 +149,7 @@ class DeleteAccount(
             }
 
             else -> {
+                deleting()
                 run(uid, marked = true)
             }
         }
