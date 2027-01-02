@@ -10,10 +10,12 @@ import java.time.Instant
  * A removal in conflict has only the first, in two parts, as one write cannot do both once an Undo has brought the item
  * back: its name and years, and below that its check ([Part.Check]). While the item is gone, the first part brings it
  * back as a whole. A late Undo or Redo that replaced something unseen has that first step too, under its own id.
+ * [leftOvers]: those of which an Undo took back what they had left over ([LeftOvers]), a step without a conflict.
  */
 internal class StackFold(
     private val mine: List<HistoryEntry>,
     private val others: Map<String, Collection<HistoryEntry>>?,
+    leftOvers: Set<String>,
 ) {
     /** All entries of each item, but the moves of others: those count for nothing here (M2.md K17). */
     private val logs =
@@ -56,6 +58,11 @@ internal class StackFold(
         for (entry in mine) {
             val id = entry.about
             val undos = conflicts[id]?.undos.orEmpty().size
+            val leftOver = entry.undoes in leftOvers && id !in conflicts
+            if (leftOver && id !in stands) {
+                stands[id] = true
+                undoable[Key(id)] = byId.getValue(id).step(id, null)
+            }
             add(entry)
             val conflict = conflicts[id]
             val counts = conflict == null || conflict.undos.size < undos
@@ -66,7 +73,8 @@ internal class StackFold(
             val theirs =
                 conflict != null && entry.change.written().any { it in conflict.theirs && it in conflict.hers }
             val both = theirs || (conflict != null && entry.undoes == null)
-            shownSteps.add(id, entry, counts, both)
+            // That of a left-over is new to no step: one of them could show its value again after each.
+            if (!leftOver) shownSteps.add(id, entry, counts, both)
         }
     }
 
@@ -420,7 +428,7 @@ internal class StackFold(
 private fun <K, V> MutableMap<K, V>.raise(keys: List<K>) = keys.forEach { key -> remove(key)?.let { put(key, it) } }
 
 /** What this entry is about: the change that it undoes or redoes, or itself. */
-private val HistoryEntry.about get() = undoes ?: redoes ?: id
+internal val HistoryEntry.about get() = undoes ?: redoes ?: id
 
 /** It wrote the whole item, and so replaced all before it: without a conflict only what is later counts. */
 private val HistoryEntry.whole get() = change is HistoryChange.Add || change is HistoryChange.Remove

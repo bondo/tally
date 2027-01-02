@@ -84,16 +84,16 @@ H5: the same, its Undo puts a year back that it had taken off
   1 ->Milk; 2 Milk>Tea/1980; 2 Tea/1980>Tea; 2 Tea>Tea/1980 U4; 2 Milk>- => Tea/1980, Milk, - | -
 H2: two phones show my older name at the same time: that counts once
   1 Milk>Rye; 1 Milk>Mine; 3 Mine>Rye U3 Other; 3 Mine>Rye U3 Other => Milk | Mine
-H5: an Undo of my other phone had put my year back before I renamed it: the value from before both has it
-  1 Milk>Milk/1980; 2 Milk/1980>Rye; 2 Milk/1980>Milk U2; 3 Rye>Milk/1980 U3; Anna Milk/1980>Oat/1980; 5 Milk/1980>Mine => Oat, Milk/1980 | Mine
+H5: an Undo of my other phone had put my undone year back before I renamed it: Undo shows that, then the old value
+  1 Milk>Milk/1980; 2 Milk/1980>Rye; 2 Milk/1980>Milk U2; 3 Rye>Milk/1980 U3; Anna Milk/1980>Oat/1980; 5 Milk/1980>Mine => Oat, Milk/1980, Milk | Mine
 H4: she wrote the year that I had undone, and my Undo had shown it: my removal gives it back
   1 Milk>Milk/1980; Anna Milk/1980>Milk; Anna Milk>Milk/1980; 1 Milk/1980>Milk U2; 5 Milk>Milk/1980 U5 Other; 6 Milk/1980>Rye; 6 Rye>Milk/1980 U7; 7 Rye>- => Milk/1980 | -
 H5: the same with an edit over her new name
   1 Milk>Milk/1980; Anna Milk/1980>Milk; Anna Milk>Milk/1980; 1 Milk/1980>Milk U2; 5 Milk>Milk/1980 U5 Other; Anna Milk/1980>Oat/1980; 6 Milk/1980>Rye/1990 => Oat/1990, Milk/1980 | Rye/1990
 H5: the same Undo of my other phone, but mine was made without having seen it: that name does not come back
   1 Milk>Rye; 2 Rye>Mine; 2 Rye>Milk U2; 3 Mine>Rye U3; 4 Milk>Tea => Milk | Tea
-H5: my year was put back after I had undone and redone the add: the value from before both has it
-  1 ->Milk; 2 Milk>Milk/1980; 3 Milk/1980>Rye; 3 Milk/1980>Milk U3; 5 Rye>- U2; 6 ->Rye R2; 4 Rye>Milk/1980 U4; Anna Milk/1980>Oat/1980; 8 Milk/1980>Mine => Oat, Milk/1980, Milk/1980 | Mine
+H5: my undone year was put back after I had undone and redone the add: Undo shows that, then the old value
+  1 ->Milk; 2 Milk>Milk/1980; 3 Milk/1980>Rye; 3 Milk/1980>Milk U3; 5 Rye>- U2; 6 ->Rye R2; 4 Rye>Milk/1980 U4; Anna Milk/1980>Oat/1980; 8 Milk/1980>Mine => Oat, Milk/1980, Milk, Milk | Mine
 H5: my other phone put a name back after my Redo of the add, and mine had seen it: the value from before both is that one
   1 ->Milk; 2 Milk>Rye; 3 Rye>Milk; 1 Milk>- U2; 5 ->Milk R2; 3 Milk>Rye U4; Anna Rye>Oat; 7 Rye>Tea => Oat, Rye, Rye, Rye | Tea
 H5: a name that I had undone and that was not on the list when I made my change does not come back

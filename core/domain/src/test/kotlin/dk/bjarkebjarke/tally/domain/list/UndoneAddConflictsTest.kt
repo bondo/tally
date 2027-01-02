@@ -364,7 +364,7 @@ class UndoneAddRandomTest :
     FunSpec({
         // She writes after my add, then the entries of two phones that saw only that add land in turn.
         // Where I had replaced her name or year unseen, the last step is to the value from before both.
-        // My values are never hers here: the same ones from her and both my phones are M3-11.1.3.1.3.
+        // My values are never hers here: the same ones from her and both my phones are M3-11.1.3.1.4.
         test("random: Undo all ends without the item, or on her values or the old if she wrote it, each time") {
             checkAll(1000, Arb.long()) { seed ->
                 val (rnd, world) = Random(seed) to World().play("1 ->Milk")
