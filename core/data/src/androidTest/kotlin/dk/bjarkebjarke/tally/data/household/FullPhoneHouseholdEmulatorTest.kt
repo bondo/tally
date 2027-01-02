@@ -132,10 +132,10 @@ class FullPhoneHouseholdEmulatorTest {
             assertEquals(invites, codes(details.openInvites(home)).size)
             room(looks = 1) // the Leave's, not its page's
             assertEquals(Leaving.NoRoom, households.leave(home))
+            room()
             assertEquals(invites, codes(details.openInvites(home)).size)
             assertTrue(bob in members(home))
             assertNull(read(list)["sharedWith"]) // as in any Leave that is interrupted
-            room()
             assertEquals(Leaving.Left, households.leave(home))
             assertEquals(listOf(null), fields("users/$bob", "householdId"))
         }
@@ -152,15 +152,20 @@ class FullPhoneHouseholdEmulatorTest {
             assertEquals(Revoking.Revoked, details.revokeInvite(code))
         }
 
+    /** R1-01 of #1989: the household screen reads them at each return to it, and Firestore stores what it reads. */
     @Test
-    fun anExpiredInviteStaysAndTheOpenOnesAreStillRead() =
+    fun theOpenInvitesAreNotReadUntilThereIsRoomAndAnExpiredOneStaysTillThen() =
         fixture {
             val (home) = withBob()
             now -= 2 * Invites.LIFETIME_MS
             val expired = checkNotNull(households.inviteCode(home))
             now += 2 * Invites.LIFETIME_MS
             val open = checkNotNull(households.inviteCode(home))
-            room(looks = 0)
+            for (reads in 0..1) { // not the household, then not the invites
+                room(reads)
+                assertNull("$reads", details.openInvites(home))
+            }
+            room(looks = 2) // both reads', not the delete's
             assertEquals(setOf(open), codes(details.openInvites(home)))
             assertEquals(setOf(open, expired), invitesOf(home))
             room()
