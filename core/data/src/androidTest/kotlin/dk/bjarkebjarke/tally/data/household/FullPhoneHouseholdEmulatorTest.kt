@@ -5,8 +5,6 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.account.FirebaseAccountDeletion
 import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
-import dk.bjarkebjarke.tally.data.list.str
-import dk.bjarkebjarke.tally.data.list.update
 import dk.bjarkebjarke.tally.domain.account.Renaming
 import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
@@ -26,7 +24,6 @@ import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import dk.bjarkebjarke.tally.domain.list.ListCreation
 import dk.bjarkebjarke.tally.domain.list.ListKind
 import dk.bjarkebjarke.tally.domain.list.ListSharing
-import dk.bjarkebjarke.tally.testing.android.EmulatorRest
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
@@ -253,18 +250,19 @@ class FullPhoneHouseholdEmulatorTest {
             val deletion = FirebaseAccountDeletion(auth, session)
             val (home) = withBob()
             val ann = checkNotNull(start.signedInUid())
-            EmulatorRest.commitAsAdmin(update("users/$ann", "name" to str("Annie")), idempotent = true)
             room(looks = 0)
             assertNull(start.read(ann))
             assertNull(deletion.hasOtherMembers(ann, home))
             val own = session.firestore().document("users/$ann")
-            assertEquals("Ann", own.get(Source.CACHE).await()["name"]) // the server was not asked
+            assertTrue(runCatching { own.get(Source.CACHE).await() }.isFailure) // the sign-in emptied the copy
             for (reads in 1..2) { // the user's doc, then the own member doc too
                 room(reads)
                 assertNull("$reads", start.read(ann))
             }
-            room()
+            room(looks = 3) // and the household
             assertEquals(HouseholdFacts.InHousehold(home, true, HouseholdDoc.Live(ann)), start.read(ann))
+            assertNull(deletion.hasOtherMembers(ann, home)) // Delete account's next read
+            room()
             assertEquals(true, deletion.hasOtherMembers(ann, home))
         }
 

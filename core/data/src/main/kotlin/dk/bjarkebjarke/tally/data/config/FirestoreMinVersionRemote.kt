@@ -3,6 +3,8 @@ package dk.bjarkebjarke.tally.data.config
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import dk.bjarkebjarke.tally.data.session.FirestoreSession
+import dk.bjarkebjarke.tally.data.session.NoRoomException
+import dk.bjarkebjarke.tally.data.session.roomToListen
 import dk.bjarkebjarke.tally.domain.config.MinVersionRemote
 import dk.bjarkebjarke.tally.domain.session.readAgainIfCut
 import kotlinx.coroutines.CancellationException
@@ -14,13 +16,18 @@ import kotlinx.coroutines.tasks.await
  * or field is a success of `null`; anything else that goes wrong is a failed [Result], never a throw. A clear of the
  * session (the signed-out cleanup at a signed-out start, or Firebase's own sign-out at a warm return) can terminate the
  * instance under the read: it then reads once more on the new instance (#407, [readAgainIfCut]) within the update
- * gate's time limit.
+ * gate's time limit. On a full phone nothing is read, as Firestore stores what it reads: it fails as offline, so the
+ * last minimum read holds till a return with room (M2-372.3.1).
  */
 class FirestoreMinVersionRemote(
     private val session: FirestoreSession,
 ) : MinVersionRemote {
     override suspend fun fetch(): Result<Long?> =
-        readAgainIfCut(session::firestore, session::holds, CUT_CHECK_MS, ::read)
+        if (session.roomToListen()) {
+            readAgainIfCut(session::firestore, session::holds, CUT_CHECK_MS, ::read)
+        } else {
+            Result.failure(NoRoomException())
+        }
 
     private suspend fun read(instance: FirebaseFirestore): Result<Long?> {
         val get =

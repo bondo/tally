@@ -60,6 +60,7 @@ All in suite I, against the Firestore emulator.
 | Read-back after a refused write | `ListReadBackEmulatorTest#aRenameOfANewListFoundByItsReadBackIsToldOfOnceTheListIsDeletedElsewhere` |
 | Undo and redo | `ItemStepsEmulatorTest#eachKindOfChangeIsUndoneAndRedoneOnline` |
 | Order, pin, archive | `OrderChoiceEmulatorTest#bothPhonesShowEveryItemInMyOrderAndTodaysOrderAndMyOrderAgainAsItWas`, `ItemOrdersEmulatorTest#another_phones_choice_and_move_arrive`, `OrderChoiceEmulatorTest#movesAreTakenBackAndMadeAgainOnline`, `PinnedListsEmulatorTest#aPinAndAnUnpinShowAndReachTheServerAndLeaveTheRestOfTheDoc`, `ArchivedListsEmulatorTest#anArchiveTakesThePinOffAndBringBackDoesNotRestoreIt` |
+| The user's own doc on a full phone, read once from the phone's copy (`usersDoc`) | `FullPhoneOwnDocEmulatorTest#theOwnDocComesFromTheCopyOnAFullPhoneAndIsFollowedOnceThereIsRoom` |
 | Users doc listener with metadata changes, reporting a write not yet sent (`usersDoc`) | `UsersDocUnsentEmulatorTest#aPinNotSentIsAnUnsentChangeTurnsOverdueAndIsNoLongerOnceSent` |
 | Server list ids, export, server copy, former members' uids | `ServerListIdsEmulatorTest#theIdsAreTheOwnListsAndThoseSharedWithTheHousehold`, `ExportEmulatorTest#theSourceReadsOwnAndHouseholdListsOnceEachWithTheirItemsAndNoListBeingDeleted`, `LostAfterRestartEmulatorTest#theServersCopyWaitsForTheQueueAndShowsNoUnsentChange`, `FormerMembersEmulatorTest#aRemovedMembersAndALeaversUidsGoAndACurrentMembersAndTheCreatorsStay` |
 

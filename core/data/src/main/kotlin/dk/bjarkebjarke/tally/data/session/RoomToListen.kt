@@ -2,11 +2,13 @@ package dk.bjarkebjarke.tally.data.session
 
 import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.EventListener
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
 import dk.bjarkebjarke.tally.data.list.emitUntil
 import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.take
@@ -19,7 +21,7 @@ import kotlinx.coroutines.launch
 internal fun FirestoreSession.roomToListen(): Boolean = FreeSpace.enough(freeSpace())
 
 /** True once there is [roomToListen], at once or by a look each [ROOM_MS]: nothing tells of freed space. */
-private suspend fun FirestoreSession.awaitRoom(): Boolean {
+internal suspend fun FirestoreSession.awaitRoom(): Boolean {
     while (!roomToListen()) delay(ROOM_MS)
     return true
 }
@@ -46,13 +48,33 @@ internal fun <S : Any> FirestoreSession.listening(
     snapshots: ((EventListener<S>) -> ListenerRegistration?) -> Flow<S> = { snapshots(register = it) },
     register: (EventListener<S>) -> ListenerRegistration?,
 ): Flow<S> =
+    followedWithRoom(
+        snapshots { told -> read()?.addOnSuccessListener { told.onEvent(it, null) }?.let { NOTHING } },
+        snapshots { register(it)?.leftWithRoom(this) },
+    )
+
+/**
+ * [live], which starts a listener, once there is [roomToListen]; until then the first value of [copy], which reads the
+ * phone's copy. A [copy] that fails, as [told] does for a document the phone does not know, is not waited with.
+ */
+internal fun <S : Any> FirestoreSession.followedWithRoom(
+    copy: Flow<S>,
+    live: Flow<S>,
+): Flow<S> =
     flow {
         if (!roomToListen()) {
             // it ends after that one, so a write it saw unsent counts till it is sent, not till there is room
-            val once = snapshots { told -> read()?.addOnSuccessListener { told.onEvent(it, null) }?.let { NOTHING } }
-            emitUntil(once.take(1), ::awaitRoom)
+            val shown = flow { emitUntil(copy.take(1), ::awaitRoom) }
+            emitAll(shown.catch { if (it !is FirebaseFirestoreException) throw it })
         }
-        emitAll(snapshots { register(it)?.leftWithRoom(this@listening) })
+        emitAll(live)
     }
+
+/** Tells [listener] what this read of the phone's copy finds, or how it failed: a registration with nothing to end. */
+internal fun <S : Any> Task<S>.told(listener: EventListener<S>): ListenerRegistration {
+    addOnSuccessListener { listener.onEvent(it, null) }
+    addOnFailureListener { listener.onEvent(null, it as? FirebaseFirestoreException) }
+    return NOTHING
+}
 
 private val NOTHING = ListenerRegistration {}
