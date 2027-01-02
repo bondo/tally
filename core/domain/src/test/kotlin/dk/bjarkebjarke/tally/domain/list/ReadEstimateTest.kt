@@ -182,6 +182,12 @@ class ReadEstimateTest :
             listOf(0, 1, 2).map(ReadEstimate::closeOwnLogs) shouldBe listOf(1, 1, 2)
         }
 
+        // trace: M3-13.1
+        test("the open list reads 12 documents for a person who is gone from a shared list, 5 from a private one") {
+            ReadEstimate.closeFormerLogs(people = 1, logs = 1, shared = true) shouldBe 8 + 4
+            ReadEstimate.closeFormerLogs(people = 2, logs = 3, shared = false) shouldBe 2 * 4 + 3
+        }
+
         test("the start-time resume's two queries are billed as the overview's two") {
             ReadEstimate.resumeStart(own = 0, shared = 0, inHousehold = false) shouldBe 1
             ReadEstimate.resumeStart(own = 1, shared = 2, inHousehold = true) shouldBe

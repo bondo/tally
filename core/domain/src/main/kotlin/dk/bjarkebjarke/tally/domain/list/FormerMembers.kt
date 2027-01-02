@@ -37,7 +37,7 @@ object FormerMembers {
         items: List<ListItem>,
         writers: Set<String?> = emptySet(),
     ): Boolean {
-        val uids = items.flatMap { listOf(it.createdBy, it.updatedBy) }
+        val uids = items.flatMap { listOf(it.createdBy, it.updatedBy) } + writers
         return list.editable && list.sharedWith != null && uids.any { isFormer(it, list, setOf(caller)) }
     }
 
@@ -49,7 +49,7 @@ object FormerMembers {
         list: TallyList,
         current: Set<String>,
         writers: Set<String?>,
-    ): Set<String?> = emptySet()
+    ): Set<String?> = writers.filter { list.editable && isFormer(it, list, current) }.toSet()
 
     /**
      * The updates that null every former uid of [items], in their order, in pages of [PAGE]; none when [list] is not

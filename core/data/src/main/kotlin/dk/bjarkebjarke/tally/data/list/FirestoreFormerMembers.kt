@@ -45,8 +45,10 @@ import kotlinx.coroutines.tasks.await
  * next user: it keeps to the instance it began on, and sends no page once another user is signed in. Left, the list
  * has no listener, so the copy misses my edit on another phone, whose `updatedBy` a page may null; nothing shows it.
  *
- * [beforeRead] (with the path) and [beforePage] (with the page's item ids) run before each server read and each page:
- * the tests' hooks.
+ * After the items it closes the logs of former members in the list's history ([FormerLogs], M3-13.1).
+ *
+ * [beforeRead] (with the path) and [beforePage] (with the page's item ids) run before each server read, or close of a
+ * log, and each page: the tests' hooks.
  */
 internal class FirestoreFormerMembers(
     private val session: FirestoreSession,
@@ -62,7 +64,10 @@ internal class FirestoreFormerMembers(
     ) {
         val uid = auth.currentUser?.uid ?: return
         if (!FreeSpace.enough(session.freeSpace())) return
-        var pass = current(db, uid, list, items)?.let { Pass(db, list, items, it) }
+        val logs = FormerLogs(session, auth, uid, list, db, beforeRead)
+        val open = logs.read()
+        val current = current(db, uid, list, items, open.keys)
+        var pass = current?.let { Pass(db, list, items, it) }
         var passes = 0
         while (pass != null) {
             val sent: Pass = pass
@@ -73,6 +78,7 @@ internal class FirestoreFormerMembers(
                     reread(Pass(db, sent.list, left, sent.current), denied)
                 }
         }
+        if (current != null) logs.close(open.filterKeys { it in FormerMembers.gone(list, current, open.keys) })
     }
 
     /** The instance, the list, the items not sent yet and the current uids a pass runs on. */
@@ -107,17 +113,18 @@ internal class FirestoreFormerMembers(
 
     /**
      * The caller's uid and, when [FormerMembers.needsMembers], the members' from the server; null when that read
-     * fails. When they are not needed (a private list, or no uid but the creator's and the caller's) the caller alone
-     * stands for them, with no member read.
+     * fails. When they are not needed (a private list, or no uid but the creator's and the caller's on the items and
+     * among the [writers] of its open logs) the caller alone stands for them, with no member read.
      */
     private suspend fun current(
         db: FirebaseFirestore,
         uid: String,
         list: TallyList,
         items: List<ListItem>,
+        writers: Set<String?>,
     ): Set<String>? {
         val household = list.sharedWith
-        return if (household != null && FormerMembers.needsMembers(list, uid, items)) {
+        return if (household != null && FormerMembers.needsMembers(list, uid, items, writers)) {
             db.members(household)?.plus(uid)
         } else {
             setOf(uid)

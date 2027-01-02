@@ -10,7 +10,7 @@ enum class ListKind { PLAIN, COLLECTION }
  * stored counters of L2. [deleting] is L4's flag (false when absent): the overview hides such a list and a reader
  * finishes its delete. [schemaVersion] is the stored version read for the M2-80 gate (null when missing). [sort] is the
  * order everyone sees (ITEM-08), KIND when missing or unknown. `countedItem` is a write-path field the model leaves
- * out on purpose (L2); `updatedBy` is not kept (L3).
+ * out on purpose (L2); `updatedBy` is not kept (L3). [historyFrom]: from when on the others read its history, if any.
  */
 data class TallyList(
     val id: String,
@@ -25,6 +25,7 @@ data class TallyList(
     val deleting: Boolean = false,
     val schemaVersion: Long? = null,
     val sort: ItemOrder = ItemOrder.KIND,
+    val historyFrom: Instant? = null,
 ) {
     /** False when the stored [schemaVersion] is newer than this app knows (M2-80). */
     val editable: Boolean get() = ListSchema.editable(schemaVersion)
