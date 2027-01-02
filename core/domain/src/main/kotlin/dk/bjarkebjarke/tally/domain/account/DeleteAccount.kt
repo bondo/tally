@@ -41,15 +41,16 @@ enum class DeleteAccountCheck { Confirm, TransferFirst, NeedsConnection, Failed 
  * `householdId` included; a tombstone or a removal an earlier run left is settled as the start-up self-heal settles it,
  * [selfHealStep]); then the delete of every own list, `users/{uid}`, the Auth user, and the sign-out steps 2-6
  * ([SignOut.discardingUnsentChanges]). The anonymise (M2-24) nulls the caller's uid on the items of other people's
- * lists shared with the household while the caller may still write them; once removed, or under a tombstone, they may
- * not, and the lazy anonymise of a member who opens the list does it (Q1 A, M2-25). The household and list steps read
- * the server first and the last two are safe to repeat, so a run that stopped anywhere (a crash, a failed write) goes
- * on from there when run again, and a list step that finished finds nothing left to write (P7). Offline nothing is
- * asked and nothing written (SYNC-03). An owner with other members transfers first (wireframe 38), with nothing
- * written unless another member made the caller owner during their leave (after the anonymise); the membership of one
- * who joins between the read and the Delete household is deleted with it, as in Delete household. M1-32.4: the marker
- * saved between the sign-in and the first write lets the next start go on ([resume]), also day after day while the
- * history of the own lists is too long for one ([DeleteAccountResult.NextDay], AUTH-04.5); the account goes last.
+ * lists shared with the household, and closes their logs there (M3-13), while the caller may; once removed, or under a
+ * tombstone, they may not, and the lazy anonymise of a member who opens the list does it (Q1 A, M2-25). The household
+ * and list steps read the server first and the last two are safe to repeat, so a run that stopped anywhere (a crash, a
+ * failed write) goes on from there when run again, and a list step that finished finds nothing left to write (P7).
+ * Offline nothing is asked and nothing written (SYNC-03). An owner with other members transfers first (wireframe 38),
+ * with nothing written unless another member made the caller owner during their leave (after the anonymise); the
+ * membership of one who joins between the read and the Delete household is deleted with it, as in Delete household.
+ * M1-32.4: the marker saved between the sign-in and the first write lets the next start go on ([resume]), also day
+ * after day while the history of the own lists is too long for one ([DeleteAccountResult.NextDay], AUTH-04.5); the
+ * account goes last.
  */
 class DeleteAccount(
     private val connectivity: Connectivity,

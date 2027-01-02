@@ -34,7 +34,7 @@ import kotlinx.coroutines.time.withTimeoutOrNull
  * items are asked for, as Firestore stores what it reads, and before each flag and page ([startedWithRoom], M2-372.4).
  * The history of the lists is deleted within [HistoryBudget.WITH_ACCOUNT] entries a day (M3.md H16): a list that is
  * over it is left for a later day, and so is every list once the day is over ([HistoryBudget.over]), as what holds a
- * page up would hold them up too. Of another person's list none goes ([HistoryBudget.OF_ANOTHER]).
+ * page up would hold them up too. No entry of another person's list goes ([HistoryBudget.OF_ANOTHER]).
  * [beforePage] and [afterStep]: the tests' hooks.
  */
 class FirestoreAccountLists internal constructor(

@@ -12,6 +12,7 @@ import dk.bjarkebjarke.tally.data.list.FirestoreLists
 import dk.bjarkebjarke.tally.data.list.PassStep
 import dk.bjarkebjarke.tally.domain.account.OwnLists
 import dk.bjarkebjarke.tally.domain.household.Membership
+import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import dk.bjarkebjarke.tally.domain.list.HistoryBudget
 import dk.bjarkebjarke.tally.domain.list.ItemAdd
 import dk.bjarkebjarke.tally.domain.list.ItemFields
@@ -209,6 +210,24 @@ class OwnLogsEmulatorTest {
             assertTrue(account.anonymiseOwnItems(bob, home))
 
             assertEquals(1, closes) // refused, and then none was found
+            assertEquals(anns, open(id))
+        }
+
+    /** Any failure but a refusal: the account, and the leave, wait for the close. */
+    @Test
+    fun aCloseThatTheFullPhoneDoesNotSendFailsTheDeletionTillThereIsRoom() =
+        on.emulatorTest {
+            val id = sharedList()
+            atClose = { on.sessions.freeSpace = { FreeSpace.LEAST - 1 } }
+
+            assertFalse(account.anonymiseOwnItems(bob, home))
+
+            assertEquals(1, closes)
+            assertEquals(anns + bobs, open(id))
+
+            on.sessions.freeSpace = { FreeSpace.LEAST }
+            atClose = {}
+            assertTrue(account.anonymiseOwnItems(bob, home))
             assertEquals(anns, open(id))
         }
 
