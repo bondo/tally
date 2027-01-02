@@ -5,6 +5,7 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -17,6 +18,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import dk.bjarkebjarke.tally.R
 import dk.bjarkebjarke.tally.TallyAppNoOps
+import dk.bjarkebjarke.tally.account.DELETE_ACCOUNT_NEXT_DAY_TAG
 import dk.bjarkebjarke.tally.account.DeleteAccountError
 import dk.bjarkebjarke.tally.account.DeleteAccountStep
 import dk.bjarkebjarke.tally.account.DeleteAccountUiState
@@ -69,6 +71,7 @@ import org.robolectric.Shadows.shadowOf
 // trace: M2-49.5.6 AUTH-04.4 AUTH-09.3
 // trace: M2-369 START-01.1 START-01.6 AUTH-04.4
 // trace: M3-13.3.1 AUTH-04.5
+// trace: M3-13.3.1.1 AUTH-04.5
 
 /** M1-32.8 (AUTH-04): the start finishes an unfinished account deletion after the update gate, before the others. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -83,16 +86,23 @@ class StartResumeRoutingTest {
     private val marker = FakeDeletionMarker(saved = "me")
     private var markerReads = 0
 
+    /** While set, the marker's read waits for it. */
+    private var markerHold: CompletableDeferred<Unit>? = null
+
     /** [marker], counting the reads: every start of the deletion reads it first. */
     private val readMarker =
         object : DeletionMarker by marker {
-            override suspend fun uid() = marker.uid().also { markerReads++ }
+            override suspend fun uid(): String? {
+                markerHold?.await()
+                return marker.uid().also { markerReads++ }
+            }
         }
     private var ownLists = OwnLists.Gone
     private var profile = AccountProfile("Sam", "sam@example.com", hasPassword = true)
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
     private val home = context.getString(R.string.lists_empty_title)
+    private val goesOn = context.getString(R.string.delete_account_running)
     private val householdScreen = "the household screen"
     private val update = FakeUpdateGate()
     private val resolver = FakeSecondFactorResolver()
@@ -370,16 +380,45 @@ class StartResumeRoutingTest {
         compose.onNodeWithText(text(R.string.delete_account_transfer_title)).assertDoesNotExist()
     }
 
+    /** Nobody knows yet whether there is a deletion to go on with. */
     @Test
-    fun whileTheResumeStillChecksNothingShowsAndTheGatesWaitForIt() {
+    fun whileTheMarkerIsNotReadNothingIsSaidAndTheGatesWait() {
+        markerHold = CompletableDeferred()
+        marker.saved = null
+        val viewModel = start()
+        viewModel.uiState.value shouldBe StartUiState.Loading
+        compose.onNodeWithText(goesOn).assertDoesNotExist()
+        compose.onNodeWithText(home).assertDoesNotExist()
+        markerHold?.complete(Unit)
+        awaitReady(viewModel)
+        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
+    }
+
+    @Test
+    fun whileTheDeletionGoesOnItSaysSoAndTheGatesWaitForIt() {
         val hold = CompletableDeferred<Unit>()
         val viewModel = start(hold = hold)
-        viewModel.uiState.value shouldBe StartUiState.Loading
+        compose.onNodeWithText(goesOn).assertIsDisplayed()
         compose.onNodeWithText(home).assertDoesNotExist()
         hold.complete(Unit)
         awaitReady(viewModel)
         viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Home)
+        compose.onNodeWithText(goesOn).assertDoesNotExist()
         compose.onNodeWithText(home).assertExists()
+    }
+
+    @Test
+    fun aDayOfADeletionThatTakesDaysSaysThatItGoesOnTillItsDialogShows() {
+        val hold = CompletableDeferred<Unit>()
+        ownLists = OwnLists.Waiting
+        start(hold = hold)
+        compose.onNodeWithText(goesOn).assertIsDisplayed()
+        hold.complete(Unit)
+        compose.waitUntil(AWAIT_MS) {
+            shadowOf(Looper.getMainLooper()).idle()
+            compose.onAllNodesWithTag(DELETE_ACCOUNT_NEXT_DAY_TAG).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText(goesOn).assertDoesNotExist()
     }
 
     /** START-01.1: "Update the app" and no dialog. */
@@ -389,6 +428,7 @@ class StartResumeRoutingTest {
         compose.onNodeWithText(text(R.string.gate_update_title)).assertExists()
         compose.onNodeWithText(text(R.string.delete_account_password_note)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.delete_account_try_again)).assertDoesNotExist()
+        compose.onNodeWithText(goesOn).assertDoesNotExist()
     }
 
     @Test
@@ -415,14 +455,13 @@ class StartResumeRoutingTest {
 
     /** The run already going is not cancelled: it goes on behind the update screen. */
     @Test
-    fun aVersionTooOldShowsUpdateWhileTheDeletionIsStillBeingChecked() {
+    fun aVersionTooOldShowsUpdateWhileTheDeletionGoesOn() {
         val hold = CompletableDeferred<Unit>()
         val answer = MutableStateFlow(false)
         val viewModel = start(DeletionAnswer.RecentSignInRequired, hold = hold, gate = { answer })
-        viewModel.uiState.value shouldBe StartUiState.Loading
+        compose.onNodeWithText(goesOn).assertIsDisplayed()
         answer.value = true
-        compose.waitForIdle()
-        viewModel.uiState.value shouldBe StartUiState.Ready(StartStep.Update)
+        assertTheUpdateScreenAlone(viewModel)
         val before = markerReads
         hold.complete(Unit)
         compose.waitUntil(AWAIT_MS) {

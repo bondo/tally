@@ -183,4 +183,9 @@ val SCREEN_COVERAGE =
             "delete_account_next_day_dialog",
             "UpdateBeforeDeletionTest#aDeletionThatTakesDaysSaysSoAtEachStartAndItsButtonClosesTheApp",
         ),
+        ScreenCoverage(
+            "DeletionGoesOnScreen",
+            "deletion_goes_on",
+            "DeletionGoesOnScreenTest#aStartThatGoesOnWithADeletionSaysSo",
+        ),
     )
