@@ -44,7 +44,6 @@ import kotlinx.coroutines.tasks.await
  * It goes on after the list is left (M2-385, [FormerMemberPasses]; PLAN 3.2 has what meets it then), and never as the
  * next user: it keeps to the instance it began on, and sends no page once another user is signed in. Left, the list
  * has no listener, so the copy misses my edit on another phone, whose `updatedBy` a page may null; nothing shows it.
- *
  * After the items it closes the logs of former members in the list's history ([FormerLogs], M3-13.1).
  *
  * [beforeRead] (with the path) and [beforePage] (with the page's item ids) run before each server read, or close of a
@@ -113,8 +112,8 @@ internal class FirestoreFormerMembers(
 
     /**
      * The caller's uid and, when [FormerMembers.needsMembers], the members' from the server; null when that read
-     * fails. When they are not needed (a private list, or no uid but the creator's and the caller's on the items and
-     * among the [writers] of its open logs) the caller alone stands for them, with no member read.
+     * fails. When they are not needed (a private list, or no uid but the creator's and the caller's) the caller alone
+     * stands for them, with no member read. [writers] have open logs.
      */
     private suspend fun current(
         db: FirebaseFirestore,

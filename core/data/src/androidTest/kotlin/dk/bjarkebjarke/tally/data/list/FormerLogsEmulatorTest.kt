@@ -102,7 +102,6 @@ class FormerLogsEmulatorTest {
     private fun log(who: String?) =
         mapOf("uid" to uid[who], "since" to SHARED) + if (who == null) mapOf("until" to SHARED) else emptyMap()
 
-    /** Whom each document of [collection] names, by its id. */
     private fun names(collection: String) =
         EmulatorAdminReads.documents("$list/$collection").associate { doc ->
             doc.getString("name").substringAfterLast('/') to uid.filterValues { "\"$it\"" in "$doc" }.keys
@@ -129,9 +128,12 @@ class FormerLogsEmulatorTest {
     private fun items(phone: LinkedPhone? = null) =
         FirestoreItems(phone?.session ?: on.session, phone?.auth ?: on.auth, { 2026 }, former(phone))
 
-    /** A pass over the list as the signed-in user reads it; [late] runs after the read. */
-    private suspend fun pass(late: () -> Unit = {}) {
-        val read = checkNotNull(ListDocs.toList(on.read(list)))
+    /** A pass over the list as who is signed in reads it, made [early] seconds before; [late] runs after the read. */
+    private suspend fun pass(
+        early: Long = 0,
+        late: () -> Unit = {},
+    ) {
+        val read = checkNotNull(ListDocs.toList(on.read(list))).run { copy(createdAt = createdAt.minusSeconds(early)) }
         val items = on.session.items(id).get(Source.SERVER)
         former(null).anonymise(read, serverItems(items.await()).also { late() })
     }
@@ -173,12 +175,11 @@ class FormerLogsEmulatorTest {
     fun onceTheHouseholdIsDeletedOnlyTheCreatorsLogsStayOpen() =
         onlyTheCreatorsLogsStayOpenAfter { assertEquals(Deletion.Deleted, on.households.deleteHousehold(home)) }
 
-    /** The process ends after the items, between two logs of one person, and between two people. */
     @Test
     fun aRunThatEndedAnywhereIsFinishedByTheNext() =
         test {
             leave("Bob", "Cat")
-            for (closed in 0..2) {
+            for (closed in 0..2) { // it ends before the first, between two of Bob's, and between his and Cat's
                 closes.clear()
                 atClose = { if (it == 2 || closed == 0) error("end") }
                 assertEquals("end", runCatching { pass() }.exceptionOrNull()?.message)
@@ -256,9 +257,11 @@ class FormerLogsEmulatorTest {
         }
 
     @Test
-    fun aFullPhoneAndAnotherUserCloseNothingAndTheNextOpenGoesOn() =
+    fun aRefusedQueryAFullPhoneAndAnotherUserCloseNothingAndTheNextOpenGoesOn() =
         test {
             leave("Bob")
+            pass(early = 1) // the rules refuse to list logs from before the list
+            assertEquals(setOf("Ann", "Cat", "Dan"), named())
             atClose = { on.sessions.freeSpace = { FreeSpace.LEAST - 1 } }
             pass()
             on.sessions.freeSpace = { FreeSpace.LEAST }
@@ -282,7 +285,7 @@ class FormerLogsEmulatorTest {
         val LOGS =
             listOf("AnnOld", "Ann", "BobOld", "Bob", "Cat", "Dan").associateWith { it.removeSuffix("Old") } +
                 ("Closed" to null)
-        val MADE: Date = Date.from(Instant.parse("2026-01-01T00:00:00Z"))
+        val MADE: Date = Date.from(Instant.parse("2026-01-01T00:00:00.123Z"))
         val SHARED: Date = Date.from(Instant.parse("2026-02-01T00:00:00Z"))
         val TIMES = mapOf("createdAt" to MADE, "updatedAt" to MADE)
     }

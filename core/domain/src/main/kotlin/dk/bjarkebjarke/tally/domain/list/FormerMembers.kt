@@ -27,9 +27,9 @@ object FormerMembers {
     ): Boolean = uid != null && uid != list.createdBy && uid !in current
 
     /**
-     * Whether the household's members can change the pages of [items] or which of [writers] are [gone] for [caller]:
-     * [list] is editable and shared, and a uid of either is neither its creator's nor the caller's. When not, the
-     * caller alone stands for every member set, and the members are not read (PLAN 3.3).
+     * Whether the household's members can change the pages of [items] for [caller]: [list] is editable and shared, and
+     * a uid on them, or of [writers] ([gone]), is neither its creator's nor the caller's. When not, the caller alone
+     * stands for every member set, and the members are not read (PLAN 3.3).
      */
     fun needsMembers(
         list: TallyList,

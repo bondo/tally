@@ -21,8 +21,8 @@ import kotlinx.coroutines.tasks.await
  * The logs in the history of [list] on [db], of which the pass of [FirestoreFormerMembers] closes those of former
  * members after its items (M3.md H9, M3-13.1): their account id goes from each, in one write, and no entry is copied or
  * deleted. Only once the server finds no item that names them, as an entry has the time of its item's change and would
- * tell whose the log was; else the next open does it. Nobody is told of a failure, as the user changed nothing.
- * [before] runs before each read and each close, with the path (the tests' hook).
+ * tell whose the log was; else the next open does it. Nobody is told of a failure. [before] gets the path of each read
+ * and close first (the tests' hook).
  */
 internal class FormerLogs(
     private val session: FirestoreSession,
@@ -61,15 +61,9 @@ internal class FormerLogs(
      */
     private suspend fun named(writer: String?): Boolean {
         started { db.waitForPendingWrites() }.await()
-        val path = "lists/${list.id}/items"
+        val items = db.collection("lists/${list.id}/items")
         return listOf(CREATED_BY, "updatedBy").any { field ->
-            !call(path) {
-                db
-                    .collection(path)
-                    .whereEqualTo(field, writer)
-                    .limit(1)
-                    .get(Source.SERVER)
-            }.isEmpty
+            !call(items.path) { items.whereEqualTo(field, writer).limit(1).get(Source.SERVER) }.isEmpty
         }
     }
 
