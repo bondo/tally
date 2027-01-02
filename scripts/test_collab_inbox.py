@@ -25,9 +25,7 @@ def user(login: str, uid: int) -> dict[str, Any]:
     return {"login": login, "id": uid, "type": "User"}
 
 
-def comment(
-    cid: int, login: str, uid: int, assoc: str | None, body: str, created: str = AFTER, updated: str | None = None, issue: int = 12
-) -> dict[str, Any]:
+def comment(cid: int, login: str, uid: int, assoc: str | None, body: str, created: str = AFTER, updated: str | None = None, issue: int = 12) -> dict[str, Any]:
     """An issue comment as the REST API returns it (GET /repos/{o}/{r}/issues/comments)."""
     return {
         "id": cid,
@@ -59,9 +57,7 @@ def issue(
     return d
 
 
-def review(
-    rid: int, login: str, uid: int, assoc: str, body: str, submitted: str = AFTER, pr: int = 30, state: str = "COMMENTED"
-) -> dict[str, Any]:
+def review(rid: int, login: str, uid: int, assoc: str, body: str, submitted: str = AFTER, pr: int = 30, state: str = "COMMENTED") -> dict[str, Any]:
     """A PR review (GET /repos/{o}/{r}/pulls/{n}/reviews)."""
     return {
         "id": rid,
@@ -75,9 +71,7 @@ def review(
     }
 
 
-def review_comment(
-    cid: int, login: str, uid: int, assoc: str, body: str, created: str = AFTER, updated: str | None = None, pr: int = 30
-) -> dict[str, Any]:
+def review_comment(cid: int, login: str, uid: int, assoc: str, body: str, created: str = AFTER, updated: str | None = None, pr: int = 30) -> dict[str, Any]:
     """A PR line comment (GET /repos/{o}/{r}/pulls/comments)."""
     return {
         "id": cid,
@@ -380,9 +374,7 @@ class KindTests(unittest.TestCase):
         self.assertLess(out.index("FIRST"), out.index("SECOND"))
 
     @staticmethod
-    def pulls_shape(
-        number: int, login: str, uid: int, assoc: str, title: str, body: str, created: str = AFTER, updated: str | None = None
-    ) -> dict[str, Any]:
+    def pulls_shape(number: int, login: str, uid: int, assoc: str, title: str, body: str, created: str = AFTER, updated: str | None = None) -> dict[str, Any]:
         """A PR object as GET /repos/{o}/{r}/pulls returns it: it also carries issue_url."""
         d = issue(number, login, uid, assoc, title, body, created=created, updated=updated, pr=True)
         del d["pull_request"]
