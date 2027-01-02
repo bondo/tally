@@ -229,20 +229,20 @@ class FormerLogsEmulatorTest {
             }
         }
 
-    /** Bob added or changed an item just after the list was read: his logs wait for the next open, Cat's do not. */
+    /** Bob added an item just after the list was read, and Cat changed it: their logs wait, Dan's do not. */
     @Test
     fun aLogStaysOpenWhileAnItemNamesItsWriter() =
         test {
-            leave("Bob", "Cat")
+            leave("Bob", "Cat", "Dan")
             val db = on.session.firestore()
             on.sessions.freeSpace = { FreeSpace.LEAST.also { if ("$list/items" in reads) db.disableNetwork() } }
             pass { EmulatorRest.seedFields("$list/items/Late", item("Late") + ("createdBy" to uid["Bob"])) }
             on.sessions.freeSpace = { FreeSpace.LEAST }.also { db.enableNetwork().await() }
             assertEquals(LOGS.filterValues { it != null }, open()) // the copy, without Late, was not asked
-            pass { EmulatorRest.seedFields("$list/items/Late", item("Late") + ("updatedBy" to uid["Bob"])) }
-            assertEquals(logsOf("Ann", "Bob", "Dan"), open())
+            pass { EmulatorRest.seedFields("$list/items/Two", item("Bob") + ("updatedBy" to uid["Cat"])) }
+            assertEquals(logsOf("Ann", "Bob", "Cat"), open())
             pass()
-            assertEquals(logsOf("Ann", "Dan"), open())
+            assertEquals(logsOf("Ann"), open())
         }
 
     /** The copy shows Bob's item without his id from the moment its page is queued. */
