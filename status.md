@@ -753,7 +753,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-76.5 | Compat 1, part 2c&#58; member removal, ownership transfer, household delete and cleanup write sha… | done | M2-76.4 | implementer |  |
 | M2-76.6 | Compat 1, part 2d&#58; list and item write shapes in compat-1 and the scan of every call site | done | M2-76.5 | implementer |  |
 | M2-78 | Compat 3&#58; the rules deploy refuses while the live minVersionCode is below the supported floor | done | M2-77 | implementer |  |
-| M2-78.1 | Compat 3 follow-up&#58; min_version_check.py reads config/app with the deploy's own identity, befo… | ready | M2-78, MO-O8, MO-O22 | implementer |  |
+| M2-78.1 | Compat 3 follow-up&#58; min_version_check.py reads config/app with the deploy's own identity, befo… | in progress | M2-78, MO-O8, MO-O22 | implementer | [#1985](https://github.com/bondo/tally/issues/1985) |
 | M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | done | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-80.1, M2-80.2, M2-80.3, M2-80.4 | implementer |  |
 | M2-80.1 | Read-only lists, step 2&#58; list write refusals (rename, share, stop sharing, delete) and reading sc… | done | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer |  |
 | M2-80.2 | Read-only lists, step 3&#58; item write refusals (add, edit, remove, check, undo) | done | M2-80.1 | implementer |  |
@@ -1204,7 +1204,7 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
-    n1["M2-78.1 Compat 3 follow-up: min_version_chec… (ready)"]:::ready
+    n1["M2-78.1 Compat 3 follow-up: min_version_chec… (in progress)"]:::progress
     n2["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
     n3["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
     n4["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
