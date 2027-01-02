@@ -128,4 +128,20 @@ class FormerMembersTest :
                 }
             }
         }
+
+        // trace: M3-13.1 ITEM-06.12
+        // Property (M3.md H9, PLAN 3.3): on an editable list everyone's log is closed but the creator's and those of
+        // the current set. The members are read for it exactly when a third person has a log of a shared list.
+        test("the logs of former members are closed, and the members are needed only for those of a third person") {
+            checkAll(lists, uids, currents, currents) { list, caller, current, writers ->
+                FormerMembers.gone(list, current, writers + null) shouldBe
+                    writers - current - setOfNotNull(list.createdBy)
+                val others = FormerMembers.gone(list, setOf(caller), writers)
+                val needed = FormerMembers.needsMembers(list, caller, emptyList(), writers + null)
+                needed shouldBe (list.sharedWith != null && others.isNotEmpty())
+                val newer = list.copy(schemaVersion = ListSchema.KNOWN_VERSION + 1L)
+                FormerMembers.gone(newer, current, writers) shouldBe emptySet()
+                FormerMembers.needsMembers(newer, caller, emptyList(), writers) shouldBe false
+            }
+        }
     })
