@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.error
@@ -79,7 +80,8 @@ internal fun NameStepRoute(
  * AUTH-12, wireframe 42: "What should we call you?", a note (that the name came from Google, when it did, and that the
  * household sees the name and never the email), "Your name" with its field error, and Continue. No back arrow: the
  * step is required; system Back is left to the root, so it leaves the app and saves nothing. That a full phone could
- * not save the name is a snackbar (SYNC-01.7), above the keyboard, which stays open after its Done.
+ * not save the name is a snackbar (SYNC-01.7), above the keyboard, which closes: before Android 11 the window does not
+ * hear of it, and it would cover the message.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,7 +91,15 @@ fun NameStepScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbars = remember { SnackbarHostState() }
-    SnackbarMessage(snackbars, state.outOfStorage, R.string.open_list_out_of_storage, actions.onMessageShown)
+    val keyboard = LocalSoftwareKeyboardController.current
+    SnackbarMessage(snackbars, state.outOfStorage, R.string.open_list_out_of_storage) {
+        keyboard?.hide()
+        actions.onMessageShown()
+    }
+    val onContinue = {
+        snackbars.currentSnackbarData?.dismiss() // the last try's message: quick taps do not queue it
+        actions.onContinue()
+    }
     Scaffold(
         modifier,
         snackbarHost = { SnackbarHost(snackbars) },
@@ -125,10 +135,10 @@ fun NameStepScreen(
                 singleLine = true,
                 keyboardOptions =
                     KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { actions.onContinue() }),
+                keyboardActions = KeyboardActions(onDone = { onContinue() }),
             )
             Button(
-                actions.onContinue,
+                onContinue,
                 Modifier.fillMaxWidth().padding(top = Spacing.s).testTag(NAME_STEP_CONTINUE_TAG),
                 enabled = !state.busy,
             ) { Text(stringResource(R.string.gate_name_continue)) }
