@@ -29,13 +29,15 @@ H5: only Redo would put on two of my renames in turn
 H5: the same over her name
   Anna Milk>Oat; 1 Milk>Rye; 3 Rye>Tea; 1 Rye>Milk; 1 Milk>Rye U5; 1 Rye>Milk U3 => Tea, Rye, Oat, Milk | Rye
 H5: two Undos of one rename wrote the same: each is put on again
-  Anna Milk>Rice/1970; 1 Milk>Mine/1980; 2 Rice/1970>Rye/1980; 1 Mine/1980>Milk U3; 5 Milk>Rye/1980 R3 => Rice/1980, Rye/1980, Rice/1980, Rice/1970, Milk | Rye/1980
+  Anna Milk>Rice/1970; 1 Milk>Mine/1980; 2 Rice/1970>Rye/1980; 1 Mine/1980>Milk U3; 5 Milk>Rye/1980 R3 => Rice/1970, Milk | Rye/1980
 H5: my other phone shows her name once more, without having seen that I had taken that off: Undo takes it off again
   Anna Milk>Oat; 1 Milk>Rye; 1 Milk>Mine; 4 Mine>Rye U4 Other; 4 Rye>Oat U3 Other; 6 Oat>Rye R3 Other; 7 Rye>Oat U3 Other; 7 Oat>Milk U3 Before; 6 Rye>Oat U3 Other => Milk | Mine
 H5: my other phone undoes a rename once more, and in between mine showed an older name: Undo shows that again
   1 Milk>Oat; 1 Milk>Mine; 1 Oat>Milk U2; 4 Milk>Oat R2; 5 Oat>Milk; 4 Oat>Milk U2; 7 Milk>Oat U6; 7 Oat>Milk U3 Other; 5 Milk>Oat U6 => Milk | Oat
 H5: after a Redo, Undo shows again what it had shown before that
-  1 Milk>Rye; 1 Milk>Mine; 1 Milk>Rye; 1 Mine>Rye U3 Other; 1 Rye>Mine R3 Other => Rye, Milk, Rye, Milk, Milk | Rye
+  1 Milk>Rye; 1 Milk>Mine; 1 Milk>Rye; 1 Mine>Rye U3 Other; 1 Rye>Mine R3 Other => Rye, Milk | Rye
+H5: an Undo of mine that showed what was left of my other version is not someone else's
+  1 Milk>Tea; 2 Tea>Milk; 3 Milk>Rye; 3 Milk>Tea; 3 Rye>Tea; 3 Tea>Rye; 3 Tea>Rye U6; 3 Rye>Tea U7; 3 Rye>Milk => Rye, Milk, Tea, Milk | Milk
 H5: a step counts from when it last wrote its value, not from the first time
   1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2; 2 Tea>Rye U3; 5 Rye>Cola; 1 Milk>Mine; 5 Cola>Rye U6; 8 Rye>Milk; 8 Rye>Oat; 8 Milk>Rye U9; 1 Milk>Soy; 1 Soy>Milk U12 => Rye, Milk, Rye, Milk | Soy
 """
@@ -65,15 +67,6 @@ class StepsRunOutTest :
         for ((name, case) in CASES.trim().lines().chunked(2)) {
             val (history, shown, mine) = case.trim().split(" => ", " | ")
             test(name) { TapCase(name, history, shown, mine).check() }
-        }
-
-        // Not one of the CASES: a second Undo all ends on Tea.
-        test("H5: an Undo of mine that showed what was left of my other version is not someone else's") {
-            val world = World()
-            world.play("1 Milk>Tea; 2 Tea>Milk; 3 Milk>Rye; 3 Milk>Tea; 3 Rye>Tea; 3 Tea>Rye; 3 Tea>Rye U6")
-            world.play("3 Rye>Tea U7; 3 Rye>Milk")
-            val shown = untilOff { world.tap()?.let { world.text() } }
-            shown.joinToString() shouldBe "Rye, Milk, Tea, Milk, Tea, Milk, Milk"
         }
 
         test("H5: nor is one that writes only the name where someone else wrote only the year") {

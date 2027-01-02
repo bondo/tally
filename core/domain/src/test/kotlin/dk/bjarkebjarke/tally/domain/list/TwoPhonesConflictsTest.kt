@@ -17,6 +17,7 @@ import kotlin.random.Random
 
 // trace: M3-11.1.3.1 SYNC-04.1 SYNC-04.2 SYNC-04.3 SYNC-04.4 SYNC-04.5 SYNC-04.6
 // trace: M3-29 SYNC-04.1 SYNC-04.3 SYNC-04.6
+// trace: M3-11.1.3.1.2 SYNC-04.1 SYNC-04.4 SYNC-04.5
 
 private const val ME = "me"
 private const val ANNA = "anna"
@@ -144,6 +145,24 @@ H5: of five renames on two phones only the first two stand, the second after a R
   1 Milk>Rye; 1 Milk>Mine; 3 Mine>Tea; 4 Tea>Cola; 1 Mine>Milk U3; 6 Milk>Cola R3; 5 Cola>Tea U5; 6 Cola>Mine; 5 Tea>Mine U4; 6 Mine>Cola U9 => Rye, Milk | Tea
 H5: two renames by a phone that had seen nothing, both undone, the second late: the first name does not come back
   1 Milk>Rye; 1 Rye>Tea; 3 Tea>Cola; 2 Rye>Milk U2; 3 Cola>Tea U4; Anna Tea>Oat; 6 Tea>Mine; 6 Tea>Rye U3 => Oat, Milk | Tea
+H5: both my phones wrote the same name, one then wrote the old one back: undoing all ends on the old name
+  1 Milk>Mine; 1 Milk>Mine/1970; 1 Mine/1970>Milk; 1 Mine>Rye => Milk, Mine/1970, Mine, Milk | Rye
+H5: the same with a year: my other phone's edit took off the one that both had written
+  1 Milk>Milk/1980; 1 Milk>Mine/1980; 1 Milk/1980>Rye; 1 Mine/1980>Rye => Mine, Mine/1980, Milk/1980, Milk | Rye
+H5: my other phone wrote the old name back, then I undo my rename without having seen that: nothing is left to undo
+  1 Milk>Rye; 2 Rye>Milk; 1 Rye>Milk U2 => Milk | Rye
+H5: the same when it also wrote a year: Redo brings that back, and Undo takes it off, not the name that was undone
+  1 Milk>Rye; 2 Rye>Milk/1980; 1 Rye>Milk U2 => Milk | Rye/1980
+H5: two phones wrote the same name, one renamed it after that and undid that: the name goes with its older change
+  1 Milk>Rye; 1 Rye>Tea; 1 Milk>Rye/1980; 1 Tea>Rye U3 => Rye, Milk | Tea/1980
+H5: the same in an item that I added, with a year on the undone rename: undoing all takes the add back each time
+  1 ->Milk; 2 Milk>Mine; 2 Mine>Rye/1970; 2 Milk>Mine; 2 Rye/1970>Mine U4 => Milk, - | Rye/1970
+H5: the same after a tick that I undid: no name shows twice
+  1 ->Milk; 2 Milk>Milk+; 2 Milk+>Milk U3; 2 Milk>Rye/1980; 2 Rye/1980>Mine/1980; 2 Milk>Rye/1980; 2 Mine/1980>Rye/1980 U6 => Milk, - | Mine/1980
+H5: both my phones wrote the same name, and a year each: redoing all ends on my newest name each time
+  1 ->Milk; 2 Milk>Milk/1980; 2 Milk>Tea/1970; 2 Milk/1980>Tea/1980; 2 Tea/1980>Mine => Mine/1970, Tea/1970, Tea/1980, Milk/1980, Milk, - | Mine
+H5: both my phones undo their last change, on different names: undoing all once more does not end on a name of mine
+  1 Milk>Rye; 1 Milk>Cola/1979; 1 Rye>Tea; 1 Tea>Rye U4; 1 Cola/1979>Milk U3 => Rye, Milk | Tea/1979
 H5: my other phone put a name back from before my Redo of the add, unseen: undoing all still takes the item off
   1 ->Milk; 2 Milk>Rye; 3 Rye>Milk; 1 Milk>- U2; 5 ->Milk R2; 3 Milk>Rye U4; 5 Milk>Tea => Rye, Milk, - | Tea
 """
