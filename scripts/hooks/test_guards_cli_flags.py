@@ -123,13 +123,23 @@ CASES = [
 
 
 class CliFlagCase(base.GuardsCase):
-    def put(self, rel, line):
+    # Typed wrappers over the untyped GuardsCase helpers, so the calls below need no ignore of their own.
+    def setUp(self) -> None:
+        super().setUp()  # type: ignore[no-untyped-call]  # justified: test_guards_sh is not typed yet
+
+    def assertFails(self, needle: str, *args: str, **env: str) -> None:
+        super().assertFails(needle, *args, **env)  # type: ignore[no-untyped-call]  # justified: test_guards_sh is not typed yet
+
+    def assertPasses(self, *args: str, **env: str) -> None:
+        super().assertPasses(*args, **env)  # type: ignore[no-untyped-call]  # justified: test_guards_sh is not typed yet
+
+    def put(self, rel: str, line: str) -> None:
         self.repo.write(rel, line + "\n")
         self.repo.commit()
 
 
 class PerToolTests(CliFlagCase):
-    def test_relaxing_flags_fail_and_strict_forms_pass(self):
+    def test_relaxing_flags_fail_and_strict_forms_pass(self) -> None:
         for tool, bad, good in CASES:
             for line in bad:
                 with self.subTest(tool=tool, line=line):
@@ -140,20 +150,20 @@ class PerToolTests(CliFlagCase):
                     self.put("scripts/lint.sh", line)
                     self.assertPasses()
 
-    def test_same_line_justification_passes(self):
+    def test_same_line_justification_passes(self) -> None:
         for tool, bad, _ in CASES:
             with self.subTest(tool=tool):
                 self.put("scripts/lint.sh", bad[0] + " # justified: generated code, owner approved in #15")
                 self.assertPasses()
 
-    def test_empty_or_wrong_line_justification_fails(self):
+    def test_empty_or_wrong_line_justification_fails(self) -> None:
         self.put("scripts/lint.sh", "ruff check --ignore E501 scripts # justified:")
         self.assertFails(MARK)
         self.repo.write("scripts/lint.sh", "# justified: generated code\nruff check --ignore E501 scripts\n")
         self.repo.commit()
         self.assertFails(MARK + ": scripts/lint.sh:2:")
 
-    def test_justification_in_the_path_does_not_waive(self):
+    def test_justification_in_the_path_does_not_waive(self) -> None:
         self.put("scripts/justified: x.sh", "ruff check --ignore E501 scripts")
         rc, out = self.repo.guards()
         self.assertNotEqual(rc, 0, out)
@@ -161,7 +171,7 @@ class PerToolTests(CliFlagCase):
 
 
 class WhereTheInvocationLivesTests(CliFlagCase):
-    def test_all_covered_file_kinds_fail(self):
+    def test_all_covered_file_kinds_fail(self) -> None:
         files = {
             "scripts/verify.sh": "step lint ruff check --ignore E501 scripts",
             ".githooks/pre-commit": "ruff check --ignore E501 scripts",
@@ -176,7 +186,7 @@ class WhereTheInvocationLivesTests(CliFlagCase):
                 self.repo.git("rm", "-q", path)
                 self.repo.commit()
 
-    def test_package_json_strict_scripts_and_npm_passthrough(self):
+    def test_package_json_strict_scripts_and_npm_passthrough(self) -> None:
         self.put("firebase/package.json", '    "lint": "eslint --max-warnings 0 .",\n    "format:check": "prettier --check ."')
         self.assertPasses()
         self.put("scripts/lint.sh", "npm run lint -- --quiet")
@@ -186,19 +196,19 @@ class WhereTheInvocationLivesTests(CliFlagCase):
         self.put("scripts/lint.sh", "npm run lint --silent")
         self.assertPasses()
 
-    def test_prose_markdown_and_full_line_comments_are_not_scanned(self):
+    def test_prose_markdown_and_full_line_comments_are_not_scanned(self) -> None:
         self.repo.write("docs/NOTES.md", "never run `ruff check --ignore E501`\n")
         self.repo.write("scripts/lint.sh", "# ruff check --ignore E501 is not allowed\necho ok\n")
         self.repo.commit()
         self.assertPasses()
 
-    def test_a_tool_name_without_a_command_position_does_not_match(self):
+    def test_a_tool_name_without_a_command_position_does_not_match(self) -> None:
         self.put("scripts/lint.sh", "grep -e foo a.sh # shellchecker -e\npip install ruff --ignore-installed\necho 'ruffian --ignore'")
         self.assertPasses()
 
 
 class LogicalLineTests(CliFlagCase):
-    def test_backslash_continuation_is_one_line(self):
+    def test_backslash_continuation_is_one_line(self) -> None:
         self.put("scripts/lint.sh", "ruff check \\\n  --ignore E501 \\\n  scripts")
         self.assertFails(MARK + ": scripts/lint.sh:1:")
         self.put("scripts/lint.sh", "ruff check \\\n  --ignore E501 \\\n  scripts # justified: generated code")
@@ -206,7 +216,7 @@ class LogicalLineTests(CliFlagCase):
         self.put("scripts/lint.sh", "ruff check \\\n  --config ruff.toml \\\n  scripts")
         self.assertPasses()
 
-    def test_flags_of_one_command_do_not_leak_into_the_next(self):
+    def test_flags_of_one_command_do_not_leak_into_the_next(self) -> None:
         self.put("scripts/lint.sh", "shellcheck a.sh && bash -e b.sh; mypy --strict x | grep -e y")
         self.assertPasses()
         self.put("scripts/lint.sh", "bash -e b.sh && shellcheck -e SC2086 a.sh")
@@ -214,13 +224,13 @@ class LogicalLineTests(CliFlagCase):
         self.put("scripts/lint.sh", "cd firebase && npx eslint --quiet . || true")
         self.assertFails(MARK)
 
-    def test_one_justification_covers_the_logical_line(self):
+    def test_one_justification_covers_the_logical_line(self) -> None:
         self.put("scripts/lint.sh", "ruff check scripts && mypy --ignore-missing-imports scripts # justified: stubs missing upstream")
         self.assertPasses()
 
 
 class StagedModeTests(CliFlagCase):
-    def test_staged_scan_reads_the_index(self):
+    def test_staged_scan_reads_the_index(self) -> None:
         self.repo.write("scripts/lint.sh", "ruff check --ignore E501 scripts\n")
         self.repo.git("add", "scripts/lint.sh")
         self.assertFails(MARK + ": scripts/lint.sh:1:", "--staged")
@@ -264,19 +274,19 @@ class ConfigIndirectionTests(CliFlagCase):
         "npm run lint -- --config eslint.config.mjs",
     ]
 
-    def test_inline_overrides_and_unscanned_config_files_fail(self):
+    def test_inline_overrides_and_unscanned_config_files_fail(self) -> None:
         for line in self.BAD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
                 self.assertFails(MARK + ": scripts/lint.sh:1:")
 
-    def test_config_files_the_config_scan_covers_pass(self):
+    def test_config_files_the_config_scan_covers_pass(self) -> None:
         for line in self.GOOD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
                 self.assertPasses()
 
-    def test_config_paths_inside_package_json_strings(self):
+    def test_config_paths_inside_package_json_strings(self) -> None:
         """The value ends at the closing quote and comma of the JSON string, not at whitespace."""
         good = [
             '    "typecheck": "tsc --noEmit -p tsconfig.json",',
@@ -294,7 +304,7 @@ class ConfigIndirectionTests(CliFlagCase):
                 self.put("firebase/package.json", line)
                 self.assertFails(MARK + ": firebase/package.json:1:")
 
-    def test_justification_waives_a_config_path(self):
+    def test_justification_waives_a_config_path(self) -> None:
         self.put("scripts/lint.sh", "ruff check --config ci.toml scripts # justified: ci.toml is the generated-code profile, owner approved")
         self.assertPasses()
 
@@ -304,23 +314,23 @@ class ReasonWordsTests(CliFlagCase):
 
     RUFF = "ruff check --ignore E501 scripts # justified: %s"
 
-    def raw(self, rel, line):
+    def raw(self, rel: str, line: str) -> None:
         self.repo.write(rel, line + "\n", raw=True)
         self.repo.commit()
 
-    def test_a_reason_under_three_words_does_not_waive_a_flag(self):
+    def test_a_reason_under_three_words_does_not_waive_a_flag(self) -> None:
         for reason in ["-", "x", "ok", "two words", "123 456 789"]:
             with self.subTest(reason=reason):
                 self.raw("scripts/lint.sh", self.RUFF % reason)
                 self.assertFails(MARK + ": scripts/lint.sh:1:")
 
-    def test_three_words_waive_a_flag(self):
+    def test_three_words_waive_a_flag(self) -> None:
         for reason in ["generated code here", "the legacy long URLs", "well-known stub gap"]:
             with self.subTest(reason=reason):
                 self.raw("scripts/lint.sh", self.RUFF % reason)
                 self.assertPasses()
 
-    def test_the_other_forms_follow_the_same_rule(self):
+    def test_the_other_forms_follow_the_same_rule(self) -> None:
         for rel, short, good in [
             (
                 ".github/workflows/ci.yml",
@@ -336,7 +346,7 @@ class ReasonWordsTests(CliFlagCase):
                 self.raw(rel, good)
                 self.assertPasses()
 
-    def test_words_after_the_reason_are_not_counted(self):
+    def test_words_after_the_reason_are_not_counted(self) -> None:
         self.raw("scripts/lint.sh", "ruff check --ignore E501 scripts # justified: x # more words follow here")
         self.assertFails(MARK + ": scripts/lint.sh:1:")
 
@@ -369,13 +379,13 @@ class QuotingAndEnvironmentTests(CliFlagCase):
         "shellcheck -Calways a.sh",
     ]
 
-    def test_hidden_relaxations_fail(self):
+    def test_hidden_relaxations_fail(self) -> None:
         for line in self.BAD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
                 self.assertFails(MARK + ": scripts/lint.sh:1:")
 
-    def test_neighbouring_strict_forms_pass(self):
+    def test_neighbouring_strict_forms_pass(self) -> None:
         for line in self.GOOD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
@@ -401,13 +411,13 @@ class MoreFlagsTests(CliFlagCase):
         "mypy --extra-checks scripts",
     ]
 
-    def test_listed_relaxations_fail(self):
+    def test_listed_relaxations_fail(self) -> None:
         for line in self.BAD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
                 self.assertFails(MARK + ": scripts/lint.sh:1:")
 
-    def test_strict_neighbours_pass(self):
+    def test_strict_neighbours_pass(self) -> None:
         for line in self.GOOD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
@@ -436,13 +446,13 @@ class FalsePositiveTests(CliFlagCase):
         "ruff check --ignore E501 . # was dropped",
     ]
 
-    def test_clean_lines_pass(self):
+    def test_clean_lines_pass(self) -> None:
         for line in self.GOOD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
                 self.assertPasses()
 
-    def test_relaxations_next_to_comments_and_wrappers_still_fail(self):
+    def test_relaxations_next_to_comments_and_wrappers_still_fail(self) -> None:
         for line in self.BAD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
@@ -452,7 +462,7 @@ class FalsePositiveTests(CliFlagCase):
 class ShellcheckOptsFormsTests(CliFlagCase):
     """R2-02: SHELLCHECK_OPTS as a workflow env: key or with += is the same relaxation as SHELLCHECK_OPTS=."""
 
-    def test_yaml_env_key_and_append_forms_fail(self):
+    def test_yaml_env_key_and_append_forms_fail(self) -> None:
         yaml = ['        SHELLCHECK_OPTS: "-e SC2086"', "      SHELLCHECK_OPTS: -e SC2086", "      SHELLCHECK_OPTS: '--exclude=SC2086'"]
         for line in yaml:
             with self.subTest(line=line):
@@ -463,7 +473,7 @@ class ShellcheckOptsFormsTests(CliFlagCase):
                 self.put("scripts/lint.sh", line)
                 self.assertFails(MARK + ": scripts/lint.sh:1:")
 
-    def test_strict_env_forms_pass(self):
+    def test_strict_env_forms_pass(self) -> None:
         for line in ["      SHELLCHECK_OPTS: -S warning", '        SHELLCHECK_OPTS: "-x"']:
             with self.subTest(line=line):
                 self.put(".github/workflows/ci.yml", line)
@@ -471,7 +481,7 @@ class ShellcheckOptsFormsTests(CliFlagCase):
         self.put("scripts/lint.sh", 'SHELLCHECK_OPTS+=" -x"')
         self.assertPasses()
 
-    def test_justification_waives_the_env_form(self):
+    def test_justification_waives_the_env_form(self) -> None:
         self.put(".github/workflows/ci.yml", '        SHELLCHECK_OPTS: "-e SC2086" # justified: generated file, owner approved')
         self.assertPasses()
 
@@ -505,13 +515,13 @@ class ConfigPathReachTests(CliFlagCase):
         "npm run build -- src/index.ts",
     ]
 
-    def test_unreachable_config_and_tsc_forms_fail(self):
+    def test_unreachable_config_and_tsc_forms_fail(self) -> None:
         for line in self.BAD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
                 self.assertFails(MARK + ": scripts/lint.sh:1:")
 
-    def test_reachable_config_and_ordinary_tsc_forms_pass(self):
+    def test_reachable_config_and_ordinary_tsc_forms_pass(self) -> None:
         for line in self.GOOD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
@@ -571,23 +581,23 @@ class RoundThreeTests(CliFlagCase):
         "ruff format --check .",
     ]
 
-    def test_relaxing_forms_fail(self):
+    def test_relaxing_forms_fail(self) -> None:
         for line in self.BAD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
                 self.assertFails(MARK + ": scripts/lint.sh:1:")
 
-    def test_strict_neighbours_pass(self):
+    def test_strict_neighbours_pass(self) -> None:
         for line in self.GOOD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
                 self.assertPasses()
 
-    def test_ruff_add_inline_ignore_flag_fails(self):
+    def test_ruff_add_inline_ignore_flag_fails(self) -> None:
         self.put("scripts/lint.sh", "ruff check --add-noqa .")  # justified: fixture text for the CLI flag check, never run
         self.assertFails(MARK + ": scripts/lint.sh:1:")
 
-    def test_eslint_suppressions_are_a_baseline_and_no_justification_waives_them(self):
+    def test_eslint_suppressions_are_a_baseline_and_no_justification_waives_them(self) -> None:
         for line in [
             "eslint --suppress-all . # justified: legacy code",
             "npm run lint -- --suppress-rule x # justified: legacy code",
@@ -690,26 +700,26 @@ class AllowlistTests(CliFlagCase):
         "actionlint -version",
     ]
 
-    def test_flags_off_the_allowlist_fail(self):
+    def test_flags_off_the_allowlist_fail(self) -> None:
         for tool, lines in self.UNKNOWN:
             for line in lines:
                 with self.subTest(tool=tool, line=line):
                     self.put("scripts/lint.sh", line)
                     self.assertFails(MARK + ": scripts/lint.sh:1:")
 
-    def test_allowlisted_flags_pass(self):
+    def test_allowlisted_flags_pass(self) -> None:
         for line in self.ALLOWED:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
                 self.assertPasses()
 
-    def test_a_justified_unknown_flag_passes(self):
+    def test_a_justified_unknown_flag_passes(self) -> None:
         for tool, lines in self.UNKNOWN:
             with self.subTest(tool=tool):
                 self.put("scripts/lint.sh", lines[0] + " # justified: generated code, owner approved in #15")
                 self.assertPasses()
 
-    def test_a_reason_under_three_words_does_not_waive_an_unknown_flag(self):
+    def test_a_reason_under_three_words_does_not_waive_an_unknown_flag(self) -> None:
         for tool, lines in self.UNKNOWN:
             for reason in ["-", "ok", "two words"]:
                 with self.subTest(tool=tool, reason=reason):
@@ -717,7 +727,7 @@ class AllowlistTests(CliFlagCase):
                     self.repo.commit()
                     self.assertFails(MARK + ": scripts/lint.sh:1:")
 
-    def test_staged_mode_reads_the_index(self):
+    def test_staged_mode_reads_the_index(self) -> None:
         """Also the R5-01 nit of issue 176: the 3-word rule on 2c lines in --staged mode."""
         for tool, lines in self.UNKNOWN:
             with self.subTest(tool=tool):
@@ -732,7 +742,7 @@ class AllowlistTests(CliFlagCase):
                 self.assertPasses("--staged")
                 self.repo.git("rm", "-qf", "scripts/lint.sh")
 
-    def test_the_value_of_an_allowed_flag_is_still_checked(self):
+    def test_the_value_of_an_allowed_flag_is_still_checked(self) -> None:
         for line in [
             "tsc --strict false -p .",
             "tsc --noUnusedLocals=false",
@@ -752,7 +762,7 @@ class AllowlistTests(CliFlagCase):
                 self.put("scripts/lint.sh", line)
                 self.assertFails(MARK + ": scripts/lint.sh:1:")
 
-    def test_tsc_option_names_are_case_insensitive(self):
+    def test_tsc_option_names_are_case_insensitive(self) -> None:
         """TypeScript reads --NoCheck like --noCheck, so a blocklist of exact spellings misses it."""
         for line in ["tsc --NoCheck", "tsc --NOCHECK -p .", "tsc --skiplibcheck -p .", "tsc --STRICT false -p ."]:
             with self.subTest(line=line):
@@ -761,7 +771,7 @@ class AllowlistTests(CliFlagCase):
         self.put("scripts/lint.sh", "tsc --NOEMIT --STRICT -p .")
         self.assertPasses()
 
-    def test_unknown_flags_in_npm_passthrough_and_package_json_fail(self):
+    def test_unknown_flags_in_npm_passthrough_and_package_json_fail(self) -> None:
         self.put("firebase/package.json", '    "lint": "eslint --fix ."')
         self.assertFails(MARK + ": firebase/package.json:1:")
         self.repo.git("rm", "-q", "firebase/package.json")
@@ -771,7 +781,7 @@ class AllowlistTests(CliFlagCase):
         self.put("scripts/lint.sh", "npm run lint -- --max-warnings 0 --config eslint.config.mjs")
         self.assertPasses()
 
-    def test_only_the_text_after_a_bare_double_dash_is_a_file_list(self):
+    def test_only_the_text_after_a_bare_double_dash_is_a_file_list(self) -> None:
         self.put("scripts/lint.sh", "shellcheck -S warning -x -- a.sh -e.sh")
         self.assertPasses()
 
@@ -779,7 +789,7 @@ class AllowlistTests(CliFlagCase):
 class RuffSubcommandTests(CliFlagCase):
     """Issue 174 and its R5-01 comment: a ruff option before the subcommand must not hide the subcommand's options."""
 
-    def test_global_option_before_the_subcommand_does_not_hide_diff(self):
+    def test_global_option_before_the_subcommand_does_not_hide_diff(self) -> None:
         for line in [
             "ruff --quiet check --diff .",
             "ruff --config ruff.toml check --diff .",
@@ -790,7 +800,7 @@ class RuffSubcommandTests(CliFlagCase):
                 self.put("scripts/lint.sh", line)
                 self.assertFails(MARK + ": scripts/lint.sh:1:")
 
-    def test_the_format_subcommand_keeps_its_own_flags(self):
+    def test_the_format_subcommand_keeps_its_own_flags(self) -> None:
         for line in ["ruff --config ruff.toml format --diff .", "ruff --config ruff.toml format --check .", "ruff format --check --diff ."]:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
@@ -832,13 +842,13 @@ class FalsePositiveFixTests(CliFlagCase):
         "python3 -m ruff check --fix .",
     ]
 
-    def test_data_uses_of_a_tool_name_pass(self):
+    def test_data_uses_of_a_tool_name_pass(self) -> None:
         for line in self.GOOD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
                 self.assertPasses()
 
-    def test_the_neighbouring_real_invocations_still_fail(self):
+    def test_the_neighbouring_real_invocations_still_fail(self) -> None:
         for line in self.BAD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
@@ -849,7 +859,7 @@ class ActionlintTests(CliFlagCase):
     """Issue 164 item 1 (owner decision, #15): `-ignore` with any value and an empty `-pyflakes=` or `-shellcheck=` are relaxations;
     a non-empty `-shellcheck=<path>` passes."""
 
-    def test_ignore_and_disabled_integrations_fail_in_each_file_kind(self):
+    def test_ignore_and_disabled_integrations_fail_in_each_file_kind(self) -> None:
         files = {
             "scripts/lint_workflows.sh": '"$bin/actionlint" -ignore "SC2086" "${files[@]}"',
             ".githooks/pre-commit": "actionlint -pyflakes= .github/workflows/ci.yml",
@@ -863,7 +873,7 @@ class ActionlintTests(CliFlagCase):
                 self.repo.git("rm", "-q", path)
                 self.repo.commit()
 
-    def test_a_nonempty_shellcheck_path_passes_and_a_reason_waives_the_rest(self):
+    def test_a_nonempty_shellcheck_path_passes_and_a_reason_waives_the_rest(self) -> None:
         self.put("scripts/lint.sh", 'exec "$d/../libexec/actionlint" "-shellcheck=$d/shellcheck" "$@"')
         self.assertPasses()
         self.put("scripts/lint.sh", 'exec "$d/actionlint" "-shellcheck=$d/shellcheck" -pyflakes= "$@" # justified: pyflakes needs Python here')
@@ -873,7 +883,7 @@ class ActionlintTests(CliFlagCase):
 class MoreFileKindsTests(CliFlagCase):
     """Issue 164 item 2 (the parts a line scan can read): Makefiles, composite actions and pre-commit config are scanned too."""
 
-    def test_invocations_in_these_files_fail(self):
+    def test_invocations_in_these_files_fail(self) -> None:
         files = {
             "Makefile": "\truff check --fix .",
             "tools/Makefile": "\tmypy --ignore-missing-imports scripts",
@@ -888,7 +898,7 @@ class MoreFileKindsTests(CliFlagCase):
                 self.repo.git("rm", "-q", path)
                 self.repo.commit()
 
-    def test_strict_lines_in_these_files_pass(self):
+    def test_strict_lines_in_these_files_pass(self) -> None:
         for path, line in [("Makefile", "\truff check scripts"), (".pre-commit-config.yaml", "        entry: eslint --max-warnings 0")]:
             with self.subTest(path=path):
                 self.put(path, line)
@@ -936,23 +946,23 @@ class ReviewRound1Tests(CliFlagCase):
         "tsc --noImplicitAny --noImplicitThis --noImplicitReturns --noImplicitOverride -p .",
     ]
 
-    def test_holes_the_review_found_fail(self):
+    def test_holes_the_review_found_fail(self) -> None:
         for line in self.BAD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
                 self.assertFails(MARK + ": scripts/lint.sh:1:")
 
-    def test_neighbouring_lines_pass(self):
+    def test_neighbouring_lines_pass(self) -> None:
         for line in self.GOOD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
                 self.assertPasses()
 
-    def test_the_workflow_form_of_pipx_run_fails(self):
+    def test_the_workflow_form_of_pipx_run_fails(self) -> None:
         self.put(".github/workflows/ci.yml", "      - run: pipx run ruff check --ignore E501 .")
         self.assertFails(MARK + ": .github/workflows/ci.yml:1:")
 
-    def test_a_justified_reason_waives_these_too(self):
+    def test_a_justified_reason_waives_these_too(self) -> None:
         self.put("scripts/lint.sh", "npm run lint:eslint -- --quiet # justified: generated code, owner approved")
         self.assertPasses()
 
@@ -988,19 +998,19 @@ class ReviewRound2Tests(CliFlagCase):
         "npm run typecheck -- --noEmit",
     ]
 
-    def test_holes_the_review_found_fail(self):
+    def test_holes_the_review_found_fail(self) -> None:
         for line in self.BAD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
                 self.assertFails(MARK + ": scripts/lint.sh:1:")
 
-    def test_neighbouring_lines_pass(self):
+    def test_neighbouring_lines_pass(self) -> None:
         for line in self.GOOD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
                 self.assertPasses()
 
-    def test_makefile_recipe_prefixes_do_not_hide_the_tool(self):
+    def test_makefile_recipe_prefixes_do_not_hide_the_tool(self) -> None:
         for line in [
             "\t-ruff check --fix .",
             "\t@-eslint --quiet .",
@@ -1036,7 +1046,7 @@ class ReviewRound3Tests(CliFlagCase):
         "yarn --cwd add lint -- --quiet",
     ]
 
-    def test_npm_script_verbs_after_an_option_value_do_not_hide_the_tail(self):
+    def test_npm_script_verbs_after_an_option_value_do_not_hide_the_tail(self) -> None:
         for line in self.NPM_BAD:
             with self.subTest(line=line):
                 self.put("scripts/lint.sh", line)
@@ -1044,7 +1054,7 @@ class ReviewRound3Tests(CliFlagCase):
         self.put("scripts/lint.sh", "npm install --save-dev eslint --save-exact")
         self.assertPasses()
 
-    def test_blanks_between_recipe_prefixes_do_not_hide_the_tool(self):
+    def test_blanks_between_recipe_prefixes_do_not_hide_the_tool(self) -> None:
         for line in [
             "\t@ -ruff check --fix .",
             "\t+ -eslint --quiet .",
@@ -1058,7 +1068,7 @@ class ReviewRound3Tests(CliFlagCase):
         self.put("Makefile", "\t@ -ruff check scripts")
         self.assertPasses()
 
-    def test_makefile_spellings_are_scanned(self):
+    def test_makefile_spellings_are_scanned(self) -> None:
         for path in ["makefile", "GNUmakefile", "tools/makefile", "tools/GNUmakefile"]:
             with self.subTest(path=path):
                 self.put(path, "\truff check --fix .")
@@ -1076,11 +1086,11 @@ class YamlArgsAndActionlintConfigTests(CliFlagCase):
 
     WF, STEP = ".github/workflows/ci.yml", "jobs:\n  a:\n    steps:\n"
 
-    def write(self, rel, text):
+    def write(self, rel: str, text: str) -> None:
         self.repo.write(rel, text)
         self.repo.commit()
 
-    def check(self, path, bad, good):
+    def check(self, path: str, bad: list[tuple[str, int]], good: list[str]) -> None:
         for text, n in bad:
             with self.subTest(text=text):
                 self.write(path, text)
@@ -1090,13 +1100,13 @@ class YamlArgsAndActionlintConfigTests(CliFlagCase):
                 self.write(path, text)
                 self.assertPasses()
 
-    def fails(self, path, cases, mark=MARK):
+    def fails(self, path: str, cases: list[tuple[str, int]], mark: str = MARK) -> None:
         for text, n in cases:
             with self.subTest(text=text):
                 self.write(path, text)
                 self.assertFails(f"{mark}: {path}:{n}:")
 
-    def test_lint_action_args_are_the_tool_flags(self):
+    def test_lint_action_args_are_the_tool_flags(self) -> None:
         bad = [
             ("      - uses: astral-sh/ruff-action@v3\n        with:\n          args: check --ignore E501\n", 3),
             ("      - name: lint\n        with:\n          args: 'check --fix'\n        uses: astral-sh/ruff-action@v3\n", 3),
@@ -1110,7 +1120,7 @@ class YamlArgsAndActionlintConfigTests(CliFlagCase):
                 self.write(".github/workflows/ci.yml", text)
                 self.assertFails(f"{MARK}: .github/workflows/ci.yml:{n}:")
 
-    def test_allowed_action_args_other_actions_and_reasons_pass(self):
+    def test_allowed_action_args_other_actions_and_reasons_pass(self) -> None:
         for text in [
             "      - uses: astral-sh/ruff-action@v3\n        with:\n          args: check --config ruff.toml\n",
             "      - uses: astral-sh/ruff-action@v3\n        with:\n          args: format --check\n",
@@ -1123,7 +1133,7 @@ class YamlArgsAndActionlintConfigTests(CliFlagCase):
                 self.write(".github/workflows/ci.yml", text)
                 self.assertPasses()
 
-    def test_pre_commit_args_are_the_hook_flags(self):
+    def test_pre_commit_args_are_the_hook_flags(self) -> None:
         head = "repos:\n  - repo: https://github.com/astral-sh/ruff-pre-commit\n    rev: v0.8.0\n    hooks:\n"
         bad = [
             (head + "      - id: ruff\n        args: [--fix]\n      - id: ruff-format\n", 6),
@@ -1148,7 +1158,7 @@ class YamlArgsAndActionlintConfigTests(CliFlagCase):
                 self.write(".pre-commit-config.yaml", text)
                 self.assertPasses()
 
-    def test_actionlint_config_ignore_entries_need_a_reason_each(self):
+    def test_actionlint_config_ignore_entries_need_a_reason_each(self) -> None:
         SUP = "guard: unjustified suppression: "
         for path in [".github/actionlint.yaml", ".github/actionlint.yml"]:
             with self.subTest(path=path):
@@ -1167,7 +1177,7 @@ class YamlArgsAndActionlintConfigTests(CliFlagCase):
         )
         self.assertPasses()
 
-    def test_workflow_args_keys(self):
+    def test_workflow_args_keys(self) -> None:
         ruff, rd = "      - uses: astral-sh/ruff-action@v3\n        with:\n", "      - uses: reviewdog/action-eslint@v1\n        with:\n"
         self.check(
             ".github/workflows/ci.yml",
@@ -1181,7 +1191,7 @@ class YamlArgsAndActionlintConfigTests(CliFlagCase):
             [rd + "          reviewdog_flags: -fail-level=error\n          eslint_flags: --max-warnings 0\n"],
         )
 
-    def test_pre_commit_args_keys(self):
+    def test_pre_commit_args_keys(self) -> None:
         head = "repos:\n  - repo: local\n    hooks:\n"
         self.check(
             ".pre-commit-config.yaml",
@@ -1192,7 +1202,7 @@ class YamlArgsAndActionlintConfigTests(CliFlagCase):
             [],
         )
 
-    def test_actionlint_config_quoted_and_flow_ignore(self):
+    def test_actionlint_config_quoted_and_flow_ignore(self) -> None:
         for text, n in [
             ('paths:\n  x.yml:\n    "ignore":\n      - SC2086\n', 3),
             ("paths:\n  x.yml:\n    'ignore': [SC2086]\n", 3),
@@ -1202,7 +1212,7 @@ class YamlArgsAndActionlintConfigTests(CliFlagCase):
                 self.write(".github/actionlint.yaml", text)
                 self.assertFails(f"guard: unjustified suppression: .github/actionlint.yaml:{n}:")
 
-    def test_actionlint_ignore_anchor_tag_and_alias(self):
+    def test_actionlint_ignore_anchor_tag_and_alias(self) -> None:
         r = " # justified: upstream false positive tracked\n"
         self.fails(
             ".github/actionlint.yaml",
@@ -1214,7 +1224,7 @@ class YamlArgsAndActionlintConfigTests(CliFlagCase):
             "guard: unjustified suppression",
         )
 
-    def test_bare_dash_items_and_key_case(self):
+    def test_bare_dash_items_and_key_case(self) -> None:
         s, w = self.STEP, "        with:\n"
         self.fails(
             self.WF,
@@ -1225,7 +1235,7 @@ class YamlArgsAndActionlintConfigTests(CliFlagCase):
             ],
         )
 
-    def test_a_reason_waives_only_its_own_line_of_an_args_key(self):
+    def test_a_reason_waives_only_its_own_line_of_an_args_key(self) -> None:
         h = "repos:\n  - repo: x\n    hooks:\n      - id: ruff\n"
         r = " # justified: three words here\n"
         self.fails(
@@ -1244,11 +1254,11 @@ class PrReviewRound1SplitTests(CliFlagCase):
     """PR 321 review round 1: R1-01 a flow list splits on every comma outside quotes, R1-02 a double-quoted YAML key written with an
     escape fails closed in the actionlint config and in a workflow step or pre-commit hook."""
 
-    def write(self, rel, text):
+    def write(self, rel: str, text: str) -> None:
         self.repo.write(rel, text)
         self.repo.commit()
 
-    def test_flow_lists_and_escaped_keys(self):
+    def test_flow_lists_and_escaped_keys(self) -> None:
         pc, h = ".pre-commit-config.yaml", "repos:\n  - repo: local\n    hooks:\n"
         wf, step = ".github/workflows/ci.yml", "jobs:\n  a:\n    steps:\n      - uses: astral-sh/ruff-action@v3\n        with:\n"
         for path, text, n, mark in [
@@ -1278,24 +1288,24 @@ class NpmTailResolutionTests(CliFlagCase):
     JEST = '{\n  "scripts": {\n    "test": "jest"\n  }\n}\n'
     LINE = "cd tools && npm test -- --quiet"
 
-    def write(self, rel, text):
+    def write(self, rel: str, text: str) -> None:
         self.repo.write(rel, text, raw=True)
         self.repo.git("add", "-A")
         self.repo.git("commit", "-q", "--allow-empty", "-m", "c")
 
-    def scripts(self, entries):
+    def scripts(self, entries: list[tuple[str, str]]) -> str:
         return '{\n  "name": "t",\n  "scripts": {\n' + ",\n".join(f'    "{k}": "{v}"' for k, v in entries) + "\n  }\n}\n"
 
-    def fails_with(self, pkg, line=LINE):
+    def fails_with(self, pkg: str, line: str = LINE) -> None:
         self.write("tools/package.json", pkg)
         self.write("scripts/lint.sh", line + "\n")
         self.assertFails(MARK + ": scripts/lint.sh:1:")
 
-    def setUp(self):
+    def setUp(self) -> None:
         super().setUp()
         self.write("firebase/package.json", self.JEST)
 
-    def test_a_tail_that_reaches_a_test_runner_passes(self):
+    def test_a_tail_that_reaches_a_test_runner_passes(self) -> None:
         self.write(
             "tools/package.json",
             self.scripts(
@@ -1332,7 +1342,7 @@ class NpmTailResolutionTests(CliFlagCase):
         self.write("scripts/lint.sh", "cd tools && npm test -- --ci\n")
         self.assertPasses()
 
-    def test_r4_01_and_n1_to_n4_any_other_scripts_layout_makes_every_tail_unknown(self):
+    def test_r4_01_and_n1_to_n4_any_other_scripts_layout_makes_every_tail_unknown(self) -> None:
         strict = self.JEST[:-2] + ",\n"
         for pkg in [
             '{\n  "name": "t",\n  "scripts"\n  : {\n    "test": "eslint ."\n  }\n}\n',  # R4-01
@@ -1356,7 +1366,7 @@ class NpmTailResolutionTests(CliFlagCase):
             with self.subTest(pkg=pkg):
                 self.fails_with(pkg)
 
-    def test_a_script_that_is_not_a_plain_runner_keeps_the_union_check(self):
+    def test_a_script_that_is_not_a_plain_runner_keeps_the_union_check(self) -> None:
         for cmd in [
             "eslint .",
             "jest && eslint .",
@@ -1402,7 +1412,7 @@ class NpmTailResolutionTests(CliFlagCase):
                 self.fails_with(self.scripts([("test", "jest")]))
                 self.repo.git("rm", "-q", path)
 
-    def test_c1_c2_npm_forms_only(self):
+    def test_c1_c2_npm_forms_only(self) -> None:
         pkg = self.scripts([("t", "eslint ."), ("tst", "eslint ."), ("test", "jest")])
         for line in [
             "cd tools && yarn t -- --quiet",
@@ -1436,7 +1446,7 @@ class NpmTailResolutionTests(CliFlagCase):
                 self.write("scripts/lint.sh", line + "\n")
                 self.assertPasses()
 
-    def test_a_reason_still_waives_an_unknown_tail_and_staged_mode_reads_the_index(self):
+    def test_a_reason_still_waives_an_unknown_tail_and_staged_mode_reads_the_index(self) -> None:
         self.write("tools/package.json", self.scripts([("test", "eslint .")]))
         self.write("scripts/lint.sh", self.LINE + " # justified: three words here\n")
         self.assertPasses()
