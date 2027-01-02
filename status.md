@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 670/695 (96%) | 25 |
+| M2 | Inventory lists | 671/695 (96%) | 24 |
 | M3 | Undo, redo and a log of changes | 106/128 (82%) | 22 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 670/695 done (96%), 25 open.
+**Progress:** 671/695 done (96%), 24 open.
 
 ### Tasks
 
@@ -890,7 +890,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-372 | Data&#58; a change of an item is not handed to Firestore when the phone has too little space left, so… | done | M2-128.4.2.2.1, M2-379 | implementer |  |
 | M2-372.2 | Data&#58; a new list, a rename and a list's delete on a full phone leave Tally open too | done | M2-372 | implementer |  |
 | M2-372.1 | Data&#58; pin, archive, order and sharing on a full phone leave Tally open too | done | M2-372, M2-375 | implementer |  |
-| M2-372.1.1 | The name saved at the name step on a full phone leaves Tally open and says why (en, da) | in progress | M2-372.1 | implementer | [#1990](https://github.com/bondo/tally/issues/1990) |
+| M2-372.1.1 | The name saved at the name step on a full phone leaves Tally open and says why (en, da) | done | M2-372.1 | implementer |  |
 | M2-372.1.2 | Data&#58; an invite, its revoke, a removal, a transfer and a household's delete on a full phone leave … | done | M2-372.1, M2-O10 | implementer |  |
 | M2-372.1.2.1 | Data&#58; making, joining or leaving a household and the rename of the own name on a full phone lea… | done | M2-372.1.2 | implementer |  |
 | M2-372.1.2.1.1 | Data&#58; opening an invite link on a full phone leaves Tally open | ready | M2-372.1.2.1 | implementer |  |
@@ -1212,22 +1212,21 @@ flowchart LR
     n6["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
     n7["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
     n8["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
-    n9["M2-372.1.1 The name saved at the name step on a … (in progress)"]:::progress
-    n10["M2-372.1.2.1.1 Data: opening an invite link on a full … (ready)"]:::ready
-    n11["M2-372.3.1 Data: coming back to Tally on a full p… (in progress)"]:::progress
-    n12["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
-    n13["M2-382.8.2 Lint: convert the strings that StringSh… (ready)"]:::ready
-    n14["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
-    n15["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n16["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n17["M2-405.1 Data: an instance ended while a transa… (in progress)"]:::progress
-    n18["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n19["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n20["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n21["M2-128.4.2.2.2 Data: the items of a refused new list… (in progress)"]:::progress
-    n22["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
-    n23["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n24["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n9["M2-372.1.2.1.1 Data: opening an invite link on a full … (ready)"]:::ready
+    n10["M2-372.3.1 Data: coming back to Tally on a full p… (in progress)"]:::progress
+    n11["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
+    n12["M2-382.8.2 Lint: convert the strings that StringSh… (ready)"]:::ready
+    n13["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
+    n14["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
+    n15["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
+    n16["M2-405.1 Data: an instance ended while a transa… (in progress)"]:::progress
+    n17["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n18["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n19["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
+    n20["M2-128.4.2.2.2 Data: the items of a refused new list… (in progress)"]:::progress
+    n21["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
+    n22["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n23["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
     n2 --> n1
     n1 --> n3
     n3 --> n4
@@ -1248,13 +1247,12 @@ flowchart LR
     n19 --> n5
     n20 --> n5
     n21 --> n5
-    n22 --> n5
-    n13 --> n14
-    n12 --> n15
-    n18 --> n19
-    n14 --> n19
-    n24 --> n20
-    n21 --> n22
+    n12 --> n13
+    n11 --> n14
+    n17 --> n18
+    n13 --> n18
+    n23 --> n19
+    n20 --> n21
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1830,7 +1828,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 196 | 39 |
+| Class A | 197 | 39 |
 | Class B | 161 | 18 |
 | Class C | 120 | 156 |
 
@@ -1864,10 +1862,11 @@ Apart, in no slice: 474 done rows without a class, 26 docs-only rows.
 - **owner to-do** [#1183](https://github.com/bondo/tally/issues/1183): &#91;owner&#93; M2-O2&#58; Write the R10 device notes for M2
 - **owner to-do** [#1211](https://github.com/bondo/tally/issues/1211): &#91;owner&#93; M2-O4&#58; Try two-step verification on your phone with the real app
 - **owner to-do** [#1907](https://github.com/bondo/tally/issues/1907): &#91;owner&#93; M2-O9&#58; Put JDK 25 on PATH in the setup script of the agent environments
+- **PR to merge** [#1993](https://github.com/bondo/tally/issues/1993): M6-05.1.35&#58; mypy --strict, step 2zt (test_collab_inbox)
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-49, M2-38, M2-39 +14
+- **task** M2-FU: waits on M2-49, M2-38, M2-39 +13
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
