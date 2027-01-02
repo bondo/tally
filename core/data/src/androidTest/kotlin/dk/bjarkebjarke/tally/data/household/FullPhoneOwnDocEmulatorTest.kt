@@ -8,6 +8,7 @@ import dk.bjarkebjarke.tally.data.list.FirestorePinnedLists
 import dk.bjarkebjarke.tally.data.list.str
 import dk.bjarkebjarke.tally.data.list.update
 import dk.bjarkebjarke.tally.data.session.ROOM_MS
+import dk.bjarkebjarke.tally.domain.account.NameSaving
 import dk.bjarkebjarke.tally.domain.list.FreeSpace
 import dk.bjarkebjarke.tally.domain.list.Pinning
 import dk.bjarkebjarke.tally.testing.android.EmulatorRest
@@ -95,6 +96,22 @@ class FullPhoneOwnDocEmulatorTest {
             withTimeout(WAIT_MS) { gate.saved().first { !it } } // in the copy now
             space(FreeSpace.LEAST - 1)
             assertFalse(withTimeout(WAIT_MS) { gate.saved().first() })
+        }
+
+    /** R1-03 of #1989, with M2-372.1.1: no name is saved while nothing follows the doc, and the step can say why. */
+    @Test
+    fun aNameTypedAfterAReturnToTheNameStepIsRefusedAndOpensTheGateOnceThereIsRoom() =
+        on.emulatorTest {
+            on.signIn("Ann", nameSaved = false)
+            space(FreeSpace.LEAST - 1)
+            val passed = MutableStateFlow<Boolean?>(null)
+            val gate = launch { FirestoreNameState(on.session, on.auth).saved().collect { passed.value = it } }
+            assertEquals(false, withTimeout(WAIT_MS) { passed.first { it != null } })
+            assertEquals(NameSaving.NoRoom, names.saveName("Ann"))
+            space(FreeSpace.LEAST)
+            assertEquals(NameSaving.Queued, names.saveName("Ann"))
+            withTimeout(WAIT_MS) { passed.first { it == true } }
+            gate.cancel()
         }
 
     /** A pin not sent before the app was closed: no listener has told of it since. */
