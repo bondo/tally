@@ -74,8 +74,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * during which that removal is sent again is created after it ([sinceLastRemoval], M2-407); a
  * Save of an item no longer there is told of there too (M2-128.3). Each write is noted for Undo and Redo ([steps],
  * M3-04.4), and is known there from before its first read of the copy ([StepWaits.making], M2-321.1.1): so each runs
- * through here to [SentItems]. An add and a Save on a new list the server refused are planned on what is kept of it
- * (M2-128.4.2.2.5, [KeptLists]).
+ * through here to [SentItems]. A change of an item on a new list the server refused is planned on what is kept of it
+ * (M2-128.4.2.2.5, M2-128.4.2.2.2, [KeptLists]).
  */
 class FirestoreItems private constructor(
     private val sent: SentItems,
@@ -311,8 +311,7 @@ internal class SentItems(
 
     /**
      * [plan]'s edit as an `update()` of the changed fields only, never `set(merge)`, so an edit of an item deleted
-     * meanwhile fails instead of bringing it back (PLAN 3.2); then its [flip], again on the copy as it is now when that
-     * only numbered it: an older change held here may have been sent just before. Queued or held, not awaited.
+     * meanwhile fails instead of bringing it back (PLAN 3.2); then its [flip]. Queued or held, not awaited.
      */
     private suspend fun send(
         listId: String,
@@ -321,46 +320,46 @@ internal class SentItems(
         made: HistoryChange.Edit,
         uid: String,
     ): ItemSave {
-        var copied = false
-        val saved =
-            queued(ItemSave.Saved, ItemSave.Failed) {
+        val edited =
+            queued(ok = true, failed = false) {
                 if (plan.changed.isNotEmpty()) {
                     val edit =
                         checkNotNull(CountedWrites.batch(ItemChange.Edit(on.item.id, plan.changed), on.item.have))
                     val change = Made(on.item, made, on.doc?.let(ListDocs::written)).apply { planned = on.planned }
                     noted.commit(listId, edit, ItemPayloads.edit(plan.changed, made.after), uid, change)
                 }
-                copied = plan.flip?.let { flip(listId, it, on, uid) } == Planned.Copied
             }
-        val now = if (copied) session.plannedOn(listId, on.item.id) else null
-        if (now == null || now.item.have == plan.flip?.have) return saved
-        return send(listId, plan.copy(changed = emptySet()), now, made, uid)
+        val sent = edited && plan.flip?.let { flip(listId, it, on, uid) } != false
+        return if (sent) ItemSave.Saved else ItemSave.Failed
     }
 
     /**
-     * [flip] as M2-06's counted batch of its own, on the have of its item [on]. Not sent when the copy holds it already
-     * (PLAN 3.1 Items): then nothing (null), unless the item is kept with the other have (M2-128.4.2.2.6). An older
-     * change of this phone may undo it then: the copy is so only by a write of the item on its way, or without an older
-     * tick behind one, so it is sent behind that write, which the server may refuse (R1-03 of #1754); or one is held
-     * here, so it is only numbered ([Planned.Copied]).
+     * [flip], a tick's or a Save's, as M2-06's counted batch of its own, on the have of its item [on]; whether it is
+     * queued or held, or not needed. Not sent when the copy holds it already (PLAN 3.1 Items): then nothing, unless the
+     * item is kept with the other have (M2-128.4.2.2.6). An older change of this phone may undo it then: the copy is so
+     * only by a write of the item on its way, or without an older tick behind one, so it is sent behind that write,
+     * which the server may refuse (R1-03 of #1754); or one is held here, so it is only numbered ([Planned.Copied]), and
+     * made again on the copy as it is now, as that one may have been sent just before.
      */
-    private fun flip(
+    private suspend fun flip(
         listId: String,
         flip: ItemChange.SetHave,
         on: PlannedOn,
         uid: String,
-    ): Planned? {
+    ): Boolean {
         val planned =
             when {
                 on.item.have != flip.have -> on.planned
-                on.shown.have == flip.have -> return null
+                on.shown.have == flip.have -> return true
                 on.doc?.metadata?.hasPendingWrites() == true -> Planned.Copy
                 else -> Planned.Copied
             }
         val batch = checkNotNull(CountedWrites.batch(flip, !flip.have))
         val made = Made(on.item, HistoryChange.SetHave(flip.have)).also { it.planned = planned }
-        noted.commit(listId, batch, ItemPayloads.have(flip.have), uid, made)
-        return planned
+        val sent =
+            queued(ok = true, failed = false) { noted.commit(listId, batch, ItemPayloads.have(flip.have), uid, made) }
+        val now = if (sent && planned == Planned.Copied) session.plannedOn(listId, on.item.id) else null
+        return if (now == null || now.item.have == flip.have) sent else flip(listId, flip, now, uid)
     }
 
     override suspend fun setHave(
@@ -369,33 +368,14 @@ internal class SentItems(
         have: Boolean,
     ): ItemTick {
         val uid = auth.currentUser?.uid
-        val list = uid?.let { session.cachedList(listId) }
-        val item = if (list?.editable == true) session.cachedItem(listId, itemId) else null
-        val batch = item?.let { CountedWrites.batch(ItemChange.SetHave(it.id, have), it.have) }
-        // no batch when the copy holds that have: it would count nothing
+        val list = uid?.let { session.openList(listId) }
+        val on = if (list?.editable == true) session.plannedOn(listId, itemId) else null
         return when {
-            uid == null || list == null -> {
-                ItemTick.Failed
-            }
-
-            !list.editable -> {
-                ItemTick.ReadOnly
-            }
-
-            item == null -> {
-                ItemTick.Removed
-            }
-
-            batch == null -> {
-                ItemTick.Queued
-            }
-
-            else -> {
-                queued(
-                    ItemTick.Queued,
-                    ItemTick.Failed,
-                ) { noted.commit(listId, batch, ItemPayloads.have(have), uid, Made(item, HistoryChange.SetHave(have))) }
-            }
+            uid == null || list == null -> ItemTick.Failed
+            !list.editable -> ItemTick.ReadOnly
+            on == null -> ItemTick.Removed
+            flip(listId, ItemChange.SetHave(on.item.id, have), on, uid) -> ItemTick.Queued
+            else -> ItemTick.Failed
         }
     }
 
@@ -404,11 +384,9 @@ internal class SentItems(
         itemId: String,
     ): ItemDelete {
         val uid = auth.currentUser?.uid
-        val list = uid?.let { session.cachedList(listId) }
-        val doc =
-            if (list?.editable == true) cached { session.items(listId).document(itemId.ifBlank { UNKNOWN }) } else null
-        val item = doc?.let(::item)
-        val batch = item?.let { CountedWrites.batch(ItemChange.Delete(it.id), it.have) }
+        val list = uid?.let { session.openList(listId) }
+        val on = if (list?.editable == true) session.plannedOn(listId, itemId) else null
+        val batch = on?.let { CountedWrites.batch(ItemChange.Delete(it.item.id), it.item.have) }
         return when {
             uid == null || list == null -> {
                 ItemDelete.Failed
@@ -418,17 +396,18 @@ internal class SentItems(
                 ItemDelete.ReadOnly
             }
 
-            item == null || batch == null -> {
+            on == null || batch == null -> {
                 ItemDelete.Removed
             }
 
             else -> {
-                val deleted = session.keptLists.latest(listId, item, commits.record, addedAt(doc) == null)
+                val addedAt = on.doc?.let(::addedAt) // an item that is only kept has this phone's estimate
+                val deleted = session.keptLists.latest(listId, on.item, commits.record, addedAt == null)
                 queued(ItemDelete.Deleted(deleted), ItemDelete.Failed) {
-                    val addedAt = addedAt(doc)
-                    val removal = HistoryChange.Remove(deleted.kept(addedAt), mine = item.createdBy == uid)
-                    noted.commit(listId, batch, emptyMap(), uid, Made(item, removal))
-                    val key = "$listId/${item.id}" // noted per delete, so a later delete of a sent add clears it
+                    val removal = HistoryChange.Remove(deleted.kept(addedAt), mine = deleted.createdBy == uid)
+                    val made = Made(on.item, removal).apply { planned = on.planned }
+                    noted.commit(listId, batch, emptyMap(), uid, made)
+                    val key = "$listId/${deleted.id}" // noted per delete, so a later delete of a sent add clears it
                     if (addedAt == null) estimated += key else estimated -= key
                 }
             }
@@ -442,7 +421,7 @@ internal class SentItems(
         val uid = auth.currentUser?.uid
         val (list, there) =
             sinceLastRemoval(commits::removals) {
-                val open = if (uid != null && deleted.id.isNotBlank()) session.cachedList(listId) else null
+                val open = if (uid != null && deleted.id.isNotBlank()) session.openList(listId) else null
                 open to session.broughtBack(open, deleted, commits.record) // another phone's Undo, a 2nd tap
             }
         val item = there ?: deleted
@@ -510,12 +489,6 @@ private fun edit(
     opened: ListItem,
     fields: ItemFields,
 ) = HistoryChange.Edit(opened.fields, fields.copy(name = ListValidation.normalizedItemName(fields.name)))
-
-/** [itemId] in the phone's copy of the open list; null when the copy does not hold it. */
-internal suspend fun FirestoreSession.cachedItem(
-    listId: String,
-    itemId: String,
-): ListItem? = cached { items(listId).document(itemId.ifBlank { UNKNOWN }) }?.let(::item)
 
 /**
  * [ok] once [write] queued its batch, [failed] when it threw on the instance a sign-out terminated or on a full phone

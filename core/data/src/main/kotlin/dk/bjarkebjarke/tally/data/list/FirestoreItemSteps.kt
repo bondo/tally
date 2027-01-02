@@ -51,7 +51,7 @@ internal class Made(
     val redoes: String? = null,
     val tap: StepTap? = null,
 ) {
-    /** On what it was planned: also a Save of an item that the copy lacks ([keptItem]). */
+    /** On what it was planned: also a Save, a tick or a removal of an item that the copy lacks ([keptItem]). */
     var planned = Planned.Copy
 
     /** An Undo whose item the copy has, maybe wrongly: the server is read before it is sent ([Noted.unsure]). */

@@ -283,14 +283,20 @@ internal object ListDocs {
                 sharedWith = doc.getString("sharedWith"),
                 createdAt = instant(doc, "createdAt"),
                 updatedAt = instant(doc, "updatedAt"),
-                itemCount = doc.getLong("itemCount")?.toInt() ?: 0,
-                haveCount = doc.getLong("haveCount")?.toInt() ?: 0,
+                itemCount = count(doc, "itemCount"),
+                haveCount = count(doc, "haveCount"),
                 deleting = doc.getBoolean("deleting") ?: false,
                 schemaVersion = schemaVersion(doc),
                 sort = itemOrder(doc.get("sort")),
             )
         }
     }
+
+    /** The count [field] of [doc], not below 0: the copy may not count an item yet whose removal is queued. */
+    private fun count(
+        doc: DocumentSnapshot,
+        field: String,
+    ): Int = (doc.getLong(field) ?: 0L).coerceAtLeast(0L).toInt()
 
     fun instant(
         doc: DocumentSnapshot,

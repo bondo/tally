@@ -143,6 +143,7 @@ class KeptListsTest :
             screen.lists.kept.value shouldBe emptyMap() // the copy has it all
         }
 
+        // trace: M2-128.4.2.2.2
         test("what an open change here set wins over the copy, each field for itself, till it landed") {
             val screen = KeptScreen()
             screen.copy(MILK)
@@ -243,6 +244,7 @@ class KeptListsTest :
             screen.shown shouldBe listOf(MILK)
         }
 
+        // trace: M2-128.4.2.2.2
         test("an item removed here does not come back, but by a lost removal or another phone") {
             val screen = KeptScreen()
             val lists = screen.lists
@@ -264,6 +266,7 @@ class KeptListsTest :
             screen.copy(EGGS) shouldBe keptOpen(listOf(EGGS))
         }
 
+        // trace: M2-128.4.2.2.2
         test("an item brought back shows as it was, also while its first add is sent again behind the Undo") {
             val screen = KeptScreen()
             val lists = screen.lists
