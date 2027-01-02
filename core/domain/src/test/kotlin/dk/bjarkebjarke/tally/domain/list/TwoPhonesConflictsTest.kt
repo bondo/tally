@@ -186,6 +186,8 @@ H5: I undo a rename in two steps and my other phone one below it: its year does 
   1 Milk>Rye/1980; 1 Milk>Milk/1970; 3 Rye/1970>Rye/1980 U3 Other; 1 Milk/1970>Tea; 3 Rye/1980>Milk U2 => Milk | Rye/1980
 H4: she wrote my name after I did, and I put the old one back having seen that: undoing my name shows hers
   1 Milk>Rye; Anna Milk>Rye; 3 Rye>Milk; 3 Rye>Milk U2 => Rye | Rye
+H4: I took her year off, she did too, and I put it back after my rename: undoing the year shows hers, which is none
+  Anna Milk>Milk/1980; 2 Milk/1980>Milk; Anna Milk/1980>Milk; 4 Milk>Rye; 5 Rye>Rye/1980; 4 Milk>Milk/1980 U3 => Rye, Milk | Rye
 H4: she wrote that name and put the old one back before I wrote it: it is mine, so it does not come back
   Anna Milk>Rye; Anna Rye>Milk; 3 Milk>Rye; 4 Rye>Milk; 3 Rye>Milk U4 => Milk | Rye
 H5: my other phone put a name back from before my Redo of the add, unseen: undoing all still takes the item off

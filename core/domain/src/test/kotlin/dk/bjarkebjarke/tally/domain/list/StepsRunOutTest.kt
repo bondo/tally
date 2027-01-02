@@ -42,6 +42,10 @@ H5: an Undo of mine that showed what was left of my other version is not someone
   1 Milk>Tea; 2 Tea>Milk; 3 Milk>Rye; 3 Milk>Tea; 3 Rye>Tea; 3 Tea>Rye; 3 Tea>Rye U6; 3 Rye>Tea U7; 3 Rye>Milk => Tea, Rye, Milk, Tea, Milk | Milk
 H5: a step counts from when it last wrote its value, not from the first time
   1 Milk>Rye; 2 Rye>Tea; 1 Rye>Milk U2; 2 Tea>Rye U3; 5 Rye>Cola; 1 Milk>Mine; 5 Cola>Rye U6; 8 Rye>Milk; 8 Rye>Oat; 8 Milk>Rye U9; 1 Milk>Soy; 1 Soy>Milk U12 => Rye, Milk, Rye, Milk | Soy
+H5: nor is one that writes a name of mine where someone else had written an older one
+  Anna Milk>Oat; 1 Milk>Rye; 1 Milk>Tea; 1 Rye>Tea; 1 Tea>Rye; 1 Tea>Rye U5; 1 Rye>Tea U6; 1 Rye>Milk => Tea, Rye, Oat, Milk | Milk
+H5: nor is an Undo of mine something new of hers where she ended on the year that I had seen
+  Anna Milk>Milk/1991; 2 Milk/1991>Rye/1991; 3 Rye/1991>Tea/1991; 2 Rye/1991>Milk/1991 U3; 3 Tea/1991>Rye/1991 U4; 6 Rye/1991>Cola/1991; 2 Milk/1991>Mine/1991; 6 Cola/1991>Rye/1991 U7; 9 Rye/1991>Milk/1991; Anna Rye/1991>Rye/1992; Anna Rye/1992>Rye/1991; 9 Rye/1991>Oat; 9 Milk/1991>Rye/1991 U10; 2 Milk/1991>Soy => Milk, Rye, Rye/1991, Milk/1991 | Soy
 """
 
 internal val stepsRunOutHistories = CASES.trim().lines().chunked(2) { (_, case) -> case.trim().substringBefore(" => ") }
@@ -79,25 +83,6 @@ class StepsRunOutTest :
             val all = { undo: Boolean -> untilOff { world.tap(undo)?.let { world.text() } } }
             all(true).joinToString() shouldBe "Milk/1980, Rye/1991, Rye, Milk, Rye, Milk"
             all(false).last() shouldBe "Soy/1970"
-        }
-
-        // Not one of the CASES: a second Undo all ends on Rye.
-        test("H5: nor is one that writes a name of mine where someone else had written an older one") {
-            val world = World()
-            world.play("Anna Milk>Oat; 1 Milk>Rye; 1 Milk>Tea; 1 Rye>Tea; 1 Tea>Rye; 1 Tea>Rye U5; 1 Rye>Tea U6")
-            world.play("1 Rye>Milk")
-            val shown = untilOff { world.tap()?.let { world.text() } }
-            shown.joinToString() shouldBe "Tea, Rye, Oat, Milk"
-        }
-
-        // Undo of the rename had shown her first year, and she came back to it: there is nothing new of hers.
-        test("H5: nor is one where she ended on the year that I had seen") {
-            val world = World()
-            world.play("Anna Milk>Milk/1991; 2 Milk/1991>Rye/1991; 2 Milk/1991>Tea/1991; 2 Rye/1991>Tea/1991")
-            world.play("2 Tea/1991>Rye/1991; 2 Tea/1991>Rye/1991 U5; 2 Rye/1991>Tea/1991 U6; Anna Tea/1991>Tea/1992")
-            world.play("Anna Tea/1992>Tea/1991; 2 Rye/1991>Milk/1970")
-            val shown = untilOff { world.tap()?.let { world.text() } }
-            shown.joinToString() shouldBe "Tea/1970, Tea/1991, Rye/1991, Milk/1991"
         }
 
         test("H5: what I did to other items before gives no step a second turn: each tap there is one tap more") {
