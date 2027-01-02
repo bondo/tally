@@ -83,7 +83,7 @@ class StartViewModel
                             unanswered
                         }
 
-                        // Account, which follows a sign-out, stays: signing out cancels the deletion.
+                        // Account, which follows a sign-out, stays: one that succeeds cancels the deletion.
                         ResumeState.Deleting -> {
                             unanswered.takeIf { it is StartUiState.SigningOut } ?: StartUiState.Deleting
                         }

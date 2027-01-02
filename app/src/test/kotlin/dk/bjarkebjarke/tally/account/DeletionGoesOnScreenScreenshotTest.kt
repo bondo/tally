@@ -13,6 +13,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+// trace: M3-13.3.1.1 AUTH-04.5
+
 /**
  * M3-13.3.1.1 goldens of what a start shows while it goes on with an account deletion (AUTH-04.5), through TallyApp as
  * the app hosts it: light and dark, English and Danish, and at 200 % font scale.
