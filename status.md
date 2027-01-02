@@ -9,7 +9,7 @@ Milestones, their tasks, what each open task waits on, and every blocker, genera
 | M0 | Foundation and process | 28/28 (100%) | 0 |
 | M0.5 | Product design and guardrails | 35/35 (100%) | 0 |
 | M1 | Accounts and households | 353/355 (99%) | 2 |
-| M2 | Inventory lists | 668/695 (96%) | 27 |
+| M2 | Inventory lists | 669/695 (96%) | 26 |
 | M3 | Undo, redo and a log of changes | 106/128 (82%) | 22 |
 | M4 | Packing lists and trips | 7/29 (24%) | 22 |
 | M5 | Barcode scanning | not planned yet | 0 |
@@ -495,7 +495,7 @@ flowchart LR
 
 Private and shared lists, plain and collection items, real-time sync and offline use, in English and Danish.
 
-**Progress:** 668/695 done (96%), 27 open.
+**Progress:** 669/695 done (96%), 26 open.
 
 ### Tasks
 
@@ -753,7 +753,7 @@ Private and shared lists, plain and collection items, real-time sync and offline
 | M2-76.5 | Compat 1, part 2c&#58; member removal, ownership transfer, household delete and cleanup write sha… | done | M2-76.4 | implementer |  |
 | M2-76.6 | Compat 1, part 2d&#58; list and item write shapes in compat-1 and the scan of every call site | done | M2-76.5 | implementer |  |
 | M2-78 | Compat 3&#58; the rules deploy refuses while the live minVersionCode is below the supported floor | done | M2-77 | implementer |  |
-| M2-78.1 | Compat 3 follow-up&#58; min_version_check.py reads config/app with the deploy's own identity, befo… | in progress | M2-78, MO-O8, MO-O22 | implementer | [#1985](https://github.com/bondo/tally/issues/1985) |
+| M2-78.1 | Compat 3 follow-up&#58; min_version_check.py reads config/app with the deploy's own identity, befo… | done | M2-78, MO-O8, MO-O22 | implementer |  |
 | M2-80 | Read-only lists&#58; a list whose schemaVersion is newer than the app knows opens read-only with a… | done | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34, M2-80.1, M2-80.2, M2-80.3, M2-80.4 | implementer |  |
 | M2-80.1 | Read-only lists, step 2&#58; list write refusals (rename, share, stop sharing, delete) and reading sc… | done | M2-30.2, M2-30.3, M2-31, M2-32, M2-33, M2-34 | implementer |  |
 | M2-80.2 | Read-only lists, step 3&#58; item write refusals (add, edit, remove, check, undo) | done | M2-80.1 | implementer |  |
@@ -1204,61 +1204,59 @@ An arrow points from what a task waits on to the task. Dashed grey boxes are out
 ```mermaid
 flowchart LR
     n0["M2-O2 R10 device notes for M2 (docs/reviews… (owner to-do)"]:::owner
-    n1["M2-78.1 Compat 3 follow-up: min_version_chec… (in progress)"]:::progress
-    n2["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
-    n3["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
-    n4["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
-    n5["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
-    n6["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
-    n7["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
-    n8["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
-    n9["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
-    n10["M2-372.1.1 The name saved at the name step on a … (in progress)"]:::progress
-    n11["M2-372.1.2.1.1 Data: opening an invite link on a full … (ready)"]:::ready
-    n12["M2-372.3.1 Data: coming back to Tally on a full p… (in progress)"]:::progress
-    n13["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
-    n14["M2-382.8.2 Lint: convert the strings that StringSh… (ready)"]:::ready
-    n15["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
-    n16["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
-    n17["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
-    n18["M2-405.1 Data: an instance ended while a transa… (in progress)"]:::progress
-    n19["M2-335.1.1 The home says that Share or Stop shari… (in progress)"]:::progress
-    n20["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
-    n21["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
-    n22["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
-    n23["M2-128.4.2.2.2 Data: the items of a refused new list… (in progress)"]:::progress
-    n24["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
-    n25["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
-    n26["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
-    n3 --> n2
-    n2 --> n4
+    n1["M2-49 Optional TOTP two-step verification (A… (blocked)"]:::blocked
+    n2["M2-O4 Owner try-out of TOTP on a device wit… (owner to-do)"]:::owner
+    n3["M2-38 R12 screens vs wireframes for M2 (is… (blocked)"]:::blocked
+    n4["M2-39 R8 milestone quality review for M2 (… (blocked)"]:::blocked
+    n5["M2-FU Follow-up burn-down for M2 (blocked)"]:::blocked
+    n6["M2-120.1 Tooling: the ui job reaches the Firebas… (parked)"]:::parked
+    n7["M2-311 Fix the flaky JourneyTest wait for the… (parked)"]:::parked
+    n8["M2-281.2 Fix the cause of the flaky release-smo… (parked)"]:::parked
+    n9["M2-372.1.1 The name saved at the name step on a … (in progress)"]:::progress
+    n10["M2-372.1.2.1.1 Data: opening an invite link on a full … (ready)"]:::ready
+    n11["M2-372.3.1 Data: coming back to Tally on a full p… (in progress)"]:::progress
+    n12["M2-382.8 Build: the Gradle 10 deprecation that K… (ready)"]:::ready
+    n13["M2-382.8.2 Lint: convert the strings that StringSh… (ready)"]:::ready
+    n14["M2-382.8.3 Build: detekt alpha.7, which ends its … (blocked)"]:::blocked
+    n15["M2-382.9 Build: Kover's Configuration.setVisible… (blocked)"]:::blocked
+    n16["M2-303.1.3.1 docs/tasks.toml: the rest of the finis… (ready)"]:::ready
+    n17["M2-405.1 Data: an instance ended while a transa… (in progress)"]:::progress
+    n18["M2-335.1.1 The home says that Share or Stop shari… (in progress)"]:::progress
+    n19["M2-127.1 Dependency bump left out of M2-127: K… (in progress)"]:::progress
+    n20["M2-127.4 Dependency bump left out of M2-127: c… (blocked)"]:::blocked
+    n21["M2-127.9 Dependency bump left out of M2-127.6:… (blocked)"]:::blocked
+    n22["M2-128.4.2.2.2 Data: the items of a refused new list… (in progress)"]:::progress
+    n23["M2-128.4.2.2.8 Data: a refused new list opened again … (blocked)"]:::blocked
+    n24["M2-99.1 Fix the cause of the flaky SignUpSmoke… (parked)"]:::parked
+    n25["M2-O9 Put JDK 25 on PATH in the setup script … (owner to-do)"]:::owner
+    n2 --> n1
+    n1 --> n3
+    n3 --> n4
+    n1 --> n4
+    n1 --> n5
+    n3 --> n5
     n4 --> n5
-    n2 --> n5
-    n1 --> n6
-    n2 --> n6
-    n4 --> n6
-    n5 --> n6
-    n10 --> n6
-    n11 --> n6
-    n12 --> n6
-    n13 --> n6
-    n14 --> n6
-    n15 --> n6
-    n16 --> n6
-    n17 --> n6
-    n18 --> n6
-    n19 --> n6
-    n20 --> n6
-    n21 --> n6
-    n22 --> n6
-    n23 --> n6
-    n24 --> n6
-    n14 --> n15
-    n13 --> n16
-    n20 --> n21
-    n15 --> n21
-    n26 --> n22
-    n23 --> n24
+    n9 --> n5
+    n10 --> n5
+    n11 --> n5
+    n12 --> n5
+    n13 --> n5
+    n14 --> n5
+    n15 --> n5
+    n16 --> n5
+    n17 --> n5
+    n18 --> n5
+    n19 --> n5
+    n20 --> n5
+    n21 --> n5
+    n22 --> n5
+    n23 --> n5
+    n13 --> n14
+    n12 --> n15
+    n19 --> n20
+    n14 --> n20
+    n25 --> n21
+    n22 --> n23
     classDef ready fill:#dafbe1,stroke:#1a7f37,color:#1f2328
     classDef progress fill:#ddf4ff,stroke:#0969da,color:#1f2328
     classDef blocked fill:#fff8c5,stroke:#9a6700,color:#1f2328
@@ -1834,7 +1832,7 @@ flowchart LR
 
 | Class | Covered | Not covered |
 |---|---|---|
-| Class A | 194 | 39 |
+| Class A | 195 | 39 |
 | Class B | 161 | 18 |
 | Class C | 120 | 156 |
 
@@ -1871,7 +1869,7 @@ Apart, in no slice: 474 done rows without a class, 26 docs-only rows.
 - **task** M2-49: waits on M2-O4
 - **task** M2-38: waits on M2-49
 - **task** M2-39: waits on M2-38, M2-49
-- **task** M2-FU: waits on M2-78.1, M2-49, M2-38 +16
+- **task** M2-FU: waits on M2-49, M2-38, M2-39 +15
 - **task** M2-382.8.3: waits on M2-382.8.2
 - **task** M2-382.9: waits on M2-382.8
 - **task** M2-127.4: waits on M2-127.1, M2-382.8.3
