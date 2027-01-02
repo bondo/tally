@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -81,6 +82,19 @@ class FullPhoneOwnDocEmulatorTest {
             on.signIn("Ann") // over an empty copy now
             space(FreeSpace.LEAST - 1)
             assertEquals("Ann", withTimeout(WAIT_MS) { names.savedName().first() })
+        }
+
+    /** Back at the name step: the server had said that there is no such doc, and the copy holds that. */
+    @Test
+    fun anOwnDocThatTheCopyHoldsAsNotThereGivesNoName() =
+        on.emulatorTest {
+            val own = "users/${on.signIn("Ann")}"
+            val delete = JSONObject().put("delete", EmulatorRest.document(own))
+            EmulatorRest.commitAsAdmin(delete, idempotent = true)
+            val gate = FirestoreNameState(on.session, on.auth)
+            withTimeout(WAIT_MS) { gate.saved().first { !it } } // in the copy now
+            space(FreeSpace.LEAST - 1)
+            assertFalse(withTimeout(WAIT_MS) { gate.saved().first() })
         }
 
     /** A pin not sent before the app was closed: no listener has told of it since. */
