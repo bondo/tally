@@ -40,7 +40,7 @@ import java.time.Instant
 
 // trace: M2-34 VIS-02.1 VIS-02.3 VIS-04.1 VIS-04.2 SYNC-03.1
 // trace: M2-335.1
-// trace: M2-335.1.1 SYNC-03.1
+// trace: M2-335.1.1
 
 /** M2-34 (wireframes 10, 12, 33): the menu's Share and Stop sharing entries, the confirmations, the offline message. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -272,6 +272,9 @@ class ShareListDialogTest {
         compose.onNodeWithText(FAILED).assertDoesNotExist()
         over = false
         compose.onNodeWithText(FAILED).assertIsDisplayed()
+        model.left("l1") // from here the home says it
+        compose.onNodeWithText(FAILED).assertDoesNotExist()
+        model.opened("l1")
         compose.mainClock.advanceTimeBy(SHOWN_MS)
         model.changing.value.failed shouldBe emptyList()
     }

@@ -32,7 +32,7 @@ import java.time.Instant
 // trace: M2-335 VIS-02.1 VIS-04.1
 // trace: M2-335.1 VIS-02.1 VIS-04.1 SYNC-03.1
 // trace: M2-372.1 SYNC-01.7
-// trace: M2-335.1.1 SYNC-03.1
+// trace: M2-335.1.1
 
 /** M2-34 (VIS-02, VIS-04): the share and stop-sharing confirmations, with fakes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -217,7 +217,7 @@ class ShareListViewModelTest {
     @Test
     fun aChangeThatFailedWasMadeOnceItsListIsAsAsked() {
         val states = listOf(null, Sharing.Private, Sharing.Shared(null), Sharing.Shared("Anna"))
-        val changes = Slow(lists, ListSharing.Failed).apply { answer.complete(Unit) }
+        val changes = Slow(lists, ListSharing.NoHousehold).apply { answer.complete(Unit) }
         val model = model(changes)
         model.confirmed("own", ShareKind.Share)
         model.confirmed("shared", ShareKind.Stop)

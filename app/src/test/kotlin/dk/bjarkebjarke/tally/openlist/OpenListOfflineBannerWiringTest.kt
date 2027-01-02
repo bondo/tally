@@ -640,7 +640,7 @@ class OpenListOfflineBannerWiringTest {
     }
 
     // trace: M2-335.1
-    // trace: M2-335.1.1 SYNC-03.1
+    // trace: M2-335.1.1
     @Test
     fun stopSharingIsOffInTheMenuWhileItIsSentAndThatItFailedIsSaidOnTheHomeWhenItsListWasLeft() {
         hilt.inject()
@@ -663,7 +663,7 @@ class OpenListOfflineBannerWiringTest {
         compose.onNodeWithText("Stop sharing").assertIsEnabled()
     }
 
-    // trace: M2-335.1.1 SYNC-03.1
+    // trace: M2-335.1.1
     @Test
     fun thatStopSharingFailedWhileItsListFadesOutIsForTheHomeAtOnce() {
         leaveWhileStopSharingIsSent()
@@ -675,7 +675,7 @@ class OpenListOfflineBannerWiringTest {
         awaitText(SHARING_FAILED)
     }
 
-    // trace: M2-335.1.1 SYNC-03.1
+    // trace: M2-335.1.1
     // The rows that the home shows first may be older than the change.
     @Test
     fun theHomeSaysThatStopSharingFailedOnceItHasReadItsListsAgain() {
@@ -692,7 +692,7 @@ class OpenListOfflineBannerWiringTest {
         awaitText(SHARING_FAILED)
     }
 
-    // trace: M2-335.1.1 SYNC-03.1
+    // trace: M2-335.1.1
     @Test
     fun aRecreatedActivitySaysThatStopSharingFailedOnItsOpenList() {
         sendStopSharing()
@@ -705,7 +705,7 @@ class OpenListOfflineBannerWiringTest {
         changes.state.value shouldBe SharingState()
     }
 
-    // trace: M2-335.1.1 SYNC-03.1
+    // trace: M2-335.1.1
     @Test
     fun aListOpenedAgainWhileItFadesOutSaysItselfThatStopSharingFailed() {
         leaveWhileStopSharingIsSent()
@@ -717,7 +717,7 @@ class OpenListOfflineBannerWiringTest {
         compose.onNodeWithText("Add item").assertIsDisplayed()
     }
 
-    // trace: M2-335.1.1 SYNC-03.1
+    // trace: M2-335.1.1
     @Test
     fun thatStopSharingFailedWaitsWhileADialogOrASheetIsOverItsList() {
         sendStopSharing()
@@ -736,7 +736,7 @@ class OpenListOfflineBannerWiringTest {
         }
     }
 
-    // trace: M2-335.1.1 SYNC-03.1
+    // trace: M2-335.1.1
     // #1885: the server made the change, and only its answer was lost.
     @Test
     fun theHomeDoesNotSayThatStopSharingFailedOfAListThatItShowsAsPrivate() {

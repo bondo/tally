@@ -33,7 +33,7 @@ class ListNameTest {
         ListsUiState.Loading.nameOf("l1") shouldBe null
     }
 
-    // trace: M2-335.1.1 SYNC-03.1
+    // trace: M2-335.1.1
     @Test
     fun whoAListIsSharedWithIsKnownWhileItsRowIsNotStale() {
         val shared = lists.copy(rows = listOf(row("l1", "Groceries").copy(sharing = Sharing.Shared(null))))

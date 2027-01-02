@@ -364,7 +364,7 @@ class HomeNoticeTest {
             home() shouldBe OpenListNotice.ListGone
         }
 
-    // trace: M2-335.1.1 SYNC-03.1
+    // trace: M2-335.1.1
     @Test
     fun sharingThatFailedOnListsThatWereLeftIsSaidOnceOnTheHomeUntilEachWasTold() =
         runTest {
@@ -378,7 +378,7 @@ class HomeNoticeTest {
             told.toSet() shouldBe setOf("l1", "l2")
         }
 
-    // trace: M2-335.1.1 SYNC-03.1
+    // trace: M2-335.1.1
     @Test
     fun sharingThatFailedIsNotSaidOnceItsListWasTriedAgainOrOpened() =
         runTest {
@@ -389,7 +389,7 @@ class HomeNoticeTest {
             next() shouldBe null
         }
 
-    // trace: M2-335.1.1 SYNC-03.1
+    // trace: M2-335.1.1
     @Test
     fun sharingThatFailedOnAListDeletedHereOrLostSinceIsNotSaidAndIsOver() =
         runTest {
