@@ -24,7 +24,8 @@ interface AccountDeletion {
 
     /**
      * The own-uid anonymise (M2-40): `createdBy` and `updatedBy` nulled where they are [uid] on the items of every list
-     * that another person created and shared with [householdId]; true once nothing is left for [uid] to do there.
+     * that another person created and shared with [householdId], and then the close of their logs there (M3-13); true
+     * once nothing is left for [uid] to do there.
      */
     suspend fun anonymiseOwnItems(
         uid: String,
