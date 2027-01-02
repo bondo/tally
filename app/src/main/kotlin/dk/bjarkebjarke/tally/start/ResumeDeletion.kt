@@ -23,6 +23,9 @@ sealed interface ResumeState {
     /** The resume has not answered yet: the gates wait. */
     data object Checking : ResumeState
 
+    /** The deletion goes on, which can take minutes (AUTH-04.5): the gates wait. */
+    data object Deleting : ResumeState
+
     /** Nothing more to finish; [transferFirst] shows wireframe 38 first (the user is an owner with other members). */
     data class Done(
         val transferFirst: Boolean = false,
@@ -37,6 +40,7 @@ sealed interface ResumeState {
 /**
  * The start's finish of an account deletion the marker says is unfinished (M1-32.8, AUTH-04), after the update gate
  * (M2-369) and before the other start gates: [DeleteAccount.resume] once per start, and only once no update is needed.
+ * While it goes on the start says so ([ResumeState.Deleting], M3-13.3.1.1).
  * It asks for the recent sign-in when Firebase wants one (the password prompt,
  * or the confirm that opens the Google picker), offline or failed it shows the error with the message that the
  * deletion finishes at the next start and a retry. None of it can be cancelled: going on to the gates would let the
@@ -88,7 +92,10 @@ class ResumeDeletion
             session: SessionState,
         ) {
             this.scope = scope
-            steps.run(DeleteAccountUiState(required = true)) { deleteAccount.resume() }
+            steps.run(DeleteAccountUiState(required = true)) {
+                // Not once a sign-out has ended it.
+                deleteAccount.resume { state.compareAndSet(ResumeState.Checking, ResumeState.Deleting) }
+            }
             // Watched after the run has asked, so a session that is signed out at once still drops its end. A failing
             // session counts as signed out, as at the start-up root.
             scope.launch {

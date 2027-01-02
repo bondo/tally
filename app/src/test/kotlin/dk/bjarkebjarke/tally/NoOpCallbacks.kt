@@ -136,7 +136,7 @@ fun TallyAppNoOps(
             dk.bjarkebjarke.tally.start
                 .NameStepUiState(),
             dk.bjarkebjarke.tally.start
-                .NameStepActions({}, {}),
+                .NameStepActions({}, {}, {}),
         )
     },
     household: @Composable (onBack: () -> Unit) -> Unit = {},
@@ -210,7 +210,7 @@ fun TallyAppNoOps(
             dk.bjarkebjarke.tally.start
                 .NameStepUiState(),
             dk.bjarkebjarke.tally.start
-                .NameStepActions({}, {}),
+                .NameStepActions({}, {}, {}),
         )
     },
     household: @Composable (onBack: () -> Unit) -> Unit = {},

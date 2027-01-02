@@ -601,6 +601,24 @@ class DeleteAccountTest :
             }
         }
 
+        // trace: M3-13.3.1.1 AUTH-04.5
+        test("the start hears that the deletion goes on, once and before its first read, and only when it does") {
+            runTest {
+                val goesOn = Triple(ME, true, true)
+                val none = listOf(Triple(null, true, true), Triple(OTHER, true, true), Triple(ME, false, true))
+                (none + Triple(ME, true, false) + goesOn).forEach { case ->
+                    val (marked, signedIn, online) = case
+                    val server = Server().apply { authUser = signedIn }
+                    val phone = DeletingPhone(server, backgroundScope, online, marker = FakeDeletionMarker(marked))
+                    val readsBefore = mutableListOf<Int>()
+                    withClue("marker $marked, signed in $signedIn, online $online") {
+                        phone.delete.resume { readsBefore += server.readCount }
+                        readsBefore shouldBe if (case == goesOn) listOf(0) else emptyList()
+                    }
+                }
+            }
+        }
+
         test("M2-133: a deletion is unfinished only while the marker is the signed-in user's") {
             runTest {
                 listOf(

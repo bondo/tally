@@ -5,6 +5,7 @@ import com.google.firebase.firestore.Source
 import dk.bjarkebjarke.tally.data.account.FirebaseAccountDeletion
 import dk.bjarkebjarke.tally.data.account.FirestoreProfileRepository
 import dk.bjarkebjarke.tally.data.list.FirestoreLists
+import dk.bjarkebjarke.tally.domain.account.NameSaving
 import dk.bjarkebjarke.tally.domain.account.Renaming
 import dk.bjarkebjarke.tally.domain.household.Deletion
 import dk.bjarkebjarke.tally.domain.household.HouseholdDoc
@@ -38,6 +39,7 @@ import org.junit.runner.RunWith
 // trace: M2-372.1.2
 // trace: M2-372.1.2.1
 // trace: M2-372.3.1
+// trace: M2-372.1.1 SYNC-01.7
 
 /**
  * M2-372.1.2 (RA-03) on the emulators: the phone has too little space left, by
@@ -114,6 +116,56 @@ class FullPhoneHouseholdEmulatorTest {
             refused(Membership.NoRoom) { households.join(code) }
             assertEquals(listOf(null), fields("users/$bob", "householdId"))
             assertEquals(Membership.Member(home), households.join(code)) // the invite was not used up
+        }
+
+    /** The first save of the name, which needs no connection: with room it is queued, and the answer is not awaited. */
+    @Test
+    fun aNameIsRefusedBeforeItIsQueuedAndSavedOnceThereIsRoom() =
+        fixture {
+            val profiles = FirestoreProfileRepository(session, auth)
+            val ann = signIn("Ann", nameSaved = false)
+            val me = "users/$ann"
+            read(me) // the phone knows the doc, as at the name step
+            refused(NameSaving.NoRoom) { profiles.saveName("Ann") }
+            check(session.clear()) // a doc the phone does not know: the account is asked about first
+            room(looks = 1) // filled up meanwhile
+            assertEquals(NameSaving.NoRoom, profiles.saveName("Ann"))
+            assertTrue(session.queuedSent())
+            assertEquals(listOf(null), fields(me, "name"))
+            room()
+            assertEquals(NameSaving.Queued, profiles.saveName("Ann"))
+            assertTrue(session.queuedSent())
+            assertEquals(listOf("Ann"), fields(me, "name"))
+            auth.signOut()
+            room(looks = 0)
+            assertEquals(NameSaving.Failed, profiles.saveName("Ann")) // nobody to say it to
+        }
+
+    /** A sign-up with an email that has an account (AUTH-05.8): the name step asks for the name later. */
+    @Test
+    fun aNameForAnAccountWithNoneIsNotAskedAboutAndSavedOnceThereIsRoom() =
+        fixture {
+            val profiles = FirestoreProfileRepository(session, auth)
+            val ann = signIn("Ann", nameSaved = false)
+            check(session.clear()) // the phone knows nothing, as right after a sign-in
+            room(looks = 0)
+            profiles.saveNameIfNone("Ann")
+            assertTrue(session.queuedSent())
+            val copy =
+                runCatching {
+                    session
+                        .firestore()
+                        .document("users/$ann")
+                        .get(Source.CACHE)
+                        .await()
+                }
+            assertTrue(copy.isFailure) // what the server answers would be in the phone's copy
+            room()
+            assertEquals(listOf(null), fields("users/$ann", "name"))
+            check(session.clear())
+            profiles.saveNameIfNone("Ann")
+            assertTrue(session.queuedSent())
+            assertEquals(listOf("Ann"), fields("users/$ann", "name"))
         }
 
     /** R1-01 of #1914: one with more invites than the batch takes did not leave, but their lists were unshared. */
